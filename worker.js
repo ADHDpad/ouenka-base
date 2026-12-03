@@ -38,7 +38,7 @@ export default {
         const signature = await crypto.subtle.sign('HMAC', await creatorKey(secret), new TextEncoder().encode(payload));
         return json({ok:true,token:payload + '.' + btoa(String.fromCharCode(...new Uint8Array(signature))),expiresAt});
       }
-      const creatorWrite = method === 'POST' && (pathname === '/songs' || pathname === '/lyric-review')
+      const creatorWrite = method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review')
         || ['PUT', 'DELETE'].includes(method) && /^\/songs\/\d+$/.test(pathname);
       if (creatorWrite) {
         if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
@@ -56,6 +56,10 @@ export default {
         return json({ok:true});
       }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
+      if (pathname === '/songs/swap-production-numbers' && method === 'POST') {
+        return swapProductionNumbers(request, env.DB);
+      }
+
       const statsResponse=await handleCommunityStats(request,env);
       if(statsResponse)return statsResponse;
       const shortShareResponse=await handleShortShare(request,env);
@@ -625,7 +629,7 @@ export default {
 
         const numberChanged = Number(productionNumber) !== Number(current.production_number);
         const identityChanged = numberChanged || playerName !== current.player_name;
-        const duplicate = json({ok:false,error:"同じ選手名と制作番号の応援歌が既に登録されています。"},409);
+        const duplicate = json({ok:false,error:"同じ選手名と制作番号の応援歌が既に登録されています。「制作番号を入れ替える」を使ってください。"},409);
         if (identityChanged) {
           const existing = await env.DB.prepare(
             "SELECT id FROM songs WHERE player_name = ? AND production_number = ? AND id <> ?"
@@ -1396,4 +1400,49 @@ async function searchWebLyrics(params) {
     partial:diagnostics.some(entry => entry.error || entry.status >= 400),
     build:'20261203-lyrics-web-retry'
   });
+}
+
+
+async function swapProductionNumbers(request, db) {
+  const body = await request.json().catch(() => null);
+  const {id, from, to} = body || {};
+  if (![id, from, to].every(value => Number.isSafeInteger(value) && value > 0) || from === to) {
+    return json({ok:false,error:'異なる制作番号を指定してください。'},400);
+  }
+
+  const first = await db.prepare('SELECT id, player_name FROM songs WHERE id = ? AND production_number = ?')
+    .bind(id, from).first();
+  if (!first) return json({ok:false,error:'元の制作番号が変更されています。再読み込みしてください。'},409);
+
+  const {results: matches} = await db.prepare(
+    'SELECT id FROM songs WHERE player_name = ? AND production_number = ?'
+  ).bind(first.player_name, to).all();
+  if (matches.length !== 1) {
+    return json({ok:false,error:'入れ替え先の曲を1件に特定できません。制作番号を確認してください。'},409);
+  }
+  const otherId = matches[0].id;
+  const peak = await db.prepare('SELECT MAX(production_number) AS value FROM songs WHERE player_name = ?')
+    .bind(first.player_name).first();
+  const temporary = Number(peak?.value) + 1;
+  if (!Number.isSafeInteger(temporary)) {
+    return json({ok:false,error:'制作番号を入れ替えられませんでした。'},409);
+  }
+
+  // D1 executes the batch in one transaction. The first statement checks both rows
+  // before any update, and changes() gates the remaining statements in that batch.
+  const result = await db.batch([
+    db.prepare(`
+      UPDATE songs SET production_number = ? WHERE id = ? AND player_name = ? AND production_number = ?
+        AND EXISTS (SELECT 1 FROM songs WHERE id = ? AND player_name = ? AND production_number = ?)
+        AND (SELECT COUNT(*) FROM songs WHERE player_name = ? AND production_number IN (?, ?)) = 2
+        AND NOT EXISTS (SELECT 1 FROM songs WHERE player_name = ? AND production_number = ?)
+    `).bind(temporary, id, first.player_name, from, otherId, first.player_name, to,
+      first.player_name, from, to, first.player_name, temporary),
+    db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND changes() = 1').bind(from, otherId),
+    db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND changes() = 1').bind(to, id)
+  ]);
+  if (result[0].meta.changes !== 1) {
+    return json({ok:false,error:'制作番号が変更されています。再読み込みして確認してください。'},409);
+  }
+  return json({ok:true,otherId});
 }

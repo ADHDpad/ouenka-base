@@ -944,6 +944,7 @@ NPBから取得
 
 <div class="production-edit-wrap" id="productionEditWrap" style="display:block">
   <input type="number" id="productionNumberEdit" min="1" inputmode="numeric" value="1" placeholder="制作番号">
+  <button type="button" id="swapProductionNumbers" hidden>制作番号を入れ替える</button>
   <div class="auto-note" id="productionAutoNote">同じ選手名から自動採番します。必要なら登録前・編集時とも変更できます。</div>
 </div>
 
@@ -2270,6 +2271,7 @@ function startEditSong(song){
     $("productionAutoNote").style.display = "none";
     $("productionEditWrap").style.display = "block";
     $("productionNumberEdit").value = String(song.production_number || 1);
+    $("swapProductionNumbers").hidden = false;
 
     $("editModeBox")
       .style
@@ -2758,6 +2760,7 @@ function cancelEditMode(
   $("productionAutoNote").style.display = "block";
   $("productionEditWrap").style.display = "block";
   $("productionNumberEdit").value = "1";
+  $("swapProductionNumbers").hidden = true;
 
   $("zipEditNote").style.display = "none";
   $("audioEditNote").style.display = "none";
@@ -3082,6 +3085,68 @@ function updateSavedSearch(){
   $("savedList").innerHTML =
     '<div class="empty">候補から選手を選んでください</div>';
 }
+
+$("swapProductionNumbers").onclick = async () => {
+  if(!editingSong) return;
+  const song = editingSong;
+  const from = Number(song.production_number);
+  const to = Number($("productionNumberEdit").value);
+  if(!Number.isSafeInteger(to) || to < 1 || to === from){
+    showError("入れ替え先の制作番号を入力してください。");
+    return;
+  }
+  const other = savedSongsCache.filter(item =>
+    item.player_name === song.player_name && Number(item.production_number) === to
+  );
+  if(other.length !== 1){
+    showError("入れ替え先の曲が1件見つかる制作番号を入力してください。空いている番号への変更は通常の更新を使ってください。");
+    return;
+  }
+  const folder = "データ/" + song.player_name + "/";
+  if(!confirm(
+    "制作番号 " + from + " と " + to + " を入れ替えます。\n" +
+    "先にGitHubの「" + folder + from + "/」と「" + folder + to +
+    "/」のフォルダの中身一式を交換し、GitHub Pagesへの反映を済ませてください。\n" +
+    "この操作は制作番号だけを保存します。フォルダの交換と反映は完了していますか？"
+  )) return;
+
+  const button = $("swapProductionNumbers");
+  const register = $("registerButton");
+  button.disabled = register.disabled = true;
+  try{
+    const response = await OuenkaCreatorPassword.fetch(DATA_API + "/songs/swap-production-numbers", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id:Number(song.id),from,to})
+    });
+    const data = await response.json();
+    if(!response.ok || !data.ok) throw new Error(data.error || "制作番号を入れ替えられませんでした。");
+
+    try{
+      for(const [id, productionNumber] of [[song.id,to],[data.otherId,from]]){
+        const local = await findLocalByServerId(id);
+        if(local){
+          local.productionNumber = productionNumber;
+          await putSaved(local);
+        }
+      }
+    }catch(error){
+      console.warn("端末内の制作番号を更新できませんでした。",error);
+    }
+    if(editingSong === song){
+      editingSong = {...song,production_number:to};
+      $("productionNumberDisplay").textContent = String(to);
+      $("productionNumberEdit").value = String(to);
+      $("editModeBox").textContent = "編集中：" + song.player_name + "　制作番号 " + to;
+    }
+    await renderSavedList();
+    showSuccess("制作番号 " + from + " と " + to + " を入れ替えました。");
+  }catch(error){
+    showError(error.message);
+  }finally{
+    button.disabled = register.disabled = false;
+  }
+};
 
 async function renderSavedList(){
 
