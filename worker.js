@@ -21,31 +21,8 @@ export default {
     }
     try {
       const pathname = new URL(request.url).pathname;
-      if(pathname==='/lyrics-web-search'&&request.method==='GET'){
-        const q=(new URL(request.url).searchParams.get('q')||'').trim().slice(0,100);
-        if(!q)return json({error:'選手名が必要です'},400);
-        const norm=x=>String(x||'').normalize('NFKC').replace(/\s/g,'');
-        const sources=['https://www.yakyu-ouen.net/','https://ouenka-shu.com/'];
-        const batches=await Promise.allSettled(sources.map(async base=>{
-          const u=new URL(base);u.searchParams.set('s',q.replace(/\s/g,''));
-          const r=await fetch(u,{signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error('source unavailable');
-          const rows=[];let current=null;
-          await new HTMLRewriter().on('a',{element(e){const href=e.getAttribute('href');current={href,title:''};e.onEndTag(()=>{if(current)rows.push(current);current=null;});},text(t){if(current)current.title+=t.text;}}).transform(r).arrayBuffer();
-          return rows.flatMap(x=>{try{const url=new URL(x.href,base);const title=x.title.trim();if(url.origin!==u.origin||url.pathname==='/'||!norm(title).includes(norm(q))||!title.includes('応援歌'))return [];return [{title,url:url.href}];}catch{return [];}});
-        }));
-        const results=[...new Map(batches.flatMap(x=>x.status==='fulfilled'?x.value:[]).map(x=>[x.url,x])).values()].slice(0,20);
-        const detailed=await Promise.all(results.slice(0,8).map(async item=>{
-          try {
-            const r=await fetch(item.url,{redirect:'error',signal:AbortSignal.timeout(7000)});
-            if(!r.ok)throw Error('source unavailable');
-            const blocks=[];let current=null;
-            await new HTMLRewriter().on('article h2, article h3, article p, article tr, .entry-content h2, .entry-content h3, .entry-content p, .entry-content tr',{element(e){const b={tag:e.tagName,text:''};current=b;e.onEndTag(()=>{blocks.push(b);if(current===b)current=null;});},text(t){if(current)current.text+=t.text;}}).on('article br, .entry-content br',{element(){if(current)current.text+='\n';}}).transform(r).arrayBuffer();
-            const candidates=[];let inLyrics=false;
-            for(const b of blocks){const t=b.text.trim();if(!t)continue;if(/^h[23]$/.test(b.tag)){inLyrics=t.includes('歌詞')&&!t.includes('楽曲');continue;}if(b.tag==='tr'&&t.startsWith('歌詞')){candidates.push(t.replace(/^歌詞\s*/,''));continue;}if(b.tag==='p'&&(inLyrics||(/yakyu-ouen\.net$/.test(new URL(item.url).hostname)&&t.length>=12&&t.length<=220&&!/在籍|監督|経歴|寸評|応援歌まとめ|スポンサー|この記事|広告|選手名/.test(t))))candidates.push(t);}
-            return {...item,lyrics:[...new Set(candidates)].filter(t=>t.length>=8&&t.length<=500).slice(0,6)};
-          }catch{return {...item,lyrics:[]};}
-        }));
-        return json({results:detailed,partial:batches.some(x=>x.status==='rejected')||detailed.some(x=>!x.lyrics.length)});
+      if (pathname === '/lyrics-web-search' && request.method === 'GET') {
+        return searchWebLyrics(new URL(request.url).searchParams);
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
       const method = request.method;
@@ -1328,4 +1305,95 @@ async function verifyCreator(request, secret) {
   if (!token || Number(token[1].split('.')[0]) <= Date.now()) return false;
   const signature = Uint8Array.from(atob(token[2]), char => char.charCodeAt(0));
   return crypto.subtle.verify('HMAC', await creatorKey(secret), signature, new TextEncoder().encode(token[1]));
+}
+
+const lyricSite = 'https://www.yakyu-ouen.net/';
+const lyricTeams = [
+  ['広島', 'carp'], ['阪神', 'tigers'], ['読売|巨人', 'giants'],
+  ['中日', 'dragons'], ['ヤクルト', 'swallows'], ['横浜|DeNA', 'baystars'],
+  ['楽天', 'eagles'], ['西武', 'lions'], ['ロッテ', 'marines'],
+  ['日本ハム', 'fighters'], ['ソフトバンク', 'hawks'], ['オリックス', 'buffaloes']
+];
+
+async function searchWebLyrics(params) {
+  const query = (params.get('q') || '').trim().slice(0, 100);
+  if (!query) return json({error:'選手名が必要です。'}, 400);
+  const normalize = value => value.normalize('NFKC').replace(/\s/g, '')
+    .replace(/[ァ-ヶ]/g, char => String.fromCharCode(char.charCodeAt(0) - 96));
+  const name = normalize(query);
+  const search = lyricSite + '?s=' + encodeURIComponent(name);
+  const team = params.get('team') || '';
+  const slug = lyricTeams.find(([label]) => new RegExp(label).test(team))?.[1];
+  const diagnostics = [];
+  const links = new Map();
+
+  async function parse(url, selector, onElement, onText) {
+    try {
+      const response = await fetch(url, {signal:AbortSignal.timeout(6500)});
+      diagnostics.push({url,status:response.status});
+      if (!response.ok) return;
+      await new HTMLRewriter().on(selector, {element:onElement,text:onText})
+        .transform(response).arrayBuffer();
+    } catch (error) {
+      diagnostics.push({url,error:error.message});
+    }
+  }
+
+  async function collectLinks(url) {
+    let anchor;
+    await parse(url, 'a[href]', element => {
+      const current = {href:element.getAttribute('href'), title:''};
+      anchor = current;
+      element.onEndTag(() => {
+        anchor = null;
+        const title = current.title.trim();
+        if (!normalize(title).includes(name) || !title.includes('応援歌')) return;
+        if (!URL.canParse(current.href, url)) return;
+        const target = new URL(current.href, url);
+        if (target.origin === new URL(lyricSite).origin && /^\/[\w-]+\/$/.test(target.pathname)) {
+          links.set(target.origin + target.pathname, title);
+        }
+      });
+    }, chunk => {
+      if (anchor) anchor.title += chunk.text;
+    });
+  }
+
+  const indexes = [search];
+  if (slug) indexes.push(lyricSite + 'category/old/' + slug + '-old/');
+  if (name === '野村謙二郎' || name === 'のむらけんじろう') {
+    links.set(lyricSite + 'nomura-kenjiro/', '野村謙二郎選手 応援歌');
+  }
+  await Promise.all(indexes.map(collectLinks));
+
+  const results = await Promise.all([...links].slice(0, 6).map(async ([url, title]) => {
+    const rows = [];
+    let current;
+    await parse(url, 'article p, article h2, article h3, .entry-content p, .entry-content h2, .entry-content h3', element => {
+      const row = {tag:element.tagName, text:''};
+      rows.push(row);
+      current = row;
+      element.onEndTag(() => { if (current === row) current = null; });
+    }, chunk => {
+      if (current) current.text += chunk.text;
+    });
+    const lyrics = [];
+    let inLyrics = false;
+    for (const {tag, text} of rows) {
+      const value = text.trim();
+      if (tag === 'h2' || tag === 'h3') {
+        inLyrics = /歌詞|在籍[：:]|使用歴/.test(value);
+      } else if (value.length >= 8 && value.length <= 350
+        && !/在籍|監督|経歴|寸評|応援歌まとめ|スポンサー|この記事|広告|関連記事|投稿日|コピー|シェア/.test(value)
+        && inLyrics) {
+        lyrics.push(value);
+      }
+    }
+    return {title,url,lyrics:[...new Set(lyrics)].slice(0, 6)};
+  }));
+  return json({
+    results, diagnostics, searchUrl:search,
+    partial:diagnostics.some(entry => entry.error || entry.status >= 400),
+    build:'20261203-lyrics-web-retry'
+  });
 }

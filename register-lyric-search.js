@@ -1,1 +1,113 @@
-(()=>{const $=id=>document.getElementById(id),name=$('playerName'),lookup=$('lyricLookup'),box=$('lyricLookupResults');let last,seq=0;function sync(){if(last!==name.value){last=name.value;lookup.value=last;seq++;box.replaceChildren()}}name.addEventListener('input',sync);name.addEventListener('change',sync);setInterval(sync,300);sync();function el(tag,text){const e=document.createElement(tag);e.textContent=text;return e}async function search(){sync();const q=lookup.value.trim(),token=++seq;box.replaceChildren();if(!q){box.textContent='選手名を入力してください';return}const status=el('p','ネットで歌詞を検索中…');box.append(status);try{const r=await fetch(DATA_API+'/lyrics-web-search?q='+encodeURIComponent(q));const d=await r.json();if(!r.ok)throw Error(d.error||'検索できません');if(token!==seq)return;let count=0;for(const item of d.results||[]){for(const lyric of item.lyrics||[]){count++;const card=el('div','');card.style.cssText='border:1px solid currentColor;border-radius:8px;padding:10px;margin:8px 0';card.append(el('strong',item.title));const source=el('small',item.url);source.style.cssText='display:block;overflow-wrap:anywhere';card.append(source);const text=el('textarea','');text.value=lyric;text.rows=4;text.style.width='100%';card.append(text);const use=el('button','この歌詞を使用する');use.type='button';use.onclick=()=>{const target=$('lyrics');target.value=text.value;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));status.textContent='歌詞を入力しました。内容を確認してください。';};card.append(use);box.append(card);}}status.textContent=count?`${count}件の歌詞候補（内容を確認して選択）`:'歌詞を取得できませんでした。選手名を確認するか、手動で入力してください。';if(d.partial&&count)status.textContent+='（一部取得不可）';}catch(e){if(token===seq)status.textContent='検索に失敗しました。Workerの更新や通信状況を確認してください。'}}$('lyricLookupButton').onclick=search;lookup.addEventListener('input',()=>{seq++;box.replaceChildren()});lookup.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();search()}}})();
+(() => {
+  const $ = id => document.getElementById(id);
+  const name = $('playerName');
+  const lookup = $('lyricLookup');
+  const box = $('lyricLookupResults');
+  let lastName;
+  let request = 0;
+
+  function syncName() {
+    if (lastName === name.value) return;
+    lastName = name.value;
+    lookup.value = lastName;
+    request++;
+    box.replaceChildren();
+  }
+
+  function el(tag, text) {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    return element;
+  }
+
+  function sourceLink(url, label) {
+    const link = el('a', label);
+    link.href = url;
+    return link;
+  }
+
+  function showCandidate(item, lyric, status) {
+    const card = el('div', '');
+    card.style.cssText = 'border:1px solid currentColor;border-radius:8px;padding:10px;margin:8px 0';
+    const title = el('p', '');
+    title.append(sourceLink(item.url, item.title));
+    const text = el('textarea', '');
+    text.value = lyric;
+    text.rows = 4;
+    text.style.width = '100%';
+    const use = el('button', 'この歌詞を使用する');
+    use.type = 'button';
+    use.onclick = () => {
+      const target = $('lyrics');
+      target.value = text.value;
+      target.dispatchEvent(new Event('input', {bubbles:true}));
+      target.dispatchEvent(new Event('change', {bubbles:true}));
+      status.textContent = '歌詞を入力しました。内容を確認してください。';
+    };
+    card.append(title, text, use);
+    box.append(card);
+  }
+
+  async function search() {
+    syncName();
+    const query = lookup.value.trim();
+    const token = ++request;
+    box.replaceChildren();
+    if (!query) {
+      box.textContent = '選手名を入力してください。';
+      return;
+    }
+    const status = el('p', 'ネットで歌詞を検索中…');
+    status.setAttribute('role', 'status');
+    box.append(status);
+    const params = new URLSearchParams({q:query,team:$('team').value});
+    const fallback = 'https://www.yakyu-ouen.net/?s=' + encodeURIComponent(query);
+    try {
+      const response = await fetch(DATA_API + '/lyrics-web-search?' + params, {
+        cache:'no-store',
+        signal:AbortSignal.timeout(20000)
+      });
+      const data = await response.json().catch(() => null);
+      if (token !== request) return;
+      if (response.status === 404) throw Error('公開中のWorkerに歌詞検索APIがありません。');
+      if (!response.ok || !Array.isArray(data?.results)) {
+        throw Error(data?.error || 'Workerから検索結果を読み込めませんでした（HTTP ' + response.status + '）。');
+      }
+      let count = 0;
+      for (const item of data.results) {
+        if (!item.lyrics?.length) {
+          const reference = el('p', '');
+          reference.append(sourceLink(item.url, item.title));
+          box.append(reference);
+        }
+        for (const lyric of item.lyrics || []) {
+          showCandidate(item, lyric, status);
+          count++;
+        }
+      }
+      status.textContent = count ? count + '件の歌詞候補'
+        : data.partial ? '検索先の一部に接続できず、歌詞を取得できませんでした。'
+        : '歌詞候補が見つかりませんでした。漢字の選手名でもお試しください。';
+      if (!count) box.append(sourceLink(fallback, '検索元のサイトで確認する'));
+    } catch (error) {
+      if (token !== request) return;
+      status.textContent = '検索に失敗しました。' + error.message;
+      box.append(sourceLink(fallback, '検索元のサイトで確認する'));
+    }
+  }
+
+  name.addEventListener('input', syncName);
+  name.addEventListener('change', syncName);
+  setInterval(syncName, 300);
+  syncName();
+  $('lyricLookupButton').onclick = search;
+  lookup.addEventListener('input', () => {
+    request++;
+    box.replaceChildren();
+  });
+  lookup.onkeydown = event => {
+    if (event.key !== 'Enter') return;
+    event.preventDefault();
+    search();
+  };
+})();
