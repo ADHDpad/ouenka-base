@@ -1,1 +1,149 @@
-(()=>{const $=id=>document.getElementById(id),api='https://ouenka-base-data.ninzin5600.workers.dev',rules=OuenkaQuizRules;let songs=[],password='';const norm=s=>String(s||'').normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/\s/g,'');function el(tag,text){const e=document.createElement(tag);if(text!==undefined)e.textContent=text;return e}function render(){const q=norm($('query').value),f=$('filter').value,done=songs.filter(s=>rules.review(s)?.approved).length;$('summary').textContent=`確認済み ${done} ／ 未チェック ${songs.length-done}`;const list=$('list');list.replaceChildren();for(const s of songs.filter(s=>norm(s.player_name+' '+s.reading).includes(q)&&(f==='all'||(f==='done')===!!rules.review(s)?.approved))){const r=rules.review(s)||{add:[],remove:[],approved:false},a=el('article'),preview=el('pre'),add=el('textarea'),remove=el('textarea'),check=el('input'),label=el('label',' 確認済み・出題許可'),save=el('button','保存');add.rows=2;remove.rows=2;add.value=r.add.join('\n');remove.value=r.remove.join('\n');check.type='checkbox';check.checked=r.approved;const words=e=>e.value.split('\n').map(x=>x.trim()).filter(Boolean);const config=()=>({lyrics:s.lyrics,add:words(add),remove:words(remove),approved:check.checked});const refresh=()=>{preview.textContent=rules.maskName(s.lyrics,{...s,lyric_review:config()})};add.oninput=remove.oninput=()=>{check.checked=false;refresh()};label.prepend(check);a.append(el('h2',s.player_name+' ／ '+s.production_number),el('p',`${s.reading||''} ／ ${s.team} ／ 背番号 ${s.uniform_number??'未登録'} ／ ${s.player_type==='現在使用'?'使用中':'未使用'}`),el('strong','元の歌詞'),el('pre',s.lyrics),el('strong','伏字プレビュー'),preview,el('div','伏字登録する文字（1行に1語）'),add,el('div','伏字解除する文字（1行に1語）'),remove,label,save);const edit=el('button','データ編集');edit.onclick=()=>location.href='save.html?editSong='+encodeURIComponent(s.id);a.append(edit);refresh();save.onclick=async()=>{save.disabled=true;try{const c=config(),res=await fetch(api+'/lyric-review',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...c,id:s.id,password})});const d=await res.json();if(!res.ok||!d.ok)throw Error(d.error||'保存できませんでした');s.lyric_review=c;$('status').textContent=s.player_name+' 保存完了';render()}catch(e){$('status').textContent=e.message}finally{save.disabled=false}};list.append(a)}}$('gate').onsubmit=async e=>{e.preventDefault();password=OuenkaCreatorPassword.credential()||$('password').value;if(!OuenkaCreatorPassword.matches(password)){$('status').textContent='パスワードが違います';return}try{const r=await fetch(api+'/songs',{cache:'no-store'});if(!r.ok)throw Error('一覧取得失敗');const d=await r.json();songs=d.songs.filter(s=>rules.validLyrics(s)&&!Number(s.is_generic));let directory=[];try{directory=await OuenkaNpbDirectory.load()}catch{}rules.setPlayerNames([...d.songs,...directory]);$('gate').hidden=true;$('panel').hidden=false;render()}catch(e){$('status').textContent=e.message}};if(OuenkaCreatorPassword.unlocked())$('gate').onsubmit({preventDefault(){}});$('query').oninput=$('filter').onchange=render})();
+(() => {
+  const $ = id => document.getElementById(id);
+  const api = 'https://ouenka-base-data.ninzin5600.workers.dev';
+  const rules = OuenkaQuizRules;
+  let songs = [];
+  let password = '';
+
+  const norm = value => String(value || '').normalize('NFKC')
+    .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96))
+    .replace(/\s/g, '');
+
+  function el(tag, text) {
+    const element = document.createElement(tag);
+    if (text !== undefined) element.textContent = text;
+    return element;
+  }
+
+  async function post(path, data) {
+    const response = await fetch(api + path, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(data)
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result?.ok) {
+      const error = new Error(result?.error || 'サーバーで処理できませんでした。');
+      error.status = response.status;
+      throw error;
+    }
+  }
+
+  function updateSummary() {
+    const done = songs.filter(song => rules.review(song)?.approved).length;
+    $('summary').textContent = `確認済み ${done} ／ 未チェック ${songs.length - done}`;
+  }
+
+  function render() {
+    const query = norm($('query').value);
+    const filter = $('filter').value;
+    updateSummary();
+    const list = $('list');
+    list.replaceChildren();
+    for (const song of songs.filter(s => norm(s.player_name + ' ' + s.reading).includes(query)
+      && (filter === 'all' || (filter === 'done') === !!rules.review(s)?.approved))) {
+      const review = rules.review(song) || {add: [], remove: [], approved: false};
+      const card = el('article');
+      const preview = el('pre');
+      const add = el('textarea');
+      const remove = el('textarea');
+      const check = el('input');
+      const label = el('label', ' 確認済み・出題許可');
+      const save = el('button', '保存');
+      const edit = el('button', 'データ編集');
+      const feedback = el('p');
+      feedback.setAttribute('role', 'status');
+      add.rows = remove.rows = 2;
+      add.value = review.add.join('\n');
+      remove.value = review.remove.join('\n');
+      check.type = 'checkbox';
+      check.checked = review.approved;
+
+      const words = input => input.value.split('\n').map(value => value.trim()).filter(Boolean);
+      const config = () => ({
+        lyrics: song.lyrics,
+        add: words(add),
+        remove: words(remove),
+        approved: check.checked
+      });
+      const refresh = () => {
+        preview.textContent = rules.maskName(song.lyrics, {...song, lyric_review: config()});
+        feedback.textContent = '';
+      };
+      add.oninput = remove.oninput = () => {
+        check.checked = false;
+        refresh();
+      };
+      check.onchange = refresh;
+      label.prepend(check);
+      card.append(
+        el('h2', song.player_name + ' ／ ' + song.production_number),
+        el('p', `${song.reading || ''} ／ ${song.team} ／ 背番号 ${song.uniform_number ?? '未登録'} ／ ${song.player_type === '現在使用' ? '使用中' : '未使用'}`),
+        el('strong', '元の歌詞'), el('pre', song.lyrics),
+        el('strong', '伏字プレビュー'), preview,
+        el('div', '伏字登録する文字（1行に1語）'), add,
+        el('div', '伏字解除する文字（1行に1語）'), remove,
+        label, save, edit, feedback
+      );
+      edit.onclick = () => {
+        location.href = 'save.html?editSong=' + encodeURIComponent(song.id);
+      };
+      refresh();
+      save.onclick = async () => {
+        const review = config();
+        save.disabled = add.disabled = remove.disabled = check.disabled = true;
+        feedback.textContent = '保存中…';
+        try {
+          await post('/lyric-review', {...review, id: song.id, password});
+          song.lyric_review = review;
+          updateSummary();
+          feedback.textContent = '保存しました。';
+        } catch (error) {
+          feedback.textContent = '保存できませんでした。' + error.message;
+          if (error.status === 403) {
+            $('reauth').hidden = false;
+            $('gate').hidden = false;
+            feedback.textContent += ' 画面上部で再認証してから、もう一度保存してください。';
+          }
+        } finally {
+          save.disabled = add.disabled = remove.disabled = check.disabled = false;
+        }
+      };
+      list.append(card);
+    }
+  }
+
+  const gate = $('gate');
+  const input = $('password');
+  const open = gate.querySelector('button');
+  $('reauth').onclick = () => input.focus();
+  gate.onsubmit = async event => {
+    event.preventDefault();
+    const supplied = input.value;
+    open.disabled = true;
+    $('status').textContent = '認証中…';
+    try {
+      await post('/lyric-review/auth', {password: supplied});
+      if ($('panel').hidden) {
+        const response = await fetch(api + '/songs', {cache: 'no-store'});
+        if (!response.ok) throw new Error('一覧を取得できませんでした。');
+        const data = await response.json();
+        songs = data.songs.filter(song => rules.validLyrics(song) && !Number(song.is_generic));
+        const directory = await OuenkaNpbDirectory.load().catch(() => []);
+        rules.setPlayerNames([...data.songs, ...directory]);
+        render();
+        $('panel').hidden = false;
+      }
+      password = supplied;
+      input.value = '';
+      gate.hidden = true;
+      $('reauth').hidden = true;
+      $('status').textContent = '';
+    } catch (error) {
+      $('status').textContent = error.message;
+    } finally {
+      open.disabled = false;
+    }
+  };
+  $('query').oninput = $('filter').onchange = render;
+})();
