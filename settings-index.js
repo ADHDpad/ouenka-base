@@ -15,16 +15,24 @@ const password=gate.querySelector('input'),error=gate.querySelector('[role="aler
 let pendingItem=null;
 gate.querySelector('.creator-back').onclick=()=>gate.close();
 gate.addEventListener('close',()=>{if(!gate.open)pendingItem=null});
-gate.querySelector('form').onsubmit=event=>{
+gate.querySelector('form').onsubmit=async event=>{
  event.preventDefault();
- if(!window.OuenkaCreatorPassword?.matches(password.value)){
-  error.textContent='パスワードが違います。';
+ const submit=event.target.querySelector('[type="submit"]');
+ if(submit.disabled)return;
+ submit.disabled=true;
+ error.textContent='認証中…';
+ try{
+  await OuenkaCreatorPassword.login(password.value);
+  password.value='';
+  const item=pendingItem;
+  gate.close();
+  if(item)openItem(item);
+ }catch(problem){
+  error.textContent=problem.message;
   password.select();
-  return;
+ }finally{
+  submit.disabled=false;
  }
- const item=pendingItem;
- gate.close();
- if(item)openItem(item);
 };
 function jump(item){
  if(item.panel!==admin||!admin.hidden||window.OuenkaCreatorPassword?.unlocked()){openItem(item);return}

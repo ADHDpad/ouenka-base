@@ -659,7 +659,7 @@ main{max-width:760px}
 input,textarea,select{scroll-margin-top:90px}
 @media(max-width:700px){input,textarea,select{font-size:16px!important}}
 </style>
-<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261125-notices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261125-notices"></script><script defer src="shared-navigation.js?v=20261125-r352"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261103-r331"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-admin2"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"></head>
+<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261125-notices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261125-notices"></script><script defer src="shared-navigation.js?v=20261125-r352"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261103-r331"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"></head>
 
 <body>
 
@@ -1285,25 +1285,33 @@ function clearNewRegisterForm(){
 /* =========================================
    作成者認証（簡易ロック）
 ========================================= */
-const CREATOR_SESSION_KEY = "ouenkaCreatorUnlockedV2";
-
-function unlockCreator(){
+async function unlockCreator(){
   const input = $("creatorPassword");
   const error = $("creatorError");
-
-  if(window.OuenkaCreatorPassword?.matches(input.value)){
+  if(input.disabled) return;
+  input.disabled = true;
+  error.textContent = "認証中…";
+  try{
+    await OuenkaCreatorPassword.login(input.value);
+    input.value = "";
     $("creatorGate").style.display = "none";
     $("creatorContent").style.display = "block";
     error.textContent = "";
-    try { sessionStorage.setItem(CREATOR_SESSION_KEY,"1"); } catch {}
-    return;
+    openRequestedEditSong();
+  }catch(problem){
+    error.textContent = problem.message;
+  }finally{
+    input.disabled = false;
+    if(!OuenkaCreatorPassword.unlocked()) input.select();
   }
-
-  error.textContent = "パスワードが違います。";
-  input.select();
 }
 
-
+function openRequestedEditSong(){
+  if(!OuenkaCreatorPassword.unlocked()) return;
+  const id = new URLSearchParams(location.search).get("editSong");
+  const song = id && savedSongsCache.find(item => String(item.id) === id);
+  if(song && String(editingSong?.id) !== id) startEditSong(song);
+}
 
 window.addEventListener("DOMContentLoaded",()=>{
   setRegisterMode("new");
@@ -2472,7 +2480,7 @@ async function updateExistingSong(){
   try{
 
     const response =
-      await fetch(
+      await OuenkaCreatorPassword.fetch(
         DATA_API +
         "/songs/" +
         encodeURIComponent(
@@ -2853,7 +2861,7 @@ async function deleteSong(song){
   try{
 
     const response =
-      await fetch(
+      await OuenkaCreatorPassword.fetch(
         DATA_API +
         "/songs/" +
         encodeURIComponent(song.id),
@@ -3227,8 +3235,7 @@ function backToBase(){
     await renderSavedList();
 
     await updateProductionNumber();
-    const id=new URLSearchParams(location.search).get("editSong");
-    if(id && window.OuenkaCreatorPassword.unlocked()){const song=savedSongsCache.find(s=>String(s.id)===id);if(song)startEditSong(song);}
+    openRequestedEditSong();
 
   }catch(error){
 

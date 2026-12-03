@@ -3,7 +3,6 @@
   const api = 'https://ouenka-base-data.ninzin5600.workers.dev';
   const rules = OuenkaQuizRules;
   let songs = [];
-  let password = '';
 
   const norm = value => String(value || '').normalize('NFKC')
     .replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96))
@@ -16,7 +15,7 @@
   }
 
   async function post(path, data) {
-    const response = await fetch(api + path, {
+    const response = await OuenkaCreatorPassword.fetch(api + path, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(data)
@@ -94,13 +93,13 @@
         save.disabled = add.disabled = remove.disabled = check.disabled = true;
         feedback.textContent = '保存中…';
         try {
-          await post('/lyric-review', {...review, id: song.id, password});
+          await post('/lyric-review', {...review, id: song.id});
           song.lyric_review = review;
           updateSummary();
           feedback.textContent = '保存しました。';
         } catch (error) {
           feedback.textContent = '保存できませんでした。' + error.message;
-          if (error.status === 403) {
+          if (error.status === 401) {
             $('reauth').hidden = false;
             $('gate').hidden = false;
             feedback.textContent += ' 画面上部で再認証してから、もう一度保存してください。';
@@ -119,11 +118,10 @@
   $('reauth').onclick = () => input.focus();
   gate.onsubmit = async event => {
     event.preventDefault();
-    const supplied = input.value;
     open.disabled = true;
     $('status').textContent = '認証中…';
     try {
-      await post('/lyric-review/auth', {password: supplied});
+      if (!OuenkaCreatorPassword.unlocked()) await OuenkaCreatorPassword.login(input.value);
       if ($('panel').hidden) {
         const response = await fetch(api + '/songs', {cache: 'no-store'});
         if (!response.ok) throw new Error('一覧を取得できませんでした。');
@@ -134,7 +132,6 @@
         render();
         $('panel').hidden = false;
       }
-      password = supplied;
       input.value = '';
       gate.hidden = true;
       $('reauth').hidden = true;
@@ -145,5 +142,6 @@
       open.disabled = false;
     }
   };
+  if (OuenkaCreatorPassword.unlocked()) gate.onsubmit({preventDefault(){}});
   $('query').oninput = $('filter').onchange = render;
 })();

@@ -3,7 +3,7 @@ const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-q
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, PUT, DELETE, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
+  "Access-Control-Allow-Headers": "Content-Type, Authorization"
 };
 export default {
   async fetch(request, env) {
@@ -48,15 +48,29 @@ export default {
         return json({results:detailed,partial:batches.some(x=>x.status==='rejected')||detailed.some(x=>!x.lyrics.length)});
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
-      if ((pathname === '/lyric-review' || pathname === '/lyric-review/auth') && request.method === 'POST') {
+      const method = request.method;
+      if (pathname === '/lyric-review/auth' && method === 'POST') {
+        const secret = env.LYRIC_REVIEW_PASSWORD;
+        if (!secret) return creatorPasswordMissing();
+        const body = await request.json().catch(() => null);
+        if (body?.password !== secret) {
+          return json({ok:false,error:'作成者用パスワードが違います。'},403);
+        }
+        const expiresAt = Date.now() + 8 * 60 * 60 * 1000;
+        const payload = expiresAt + '.' + crypto.randomUUID();
+        const signature = await crypto.subtle.sign('HMAC', await creatorKey(secret), new TextEncoder().encode(payload));
+        return json({ok:true,token:payload + '.' + btoa(String.fromCharCode(...new Uint8Array(signature))),expiresAt});
+      }
+      const creatorWrite = method === 'POST' && (pathname === '/songs' || pathname === '/lyric-review')
+        || ['PUT', 'DELETE'].includes(method) && /^\/songs\/\d+$/.test(pathname);
+      if (creatorWrite) {
+        if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
+        if (!await verifyCreator(request, env.LYRIC_REVIEW_PASSWORD)) {
+          return json({ok:false,error:'作成者認証が必要です。編集内容を控えてから、ページを開き直してログインしてください。'},401);
+        }
+      }
+      if (pathname === '/lyric-review' && method === 'POST') {
         const b = await request.json();
-        if (!env.LYRIC_REVIEW_PASSWORD) {
-          return json({ok:false,error:'歌詞クイズ管理用のパスワードがサーバーに設定されていません。'},503);
-        }
-        if (b?.password !== env.LYRIC_REVIEW_PASSWORD) {
-          return json({ok:false,error:'歌詞クイズ管理用のパスワードが違います。'},403);
-        }
-        if (pathname === '/lyric-review/auth') return json({ok:true});
         await ensureSongSettings(env);
         const song=await env.DB.prepare('SELECT lyrics FROM songs WHERE id=?').bind(b.id).first();
         if(!song || song.lyrics!==b.lyrics)return json({ok:false,error:'歌詞が変更されました。再読み込みしてください。'},409);
@@ -1297,4 +1311,21 @@ async function handleAccessCounts(request, env) {
     FROM site_access_daily
   `).bind(day).first();
   return json({ok: true, ...counts});
+}
+
+function creatorPasswordMissing() {
+  return json({ok:false,error:'Cloudflare Workerに作成者用パスワードが設定されていません。'},503);
+}
+
+function creatorKey(secret) {
+  return crypto.subtle.importKey(
+    'raw', new TextEncoder().encode(secret), {name:'HMAC', hash:'SHA-256'}, false, ['sign', 'verify']
+  );
+}
+
+async function verifyCreator(request, secret) {
+  const token = request.headers.get('Authorization')?.match(/^Bearer (\d+\.[a-f0-9-]{36})\.([A-Za-z0-9+/]{43}=)$/);
+  if (!token || Number(token[1].split('.')[0]) <= Date.now()) return false;
+  const signature = Uint8Array.from(atob(token[2]), char => char.charCodeAt(0));
+  return crypto.subtle.verify('HMAC', await creatorKey(secret), signature, new TextEncoder().encode(token[1]));
 }
