@@ -1056,6 +1056,7 @@ document.addEventListener("click",e=>{if(!e.target.closest(".search-wrap"))docum
 window.addEventListener("ouenka-team-order-change",renderTeamSelect);
 
 fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();
+if(!IS_MEDLEY&&new URLSearchParams(location.search).get('from')==='draft'){try{const d=JSON.parse(sessionStorage.getItem('ouenkaDraftTransferV1')||'null');if(d&&Array.isArray(d.rows)){sessionStorage.removeItem('ouenkaDraftTransferV1');document.getElementById('lineupTitle').value=d.title;document.getElementById('yearSelect').value='';document.getElementById('teamSelect').value='';renderRows(d.rows);updateAllInputFieldColors();saveDraft();setStatus('ドラフトを読み込みました。再生ボタンを押してください。','ok');document.getElementById('medleyPlayButton').focus();}}catch(e){setStatus('ドラフトを読み込めませんでした。','error')}}
 </script>
 <script src="./active-roster.js?v=20261127-favorites-star"></script>
 <script src="playback-speed.js?v=20261113-r366"></script><script src="./lineup-controls.js?v=20261113-r366"></script>

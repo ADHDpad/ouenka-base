@@ -21,6 +21,21 @@ export default {
     }
     try {
       const pathname = new URL(request.url).pathname;
+      if(pathname==='/lyrics-web-search'&&request.method==='GET'){
+        const q=(new URL(request.url).searchParams.get('q')||'').trim().slice(0,100);
+        if(!q)return json({error:'選手名が必要です'},400);
+        const norm=x=>String(x||'').normalize('NFKC').replace(/\s/g,'');
+        const sources=['https://www.yakyu-ouen.net/','https://ouenka-shu.com/'];
+        const batches=await Promise.allSettled(sources.map(async base=>{
+          const u=new URL(base);u.searchParams.set('s',q.replace(/\s/g,''));
+          const r=await fetch(u,{signal:AbortSignal.timeout(7000)});if(!r.ok)throw Error('source unavailable');
+          const rows=[];let current=null;
+          await new HTMLRewriter().on('a',{element(e){const href=e.getAttribute('href');current={href,title:''};e.onEndTag(()=>{if(current)rows.push(current);current=null;});},text(t){if(current)current.title+=t.text;}}).transform(r).arrayBuffer();
+          return rows.flatMap(x=>{try{const url=new URL(x.href,base);const title=x.title.trim();if(url.origin!==u.origin||url.pathname==='/'||!norm(title).includes(norm(q))||!title.includes('応援歌'))return [];return [{title,url:url.href}];}catch{return [];}});
+        }));
+        const results=[...new Map(batches.flatMap(x=>x.status==='fulfilled'?x.value:[]).map(x=>[x.url,x])).values()].slice(0,20);
+        return json({results,partial:batches.some(x=>x.status==='rejected')});
+      }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
       if(pathname==='/lyric-review' && request.method==='POST'){
         const b=await request.json();
