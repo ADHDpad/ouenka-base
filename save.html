@@ -2446,7 +2446,7 @@ async function updateExistingSong(){
     return;
   }
 
-  if(!Number.isInteger(productionNumber) || productionNumber < 1){
+  if(!Number.isSafeInteger(productionNumber) || productionNumber < 1){
     showError("制作番号は1以上の整数で入力してください。");
     return;
   }
@@ -2535,6 +2535,10 @@ async function updateExistingSong(){
 
     const updated =
       serverData.song;
+
+    if(Number(updated.production_number) !== productionNumber){
+      throw new Error("制作番号が反映されませんでした。Cloudflare Workerを修正版に更新してください。");
+    }
 
     window.OuenkaRandomSettings.save(updated,$("songRandomExcluded").checked);
 

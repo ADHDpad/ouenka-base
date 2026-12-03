@@ -282,7 +282,8 @@ export default {
         const row =
           await env.DB.prepare(`
             SELECT
-              COUNT(*) AS song_count
+              COUNT(*) AS song_count,
+              COALESCE(MAX(production_number), 0) AS max_production_number
             FROM songs
             WHERE player_name = ?
           `)
@@ -297,7 +298,7 @@ export default {
           player_name: name,
           registered_count: count,
           next_production_number:
-            count + 1
+            Number(row?.max_production_number || 0) + 1
         });
       }
       // ==========================================
@@ -388,7 +389,7 @@ export default {
         const countRow =
           await env.DB.prepare(`
             SELECT
-              COUNT(*) AS song_count
+              COALESCE(MAX(production_number), 0) AS max_production_number
             FROM songs
             WHERE player_name = ?
           `)
@@ -396,7 +397,7 @@ export default {
           .first();
         const productionNumber =
           Number(
-            countRow?.song_count || 0
+            countRow?.max_production_number || 0
           ) + 1;
         // ========================================
         // INSERT
@@ -623,12 +624,41 @@ export default {
         }
         // ========================================
         // UPDATE
-        // production_number は変更しない
         // ========================================
-        await env.DB.prepare(`
+        const productionNumber = hasOwn(body, "production_number")
+          ? body.production_number
+          : current.production_number;
+        if (hasOwn(body, "production_number") && (!Number.isSafeInteger(productionNumber) || productionNumber < 1)) {
+          return json({ok:false,error:"制作番号は1以上の整数で入力してください。"},400);
+        }
+
+        const numberChanged = Number(productionNumber) !== Number(current.production_number);
+        const identityChanged = numberChanged || playerName !== current.player_name;
+        const duplicate = json({ok:false,error:"同じ選手名と制作番号の応援歌が既に登録されています。"},409);
+        if (identityChanged) {
+          const existing = await env.DB.prepare(
+            "SELECT id FROM songs WHERE player_name = ? AND production_number = ? AND id <> ?"
+          ).bind(playerName, productionNumber, id).first();
+          if (existing) return duplicate;
+        }
+        if (numberChanged) {
+          const folder = [playerName, productionNumber].map(encodeURIComponent).join("/");
+          const file = encodeURIComponent(audioFilename || "audio.m4a");
+          const url = "https://adhdpad.github.io/ouenka-base/" + encodeURIComponent("データ") + "/" + folder + "/" + file;
+          const audio = await fetch(url, {method:"HEAD",cache:"no-store",signal:AbortSignal.timeout(8000)}).catch(() => null);
+          if (!audio?.ok || audio.headers.get("Content-Type")?.startsWith("text/html")) {
+            return json({
+              ok:false,
+              error:`変更先の公開音源を確認できません。GitHubの「データ/${playerName}/${productionNumber}/」に音源一式を配置し、Pagesへの反映後に更新してください。`
+            },409);
+          }
+        }
+
+        const result = await env.DB.prepare(`
           UPDATE songs
           SET
             player_name = ?,
+            production_number = ?,
             reading = ?,
             team = ?,
             player_type = ?,
@@ -644,9 +674,13 @@ export default {
             is_pitcher_song = ?,
             random_excluded = ?
           WHERE id = ?
+            AND (? = 0 OR NOT EXISTS (
+              SELECT 1 FROM songs WHERE player_name = ? AND production_number = ? AND id <> ?
+            ))
         `)
         .bind(
           playerName,
+          productionNumber,
           reading,
           team,
           playerType,
@@ -661,9 +695,10 @@ export default {
           hasOwn(body,"is_generic")?(body.is_generic===true||body.is_generic===1?1:0):(current.is_generic||0),
           hasOwn(body,"is_pitcher_song")?(body.is_pitcher_song===true||body.is_pitcher_song===1?1:0):(current.is_pitcher_song||0),
           hasOwn(body,"random_excluded")?(body.random_excluded===true||body.random_excluded===1?1:0):(current.random_excluded||0),
-          id
+          id, Number(identityChanged), playerName, productionNumber, id
         )
         .run();
+        if (result.meta.changes === 0) return duplicate;
         const updated =
           await env.DB.prepare(`
             SELECT
