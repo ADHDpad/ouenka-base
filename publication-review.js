@@ -147,7 +147,97 @@ async function removeDraft(d){
     render();
   }
 }
-function editDraft(d){if(busy)return;const dialog=el('dialog'),form=el('form');form.method='dialog';const fields={};for(const [key,label] of Object.entries({player_name:'選手名',reading:'フリガナ',team:'球団',uniform_number:'背番号',player_type:'使用状況',tempo:'テンポ',lyrics:'歌詞',is_generic:'汎用',is_pitcher_song:'投手',random_excluded:'ランダム再生対象外'})){const l=el('label',label+' '),v=el(key==='lyrics'?'textarea':'input');if(['is_generic','is_pitcher_song','random_excluded'].includes(key)){v.type='checkbox';v.checked=!!Number(d.meta[key])}else{v.value=d.meta[key]??'';if(['player_name','reading','team','player_type'].includes(key))v.required=true;}fields[key]=v;l.append(v);form.append(l,el('br'));}const ok=el('button','変更を保存');ok.type='submit';const cancel=button('キャンセル',()=>dialog.close());form.append(ok,cancel);dialog.append(form);document.body.append(dialog);dialog.style.maxWidth='90vw';dialog.style.maxHeight='85vh';dialog.addEventListener('close',()=>dialog.remove());form.onsubmit=async e=>{e.preventDefault();if(![140,170].includes(Number(fields.tempo.value))){status('テンポは140または170を入力してください');return}const meta={...d.meta};for(const [key,v] of Object.entries(fields))meta[key]=v.type==='checkbox'?v.checked:key==='tempo'?Number(v.value):key==='uniform_number'?(v.value===''?null:v.value):v.value.trim();const updated={...d,meta,checks:d.checks.map(()=>false),zipReady:false};delete updated.zipBatch;ok.disabled=true;try{await save(updated);drafts=drafts.map(x=>x.key===d.key?updated:x);order=order.map(x=>x.draftKey===d.key?item(updated):x);dialog.close();render();renderOrder();status('変更を保存しました。再確認してください。')}catch(e){status(e.message);ok.disabled=false}};dialog.showModal()}
+const draftEditChoices = {
+  team: [
+    '阪神タイガース', '横浜DeNAベイスターズ', '読売ジャイアンツ',
+    '中日ドラゴンズ', '広島東洋カープ', '東京ヤクルトスワローズ',
+    '福岡ソフトバンクホークス', '北海道日本ハムファイターズ',
+    'オリックス・バファローズ', '東北楽天ゴールデンイーグルス',
+    '埼玉西武ライオンズ', '千葉ロッテマリーンズ'
+  ].map(team => [team, team]),
+  player_type: [['使用中', '現在使用'], ['未使用', '未使用']],
+  tempo: [['170 BPM', '170'], ['140 BPM', '140']]
+};
+
+function editDraft(draft) {
+  if (busy) return;
+  const dialog = el('dialog');
+  const form = el('form');
+  form.method = 'dialog';
+  const fields = {};
+  const labels = {
+    player_name:'選手名', reading:'フリガナ', team:'球団', uniform_number:'背番号',
+    player_type:'使用状況', tempo:'テンポ', lyrics:'歌詞', is_generic:'汎用',
+    is_pitcher_song:'投手', random_excluded:'ランダム再生対象外'
+  };
+  for (const [key, label] of Object.entries(labels)) {
+    const wrapper = el('label', label + ' ');
+    const choices = draftEditChoices[key];
+    const field = el(choices ? 'select' : key === 'lyrics' ? 'textarea' : 'input');
+    const value = String(draft.meta[key] ?? '');
+    if (choices) {
+      field.required = true;
+      field.append(new Option('選択してください', '', false, false));
+      field.options[0].disabled = true;
+      for (const [text, option] of choices) field.append(new Option(text, option));
+      if (key === 'team' && value && !choices.some(([, option]) => option === value)) {
+        field.append(new Option(value, value));
+      }
+      const selected = key === 'tempo' && value === '150' ? '140' : value;
+      field.value = [...field.options].some(option => option.value === selected) ? selected : '';
+    } else if (['is_generic', 'is_pitcher_song', 'random_excluded'].includes(key)) {
+      field.type = 'checkbox';
+      field.checked = !!Number(value);
+    } else {
+      field.value = value;
+      field.required = ['player_name', 'reading'].includes(key);
+    }
+    fields[key] = field;
+    wrapper.append(field);
+    form.append(wrapper, el('br'));
+  }
+  const ok = el('button', '変更を保存');
+  ok.type = 'submit';
+  const cancel = button('キャンセル', () => dialog.close());
+  const feedback = el('p', '');
+  feedback.setAttribute('role', 'status');
+  feedback.hidden = true;
+  form.append(ok, cancel, feedback);
+  dialog.append(form);
+  document.body.append(dialog);
+  dialog.style.maxWidth = '90vw';
+  dialog.style.maxHeight = '85vh';
+  dialog.addEventListener('close', () => dialog.remove());
+  form.onsubmit = async event => {
+    event.preventDefault();
+    if (ok.disabled || !form.reportValidity()) return;
+    const meta = {...draft.meta};
+    for (const [key, field] of Object.entries(fields)) {
+      meta[key] = field.type === 'checkbox' ? field.checked
+        : key === 'tempo' ? Number(field.value)
+        : key === 'uniform_number' ? field.value || null
+        : field.value.trim();
+    }
+    const updated = {...draft, meta, checks:draft.checks.map(() => false), zipReady:false};
+    delete updated.zipBatch;
+    ok.disabled = cancel.disabled = true;
+    try {
+      await save(updated);
+      drafts = drafts.map(item => item.key === draft.key ? updated : item);
+      order = order.map(entry => entry.draftKey === draft.key ? item(updated) : entry);
+      dialog.close();
+      render();
+      renderOrder();
+      status('変更を保存しました。再確認してください。');
+    } catch (error) {
+      feedback.hidden = false;
+      feedback.textContent = error.message;
+    } finally {
+      ok.disabled = cancel.disabled = false;
+    }
+  };
+  dialog.showModal();
+}
 function render(){const box=$('list');box.replaceChildren();const ready=drafts.filter(d=>d.checks.every(Boolean));$('summary').textContent=`未公開 ${drafts.length}曲 ／ 確認済み ${ready.length}曲 ／ 公開準備済み ${ready.filter(d=>d.zipReady).length}曲`;$('batchZip').disabled=busy||!ready.length;const publishCount=batchPublishCandidates().length;$('batchPublish').disabled=busy||!publishCount;$('batchPublish').textContent=publishCount?'一括公開（'+publishCount+'曲）':'一括公開';if(!drafts.length)box.textContent='未公開の応援歌はありません。';for(const d of drafts){const a=el('article');a.append(el('h2',d.meta.player_name+' ／ '+d.meta.team),el('p',`フリガナ：${d.meta.reading||'未登録'} ／ 背番号：${d.meta.uniform_number??'未登録'} ／ ${d.meta.player_type==='現在使用'?'使用中':'未使用'}`),el('p',`${d.meta.tempo} BPM ／ 汎用：${d.meta.is_generic?'はい':'いいえ'} ／ 投手：${d.meta.is_pitcher_song?'はい':'いいえ'}`));const actions=el('div');actions.className='actions';actions.append(button('編集',()=>editDraft(d)),button('個人再生',()=>play([item(d)])),button('メドレーに追加',()=>{order.push(item(d));renderOrder()}));a.append(actions);for(const [i,label] of labels.entries()){const l=el('label'),c=el('input');c.type='checkbox';c.checked=d.checks[i];c.disabled=busy;c.onchange=async()=>{d.checks[i]=c.checked;try{await save(d);render()}catch(e){status(e.message)}};l.append(c,document.createTextNode(label));a.append(l)}const footer=el('div');footer.className='actions';const z=button('PC保存用ZIP作成',async()=>{try{await zip(d)}catch(e){status(e.message)}}),p=button('この曲だけ公開',()=>publish(d));z.disabled=busy||!d.checks.every(Boolean);p.disabled=busy||!d.zipReady||!d.checks.every(Boolean);const remove=button('チェックリストから削除',()=>removeDraft(d));remove.disabled=busy;footer.append(z,p,remove);a.append(footer,el('small',d.zipReady?'ZIP作成済み：GitHubへの配置後に公開できます。':'全項目チェック後にZIPを作成できます。'));box.append(a)}}$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.target.querySelector('input');if(input.disabled)return;input.disabled=true;try{if(!OuenkaCreatorPassword.unlocked()){ $('error').textContent='認証中…';await OuenkaCreatorPassword.login(input.value);input.value='';}drafts=(await OuenkaReview.all()).sort((a,b)=>a.createdAt-b.createdAt);$('gate').hidden=true;$('content').hidden=false;render();renderOrder()}catch(e){$('error').textContent=e.message}finally{input.disabled=false}};if(OuenkaCreatorPassword.unlocked())$('gate').querySelector('form').onsubmit({preventDefault(){},target:$('gate').querySelector('form')});function safeFolderName(name){
   return name.replace(/[\\/:*?"<>|]/g,'_');
 }

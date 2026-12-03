@@ -875,35 +875,11 @@ NPBから取得
 
 <div class="form-group">
 
-<div class="form-label">
-区分
-<span class="required">*</span>
-</div>
-
-<div class="radio-box">
-
-<div class="radio-item">
-<input
-  type="radio"
-  name="playerType"
-  id="inUse"
-  value="現在使用"
-  checked
->
-<label for="inUse">使用中</label>
-</div>
-
-<div class="radio-item">
-<input
-  type="radio"
-  name="playerType"
-  id="notInUse"
-  value="未使用"
->
-<label for="notInUse">未使用</label>
-</div>
-
-</div>
+<label class="form-label" for="playerType">使用状況 <span class="required">*</span></label>
+<select id="playerType" name="playerType" required>
+  <option value="現在使用" selected>使用中</option>
+  <option value="未使用">未使用</option>
+</select>
 
 </div>
 
@@ -1252,8 +1228,7 @@ function clearNewRegisterForm(){
  $("songTempo").value="170";$("songGeneric").checked=false;$("songPitcher").checked=false;$("songRandomExcluded").checked=false;
  const ids=["playerName","reading","team","number","lyrics"];
  ids.forEach(id=>{if($(id))$(id).value=""});
- const current=document.querySelector('input[name="playerType"][value="現在使用"]');
- if(current)current.checked=true;
+ $("playerType").value="現在使用";
 
  ["zipFile","audioFile","melodyAudioFile","accompanimentAudioFile","introMelodyAudioFile","introAccompanimentAudioFile"]
   .forEach(id=>{if($(id))$(id).value=""});
@@ -2068,12 +2043,7 @@ async function registerPlayer(){
     $("team")
       .value;
 
-  const type =
-    document
-      .querySelector(
-        'input[name="playerType"]:checked'
-      )
-      ?.value || "";
+  const type = $("playerType").value;
 
   const number =
     $("number")
@@ -2230,7 +2200,7 @@ function startEditSong(song){
       .display =
       "block";
 
-    $("songTempo").value=String([140,150].includes(song.tempo)?140:170);
+    $("songTempo").value=String([140,150].includes(Number(song.tempo))?140:170);
     $("songGeneric").checked=!!Number(song.is_generic||0);
     $("songPitcher").checked=!!Number(song.is_pitcher_song||0);
     $("songRandomExcluded").checked=window.OuenkaRandomSettings.excluded(song);
@@ -2249,19 +2219,7 @@ function startEditSong(song){
     $("lyrics").value =
       song.lyrics || "";
 
-    if(
-      song.player_type ===
-      "未使用"
-    ){
-
-      $("notInUse").checked =
-        true;
-
-    }else{
-
-      $("inUse").checked =
-        true;
-    }
+    $("playerType").value = song.player_type === "未使用" ? "未使用" : "現在使用";
 
     $("productionNumberDisplay")
       .textContent =
@@ -2402,12 +2360,7 @@ async function updateExistingSong(){
   const team =
     $("team").value;
 
-  const type =
-    document
-      .querySelector(
-        'input[name="playerType"]:checked'
-      )
-      ?.value || "";
+  const type = $("playerType").value;
 
   const number =
     $("number").value;
@@ -2808,8 +2761,7 @@ function cancelEditMode(
     $("lyrics").value =
       "";
 
-    $("inUse").checked =
-      true;
+    $("playerType").value = "現在使用";
 
     $("registerArea")
       .style
