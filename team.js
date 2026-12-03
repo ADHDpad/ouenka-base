@@ -11,6 +11,7 @@ let teamSavedDuration=0,teamStoppedPosition=0;
 let teamEndTimer=null,teamRemainingMs=0,teamTimerStartedAt=0;
 const $=id=>document.getElementById(id);
 const playerSearch=$("teamPlayerSearch");
+const readingOf=song=>song.reading||song.furigana||song.kana;
 const searchText=value=>window.OuenkaCatalog.norm(value).replace(/\s+/g,"");
 
 document.title=team+" | OUENKA BASE";
@@ -44,21 +45,6 @@ async function loadSongs(){
  try{
    const catalog=await fetchTeamSongs();
    songs=catalog.filter(s=>String(s.team||"").trim()===team).map(normalizeSong);
-   songs.sort((a,b)=>{
-     // 現役（現在使用）を先頭にし、現役選手は背番号順。
-     // 同じ背番号・同じ選手に複数曲ある場合は応援歌番号順。
-     if(a.isActive!==b.isActive)return a.isActive?-1:1;
-     const an=parseInt(a.uniformNumber,10),bn=parseInt(b.uniformNumber,10);
-     const aHas=Number.isFinite(an),bHas=Number.isFinite(bn);
-     if(a.isActive&&b.isActive){
-       if(aHas&&bHas&&an!==bn)return an-bn;
-       if(aHas!==bHas)return aHas?-1:1;
-       const byName=a.name.localeCompare(b.name,"ja");
-       if(byName)return byName;
-       return Number(a.productionNumber)-Number(b.productionNumber);
-     }
-     return a.name.localeCompare(b.name,"ja")||Number(a.productionNumber)-Number(b.productionNumber);
-   });
    playerSearch.disabled=false;
    render(); preloadVisible();
  }catch(e){
@@ -68,18 +54,30 @@ async function loadSongs(){
    status.textContent="この球団の登録データを読み込めませんでした";
  }
 }
+function compareByReading(a,b){
+ return (searchText(readingOf(a))||searchText(a.name)).localeCompare(searchText(readingOf(b))||searchText(b.name),"ja")||
+   a.name.localeCompare(b.name,"ja")||Number(a.productionNumber)-Number(b.productionNumber);
+}
+function compareByUniformNumber(a,b){
+ const an=parseInt(a.uniformNumber,10),bn=parseInt(b.uniformNumber,10);
+ const aHas=Number.isFinite(an),bHas=Number.isFinite(bn);
+ if(aHas!==bHas)return aHas?-1:1;
+ if(aHas&&an!==bn)return an-bn;
+ return a.name.localeCompare(b.name,"ja")||Number(a.productionNumber)-Number(b.productionNumber);
+}
 function visibleSongs(query=searchText(playerSearch.value)){
  return songs.filter(song=>{
    const matchesStatus=filter==="all"||(filter==="active"?song.isActive:!song.isActive);
    const matchesFavorite=!favoritesOnly||window.OuenkaFavorites?.has(song);
-   const reading=song.reading||song.furigana||song.kana;
+   const reading=readingOf(song);
    return matchesStatus&&matchesFavorite&&
      (!query||searchText(song.name).includes(query)||searchText(reading).includes(query));
- });
+ }).sort(filter==="active"?compareByUniformNumber:compareByReading);
 }
 function render(){
  const list=$("songList"),status=$("teamStatus"),query=searchText(playerSearch.value);
- const arr=visibleSongs(query);
+ const arr=visibleSongs(query),showNumbers=filter==="active";
+ list.classList.toggle("show-uniform-numbers",showNumbers);
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
  $("teamFavoritesButton").textContent="★ お気に入り（"+favoriteCount+"）";
  $("teamFavoritesButton").setAttribute("aria-pressed",String(favoritesOnly));
@@ -92,9 +90,9 @@ function render(){
    return;
  }
  arr.forEach((s,i)=>{const row=document.createElement("article");row.className="song-row";row.dataset.key=s.name+"#"+s.productionNumber;
-   const num=s.uniformNumber!==""?s.uniformNumber:"—";
-   row.innerHTML=`<div class="number"></div><div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div>`;
-   row.querySelector(".number").textContent=num;row.querySelector(".name").textContent=s.name;row.querySelector(".lyrics").textContent=String(s.lyrics).replace(/\n/g," ").replace(/\s+/g," ").trim();
+   row.innerHTML=`${showNumbers?'<div class="number"></div>':""}<div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div>`;
+   if(showNumbers)row.querySelector(".number").textContent=s.uniformNumber!==""?s.uniformNumber:"—";
+   row.querySelector(".name").textContent=s.name;row.querySelector(".lyrics").textContent=String(s.lyrics).replace(/\n/g," ").replace(/\s+/g," ").trim();
    row.tabIndex=0;row.setAttribute("role","group");row.setAttribute("aria-label",s.name+"の応援歌、タップすると再生します");row.addEventListener("keydown",e=>{if(e.target===row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();playSong(s)}});row.classList.toggle("playing",current?.name===s.name&&current?.productionNumber===s.productionNumber);row.addEventListener("click",()=>playSong(s));if(window.OuenkaFavorites)row.appendChild(window.OuenkaFavorites.button(s));list.appendChild(row);
  });
 }
