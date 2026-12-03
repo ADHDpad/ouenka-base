@@ -22,6 +22,16 @@ export default {
     try {
       const pathname = new URL(request.url).pathname;
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
+      if(pathname==='/lyric-review' && request.method==='POST'){
+        const b=await request.json();
+        if(!env.LYRIC_REVIEW_PASSWORD || b.password!==env.LYRIC_REVIEW_PASSWORD)return json({ok:false,error:'管理者認証に失敗しました。'},403);
+        await ensureSongSettings(env);
+        const song=await env.DB.prepare('SELECT lyrics FROM songs WHERE id=?').bind(b.id).first();
+        if(!song || song.lyrics!==b.lyrics)return json({ok:false,error:'歌詞が変更されました。再読み込みしてください。'},409);
+        if(!Array.isArray(b.add)||!Array.isArray(b.remove)||[...b.add,...b.remove].some(x=>typeof x!=='string'||!x||x.length>200))return json({ok:false},400);
+        await env.DB.prepare('UPDATE songs SET lyric_review=? WHERE id=?').bind(JSON.stringify({lyrics:b.lyrics,add:b.add,remove:b.remove,approved:b.approved===true}),b.id).run();
+        return json({ok:true});
+      }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
       const statsResponse=await handleCommunityStats(request,env);
       if(statsResponse)return statsResponse;
@@ -71,6 +81,7 @@ export default {
               uniform_number,
               production_number,
               lyrics,
+              lyric_review,
               tempo,
               is_generic,
               is_pitcher_song,
@@ -1178,7 +1189,7 @@ let songSettingsReady;
 async function ensureSongSettings(env){
  if(!songSettingsReady)songSettingsReady=(async()=>{
   const columns=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;
-  for(const [name,definition] of [['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
+  for(const [name,definition] of [['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
    if(!columns.some(c=>c.name===name))try{await env.DB.prepare('ALTER TABLE songs ADD COLUMN '+name+' '+definition).run()}catch(e){const now=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;if(!now.some(c=>c.name===name))throw e}
   }
   await env.DB.prepare('UPDATE songs SET tempo = 140 WHERE tempo = 150').run();

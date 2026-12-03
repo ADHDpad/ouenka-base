@@ -55,7 +55,7 @@ function setPlayerNames(players=[]){
  for(const p of players){const full=String(p.name||p.player_name||'').replace(/[（(][^）)]*[）)]/g,'').trim();if(!full)continue;knownNames.push(full);const aliases=[...(Array.isArray(p.aliases)?p.aliases:[]),...full.split(/[\s　・･]+/)];nameAliases.set(key(full),[...(nameAliases.get(key(full))||[]),...aliases])}
  knownNames=[...new Set(knownNames)].filter(n=>Array.from(n).length>=2).sort((a,b)=>b.length-a.length);knownPattern=knownNames.length?new RegExp(knownNames.map(namePattern).join('|'),'gi'):null;lyricCatalogs=new WeakMap();
 }
-function maskName(text,song){
+function autoMaskName(text,song){
  const name=typeof song==='string'?song:String(song?.name||song?.player_name||''),plain=name.replace(/[（(][^）)]*[）)]/g,'');
  let own=nameAliases.get(key(plain))||[];
  if(!own.length){const related=knownNames.find(n=>key(n).length>=3&&(key(plain).endsWith(key(n))||key(n).endsWith(key(plain))));if(related)own=nameAliases.get(key(related))||[]}
@@ -64,12 +64,20 @@ function maskName(text,song){
  for(const part of new Set(pieces)){const pattern=namePattern(part);if(pattern)result=result.replace(new RegExp(pattern,'gi'),hide)}
  return result;
 }
+function review(song){try{const r=typeof song.lyric_review==='string'?JSON.parse(song.lyric_review):song.lyric_review;return r&&r.lyrics===song.lyrics?r:null}catch{return null}}
+function maskName(text,song){
+ const r=review(song),raw=String(text).normalize('NFKC');let masked=autoMaskName(raw,song);
+ if(!r)return masked;
+ const apply=(word,hide)=>{word=String(word).normalize('NFKC');if(!word)return;let at=0;while((at=raw.indexOf(word,at))!==-1){masked=masked.slice(0,at)+(hide?word.replace(/[^\s　]/g,'〇'):word)+masked.slice(at+word.length);at+=word.length}};
+ for(const w of r.remove||[])apply(w,false);for(const w of r.add||[])apply(w,true);return masked;
+}
 function lyricGroups(allSongs){
  if(lyricCatalogs.has(allSongs))return lyricCatalogs.get(allSongs);
  const groups=new Map();for(const song of allSongs){const id=key(song.name);if(!groups.has(id))groups.set(id,{id,song,lyrics:[]});groups.get(id).lyrics.push(key(maskName(mainLyrics(song).join("\n"),song)))}
  const result=[...groups.values()];lyricCatalogs.set(allSongs,result);return result;
 }
 function lyricsQuestion(song,allSongs,lineCount='2',options={}){
+ if(!review(song)?.approved)return null;
  const needed=options.minAlternatives===0?0:Math.max(1,Math.min(9,Number(options.minAlternatives)||3));
  const lines=mainLyrics(song);
  if(!lines.length)return null;
@@ -120,5 +128,5 @@ function sameBody(a,b){const group=s=>s.mainMelodyGroup||s.main_melody_group||s.
 
 function lyricsMatch(song,prompt){const body=key(maskName(mainLyrics(song).join('\n'),song)),asked=key(prompt);return !!asked&&body.includes(asked)}
 const isPitcherSong=song=>window.OuenkaSongRegistrationFlags?.pitcher(song)??[true,1,"1","true"].includes(song.is_pitcher_song??song.isPitcherSong);
-window.OuenkaQuizRules={isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
+window.OuenkaQuizRules={review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
 })();

@@ -12,7 +12,7 @@ dialog.innerHTML=`
   <fieldset>
    <legend>球団</legend>
    <label class="random-check"><input id="randomTeamsAll" type="checkbox">球団を一括チェック</label>
-   <div id="randomTeamChecks"></div>
+   <div style="display:flex;gap:12px"><label><input type="checkbox" id="randomCentral">セ・リーグのみ</label><label><input type="checkbox" id="randomPacific">パ・リーグのみ</label></div><div id="randomTeamChecks"></div>
   </fieldset>
   <fieldset>
    <legend>応援歌の条件</legend>
@@ -38,11 +38,13 @@ try{saved=JSON.parse(localStorage.getItem(storage)||'null')}catch{}
 const validLimit=limit=>Number.isSafeInteger(limit)&&limit>0;
 if(saved){$('randomIncludeGeneric').checked=!!saved.includeGeneric;$('randomSongLimit').value=validLimit(saved.limit)?saved.limit:'';$('randomInclude140').checked=!!saved.include140;$('randomExcludePitchers').checked=!!saved.excludePitchers;$('randomFavoritesOnly').checked=!!saved.favoritesOnly;$('randomUseStatus').value=['active','ob'].includes(saved.useStatus)?saved.useStatus:'all'}
 function checks(){return [...$('randomTeamChecks').querySelectorAll('input')]}
-function sync(){const items=checks(),n=items.filter(x=>x.checked).length;$('randomTeamsAll').checked=!!items.length&&n===items.length;$('randomTeamsAll').indeterminate=n>0&&n<items.length}
+const league=t=>/ソフトバンク|日本ハム|オリックス|楽天|西武|ロッテ/.test(t)&&!/ブルーウェーブ/.test(t)?"Pacific":/ジャイアンツ|タイガース|DeNA|カープ|スワローズ|ドラゴンズ/.test(t)?"Central":"Other";
+for(const l of ["Central","Pacific"])$("random"+l).onchange=()=>{const on=$("random"+l).checked;for(const x of checks())x.checked=on&&league(x.value)===l;sync()};
+function sync(){const items=checks(),n=items.filter(x=>x.checked).length;$('randomTeamsAll').checked=!!items.length&&n===items.length;$('randomTeamsAll').indeterminate=n>0&&n<items.length;for(const l of ['Central','Pacific'])$('random'+l).checked=n===6&&items.filter(x=>x.checked).every(x=>league(x.value)===l)}
 function teamOptions(){
- const order=[...document.querySelectorAll('#teamSelect option')].map(x=>x.value).filter(Boolean);
+ const order=window.OUENKA_TEAM_ORDER?.get()||[...document.querySelectorAll('#teamSelect option')].map(x=>x.value).filter(Boolean);
  const teams=[...new Set([...order,...songs.map(getTeam)].filter(t=>t&&!japan(t)))];
- $('randomTeamChecks').replaceChildren(...teams.map(team=>{const label=document.createElement('label');label.className='random-check';const input=document.createElement('input');input.type='checkbox';input.value=team;input.checked=saved&&Array.isArray(saved.teams)?saved.teams.includes(team):true;input.onchange=sync;label.append(input,document.createTextNode(team));return label}));sync();
+ const make=team=>{const label=document.createElement('label');label.className='random-check';const input=document.createElement('input');input.type='checkbox';input.value=team;input.checked=saved&&Array.isArray(saved.teams)?saved.teams.includes(team):true;input.onchange=sync;label.append(input,document.createTextNode(team));return label};const columns=['Central','Pacific'].map(l=>{const div=document.createElement('div');div.append(...teams.filter(t=>league(t)===l).map(make));return div});$('randomTeamChecks').replaceChildren(...columns,...teams.filter(t=>league(t)==='Other').map(make));sync();
 }
 async function load(){
  $('randomMedleyStart').disabled=true;$('randomMedleyStatus').textContent='球団・応援歌を読み込んでいます…';

@@ -659,7 +659,7 @@ main{max-width:760px}
 input,textarea,select{scroll-margin-top:90px}
 @media(max-width:700px){input,textarea,select{font-size:16px!important}}
 </style>
-<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261125-notices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261125-notices"></script><script defer src="shared-navigation.js?v=20261125-r352"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261103-r331"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261118-ranking-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"></head>
+<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261125-notices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261125-notices"></script><script defer src="shared-navigation.js?v=20261125-r352"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261103-r331"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-admin2"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"></head>
 
 <body>
 
@@ -961,6 +961,7 @@ NPBから取得
 歌詞
 </label>
 
+<div><input id="lyricLookup" type="search" placeholder="選手名・フリガナ"><button type="button" id="lyricLookupButton">歌詞検索</button><div id="lyricLookupResults"></div></div>
 <textarea
   id="lyrics"
   placeholder="応援歌の歌詞を入力"
@@ -1308,7 +1309,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   setRegisterMode("new");
 
   let unlocked = false;
-  try { unlocked = sessionStorage.getItem(CREATOR_SESSION_KEY) === "1"; } catch {}
+  try { unlocked = window.OuenkaCreatorPassword.unlocked(); } catch {}
   if(unlocked){
     $("creatorGate").style.display = "none";
     $("creatorContent").style.display = "block";
@@ -2643,6 +2644,7 @@ async function updateExistingSong(){
     );
 
     await renderSavedList();
+    if(new URLSearchParams(location.search).has("editSong")){location.href="lyric-review.html";return;}
 
     /*
       更新成功後も画面上では内容を確認できるよう、
@@ -3221,6 +3223,8 @@ function backToBase(){
     await renderSavedList();
 
     await updateProductionNumber();
+    const id=new URLSearchParams(location.search).get("editSong");
+    if(id && window.OuenkaCreatorPassword.unlocked()){const song=savedSongsCache.find(s=>String(s.id)===id);if(song)startEditSong(song);}
 
   }catch(error){
 
@@ -3268,5 +3272,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 </script>
 <style>.clear-audio-file{display:inline-flex;align-items:center;justify-content:center;margin:8px 0;padding:8px 12px;min-height:40px;border:1px solid #a6bfd7;border-radius:6px;font:700 14px system-ui;cursor:pointer}</style>
 
-<script defer src="access-counts.js?v=20261126"></script></body>
+<script defer src="access-counts.js?v=20261126"></script><script src="register-lyric-search.js?v=20261203"></script></body>
 </html>
