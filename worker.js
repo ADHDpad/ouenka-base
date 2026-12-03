@@ -34,12 +34,29 @@ export default {
           return rows.flatMap(x=>{try{const url=new URL(x.href,base);const title=x.title.trim();if(url.origin!==u.origin||url.pathname==='/'||!norm(title).includes(norm(q))||!title.includes('応援歌'))return [];return [{title,url:url.href}];}catch{return [];}});
         }));
         const results=[...new Map(batches.flatMap(x=>x.status==='fulfilled'?x.value:[]).map(x=>[x.url,x])).values()].slice(0,20);
-        return json({results,partial:batches.some(x=>x.status==='rejected')});
+        const detailed=await Promise.all(results.slice(0,8).map(async item=>{
+          try {
+            const r=await fetch(item.url,{redirect:'error',signal:AbortSignal.timeout(7000)});
+            if(!r.ok)throw Error('source unavailable');
+            const blocks=[];let current=null;
+            await new HTMLRewriter().on('article h2, article h3, article p, article tr, .entry-content h2, .entry-content h3, .entry-content p, .entry-content tr',{element(e){const b={tag:e.tagName,text:''};current=b;e.onEndTag(()=>{blocks.push(b);if(current===b)current=null;});},text(t){if(current)current.text+=t.text;}}).on('article br, .entry-content br',{element(){if(current)current.text+='\n';}}).transform(r).arrayBuffer();
+            const candidates=[];let inLyrics=false;
+            for(const b of blocks){const t=b.text.trim();if(!t)continue;if(/^h[23]$/.test(b.tag)){inLyrics=t.includes('歌詞')&&!t.includes('楽曲');continue;}if(b.tag==='tr'&&t.startsWith('歌詞')){candidates.push(t.replace(/^歌詞\s*/,''));continue;}if(b.tag==='p'&&(inLyrics||(/yakyu-ouen\.net$/.test(new URL(item.url).hostname)&&t.length>=12&&t.length<=220&&!/在籍|監督|経歴|寸評|応援歌まとめ|スポンサー|この記事|広告|選手名/.test(t))))candidates.push(t);}
+            return {...item,lyrics:[...new Set(candidates)].filter(t=>t.length>=8&&t.length<=500).slice(0,6)};
+          }catch{return {...item,lyrics:[]};}
+        }));
+        return json({results:detailed,partial:batches.some(x=>x.status==='rejected')||detailed.some(x=>!x.lyrics.length)});
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
-      if(pathname==='/lyric-review' && request.method==='POST'){
-        const b=await request.json();
-        if(!env.LYRIC_REVIEW_PASSWORD || b.password!==env.LYRIC_REVIEW_PASSWORD)return json({ok:false,error:'管理者認証に失敗しました。'},403);
+      if ((pathname === '/lyric-review' || pathname === '/lyric-review/auth') && request.method === 'POST') {
+        const b = await request.json();
+        if (!env.LYRIC_REVIEW_PASSWORD) {
+          return json({ok:false,error:'歌詞クイズ管理用のパスワードがサーバーに設定されていません。'},503);
+        }
+        if (b?.password !== env.LYRIC_REVIEW_PASSWORD) {
+          return json({ok:false,error:'歌詞クイズ管理用のパスワードが違います。'},403);
+        }
+        if (pathname === '/lyric-review/auth') return json({ok:true});
         await ensureSongSettings(env);
         const song=await env.DB.prepare('SELECT lyrics FROM songs WHERE id=?').bind(b.id).first();
         if(!song || song.lyrics!==b.lyrics)return json({ok:false,error:'歌詞が変更されました。再読み込みしてください。'},409);
