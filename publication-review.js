@@ -238,7 +238,84 @@ function editDraft(draft) {
   };
   dialog.showModal();
 }
-function render(){const box=$('list');box.replaceChildren();const ready=drafts.filter(d=>d.checks.every(Boolean));$('summary').textContent=`未公開 ${drafts.length}曲 ／ 確認済み ${ready.length}曲 ／ 公開準備済み ${ready.filter(d=>d.zipReady).length}曲`;$('batchZip').disabled=busy||!ready.length;const publishCount=batchPublishCandidates().length;$('batchPublish').disabled=busy||!publishCount;$('batchPublish').textContent=publishCount?'一括公開（'+publishCount+'曲）':'一括公開';if(!drafts.length)box.textContent='未公開の応援歌はありません。';for(const d of drafts){const a=el('article');a.append(el('h2',d.meta.player_name+' ／ '+d.meta.team),el('p',`フリガナ：${d.meta.reading||'未登録'} ／ 背番号：${d.meta.uniform_number??'未登録'} ／ ${d.meta.player_type==='現在使用'?'使用中':'未使用'}`),el('p',`${d.meta.tempo} BPM ／ 汎用：${d.meta.is_generic?'はい':'いいえ'} ／ 投手：${d.meta.is_pitcher_song?'はい':'いいえ'}`));const actions=el('div');actions.className='actions';actions.append(button('編集',()=>editDraft(d)),button('個人再生',()=>play([item(d)])),button('メドレーに追加',()=>{order.push(item(d));renderOrder()}));a.append(actions);for(const [i,label] of labels.entries()){const l=el('label'),c=el('input');c.type='checkbox';c.checked=d.checks[i];c.disabled=busy;c.onchange=async()=>{d.checks[i]=c.checked;try{await save(d);render()}catch(e){status(e.message)}};l.append(c,document.createTextNode(label));a.append(l)}const footer=el('div');footer.className='actions';const z=button('PC保存用ZIP作成',async()=>{try{await zip(d)}catch(e){status(e.message)}}),p=button('この曲だけ公開',()=>publish(d));z.disabled=busy||!d.checks.every(Boolean);p.disabled=busy||!d.zipReady||!d.checks.every(Boolean);const remove=button('チェックリストから削除',()=>removeDraft(d));remove.disabled=busy;footer.append(z,p,remove);a.append(footer,el('small',d.zipReady?'ZIP作成済み：GitHubへの配置後に公開できます。':'全項目チェック後にZIPを作成できます。'));box.append(a)}}$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.target.querySelector('input');if(input.disabled)return;input.disabled=true;try{if(!OuenkaCreatorPassword.unlocked()){ $('error').textContent='認証中…';await OuenkaCreatorPassword.login(input.value);input.value='';}drafts=(await OuenkaReview.all()).sort((a,b)=>a.createdAt-b.createdAt);$('gate').hidden=true;$('content').hidden=false;render();renderOrder()}catch(e){$('error').textContent=e.message}finally{input.disabled=false}};if(OuenkaCreatorPassword.unlocked())$('gate').querySelector('form').onsubmit({preventDefault(){},target:$('gate').querySelector('form')});function safeFolderName(name){
+function render() {
+  const box = $('list');
+  box.replaceChildren();
+  const ready = drafts.filter(draft => draft.checks.every(Boolean));
+  const publishCount = batchPublishCandidates().length;
+  const counts = [['未公開',drafts.length],['確認済み',ready.length],['公開準備済み',publishCount]];
+  $('summary').replaceChildren(...counts.map(([label,count]) => {
+    const metric = el('div');
+    metric.append(el('dt',label),el('dd',count+'曲'));
+    return metric;
+  }));
+  $('batchZip').disabled = busy || !ready.length;
+  $('batchPublish').disabled = busy || !publishCount;
+  $('batchPublish').textContent = publishCount ? '一括公開（'+publishCount+'曲）' : '一括公開';
+  if (!drafts.length) box.append(el('p','未公開の応援歌はありません。'));
+
+  for (const draft of drafts) {
+    const meta = draft.meta;
+    const completed = draft.checks.filter(Boolean).length;
+    const allChecked = draft.checks.every(Boolean);
+    const card = el('article');
+    card.className = 'review-card';
+    const heading = el('div');
+    heading.className = 'review-card-heading';
+    heading.append(el('h3',meta.player_name),el('span',meta.team || '球団未設定'));
+    const badge = el('span',allChecked && draft.zipReady ? 'ZIP作成済み' : allChecked ? '確認済み' : '確認 '+completed+'／'+labels.length);
+    badge.className = 'review-badge';
+    badge.dataset.ready = String(allChecked);
+    heading.append(badge);
+    const info = el('p',[
+      'フリガナ '+(meta.reading || '未登録'),
+      '背番号 '+(meta.uniform_number ?? '未登録'),
+      meta.player_type === '現在使用' ? '使用中' : '未使用',
+      meta.tempo+' BPM',
+      '汎用 '+(meta.is_generic ? 'あり' : 'なし'),
+      '投手 '+(meta.is_pitcher_song ? 'あり' : 'なし')
+    ].join(' ｜ '));
+    info.className = 'review-note';
+
+    const actions = el('div');
+    actions.className = 'actions song-actions';
+    actions.append(button('編集',()=>editDraft(draft)),button('個人再生',()=>play([item(draft)])),
+      button('メドレーに追加',()=>{order.push(item(draft));renderOrder()}));
+
+    const checks = el('fieldset');
+    checks.className = 'review-checks';
+    checks.append(el('legend','公開前の確認'));
+    for (const [i,text] of labels.entries()) {
+      const label = el('label');
+      const input = el('input');
+      input.type = 'checkbox';
+      input.checked = draft.checks[i];
+      input.disabled = busy;
+      input.onchange = async () => {
+        draft.checks[i] = input.checked;
+        try { await save(draft); render(); }
+        catch (error) { status(error.message); }
+      };
+      label.append(input,el('span',text));
+      checks.append(label);
+    }
+
+    const footer = el('div');
+    footer.className = 'actions review-footer';
+    const download = button('PC保存用ZIP作成',async()=>{try{await zip(draft)}catch(error){status(error.message)}});
+    const publishOne = button('この曲だけ公開',()=>publish(draft));
+    const remove = button('削除',()=>removeDraft(draft));
+    remove.className = 'review-delete';
+    remove.setAttribute('aria-label',meta.player_name+'をチェックリストから削除');
+    download.disabled = busy || !allChecked;
+    publishOne.disabled = busy || !draft.zipReady || !allChecked;
+    remove.disabled = busy;
+    footer.append(download,publishOne,remove);
+    card.append(heading,info,actions,checks,footer);
+    box.append(card);
+  }
+}
+$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.target.querySelector('input');if(input.disabled)return;input.disabled=true;try{if(!OuenkaCreatorPassword.unlocked()){ $('error').textContent='認証中…';await OuenkaCreatorPassword.login(input.value);input.value='';}drafts=(await OuenkaReview.all()).sort((a,b)=>a.createdAt-b.createdAt);$('gate').hidden=true;$('content').hidden=false;render();renderOrder()}catch(e){$('error').textContent=e.message}finally{input.disabled=false}};if(OuenkaCreatorPassword.unlocked())$('gate').querySelector('form').onsubmit({preventDefault(){},target:$('gate').querySelector('form')});function safeFolderName(name){
   return name.replace(/[\\/:*?"<>|]/g,'_');
 }
 
