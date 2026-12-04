@@ -2,8 +2,9 @@
 const KEY='ouenkaSongbookV1';
 const key=s=>String(s.player_name??s.name??'').normalize('NFKC').trim()+'#'+String(s.production_number??s.productionNumber??'');
 function all(){try{const data=JSON.parse(localStorage.getItem(KEY)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))return {};for(const r of Object.values(data))if(r&&typeof r==='object')delete r.sung;return data}catch{return {}}}
-function get(s){return all()[key(s)]||{}}
-function set(s,field,value){if(!['heard','quizCorrect'].includes(field))throw Error('記録の種類が不正です');const id=key(s);if(!id.split('#')[0]||!id.split('#')[1])return;const data=all();data[id]={...data[id],[field]:!!value};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
+const currentKey=s=>key(window.OuenkaStats?.currentSong(s)||s);
+function get(s){return all()[currentKey(s)]||{}}
+function set(s,field,value){if(!['heard','quizCorrect'].includes(field))throw Error('記録の種類が不正です');const id=currentKey(s);if(!id.split('#')[0]||!id.split('#')[1])return;const data=all();data[id]={...data[id],[field]:!!value};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
 // Use the audio clock so pauses, seeking and background playback stay accurate.
 function watch(read){
  const heardTime=new Map();let previous=null,timer=0,done=false;
@@ -18,9 +19,9 @@ function watch(read){
    if(moved>0&&elapsed>0&&Math.abs(moved-elapsed)<.15){
     const records=all();
     for(const entry of current.entries||[]){
-     const song=entry.song;if(!song||records[key(song)]?.heard)continue;
+     const song=entry.song;if(!song||records[currentKey(song)]?.heard)continue;
      const span=Math.max(0,Math.min(current.position,entry.end)-Math.max(previous.position,entry.start));
-     if(!span)continue;const id=key(song),total=(heardTime.get(id)||0)+span;heardTime.set(id,total);
+     if(!span)continue;const id=currentKey(song),total=(heardTime.get(id)||0)+span;heardTime.set(id,total);
      if(total>=.25){try{set(song,'heard',true)}catch(e){console.warn('図鑑の記録を保存できませんでした',e)}}
     }
    }

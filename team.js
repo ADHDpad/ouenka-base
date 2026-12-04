@@ -77,7 +77,6 @@ function visibleSongs(query=searchText(playerSearch.value)){
 function render(){
  const list=$("songList"),status=$("teamStatus"),query=searchText(playerSearch.value);
  const arr=visibleSongs(query),showNumbers=filter==="active";
- list.classList.toggle("show-uniform-numbers",showNumbers);
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
  $("teamFavoritesButton").textContent="★ お気に入り（"+favoriteCount+"）";
  $("teamFavoritesButton").setAttribute("aria-pressed",String(favoritesOnly));
@@ -90,8 +89,10 @@ function render(){
    return;
  }
  arr.forEach((s,i)=>{const row=document.createElement("article");row.className="song-row";row.dataset.key=s.name+"#"+s.productionNumber;
-   row.innerHTML=`${showNumbers?'<div class="number"></div>':""}<div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div>`;
-   if(showNumbers)row.querySelector(".number").textContent=s.uniformNumber!==""?s.uniformNumber:"—";
+   row.innerHTML=`<div class="number"></div><div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div>`;
+   row.querySelector(".number").textContent=showNumbers
+     ? (s.uniformNumber!==""?s.uniformNumber:"—")
+     : (Array.from(searchText(readingOf(s)))[0]||"");
    row.querySelector(".name").textContent=s.name;row.querySelector(".lyrics").textContent=String(s.lyrics).replace(/\n/g," ").replace(/\s+/g," ").trim();
    row.tabIndex=0;row.setAttribute("role","group");row.setAttribute("aria-label",s.name+"の応援歌、タップすると再生します");row.addEventListener("keydown",e=>{if(e.target===row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();playSong(s)}});row.classList.toggle("playing",current?.name===s.name&&current?.productionNumber===s.productionNumber);row.addEventListener("click",()=>playSong(s));if(window.OuenkaFavorites)row.appendChild(window.OuenkaFavorites.button(s));list.appendChild(row);
  });

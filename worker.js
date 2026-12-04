@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261203";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -55,9 +55,18 @@ export default {
         await env.DB.prepare('UPDATE songs SET lyric_review=? WHERE id=?').bind(JSON.stringify({lyrics:b.lyrics,add:b.add,remove:b.remove,approved:b.approved===true}),b.id).run();
         return json({ok:true});
       }
+      if (pathname === '/song-number-swaps' && method === 'GET') {
+        await ensureProductionNumberSwaps(env.DB);
+        const after = Number(new URL(request.url).searchParams.get('after') || 0);
+        if (!Number.isSafeInteger(after) || after < 0) return json({ok:false},400);
+        const {results} = await env.DB.prepare(
+          'SELECT revision, name, from_number, to_number, from_id, to_id FROM production_number_swaps WHERE revision > ? ORDER BY revision'
+        ).bind(after).all();
+        return json({ok:true,swaps:results});
+      }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
       if (pathname === '/songs/swap-production-numbers' && method === 'POST') {
-        return swapProductionNumbers(request, env.DB);
+        return await swapProductionNumbers(request, env.DB);
       }
 
       const statsResponse=await handleCommunityStats(request,env);
@@ -1219,30 +1228,67 @@ async function handleShortShare(request,env){
  }catch(e){return reply({ok:false,error:e.status?e.message:'共有サービスを利用できません。worker.jsの更新とDB設定を確認してください。'},e.status||503)}
 }
 
+async function ensureCommunityStats(db){
+ await db.prepare('CREATE TABLE IF NOT EXISTS community_favorites_r296 (client TEXT NOT NULL,song TEXT NOT NULL,active INTEGER NOT NULL,seq INTEGER NOT NULL,PRIMARY KEY(client,song))').run();
+ await db.prepare('CREATE TABLE IF NOT EXISTS community_answers (event TEXT PRIMARY KEY,song TEXT NOT NULL,kind TEXT NOT NULL,correct INTEGER NOT NULL)').run();
+}
+
+async function ensureProductionNumberSwaps(db){
+  await db.prepare(`CREATE TABLE IF NOT EXISTS production_number_swaps (
+    revision INTEGER PRIMARY KEY AUTOINCREMENT,
+    operation TEXT NOT NULL UNIQUE, name TEXT NOT NULL,
+    from_number INTEGER NOT NULL, to_number INTEGER NOT NULL,
+    from_id INTEGER NOT NULL, to_id INTEGER NOT NULL
+  )`).run();
+}
+
 async function handleCommunityStats(request,env){
  const url=new URL(request.url);if(url.pathname!=='/stats')return null;
  const reply=(data,status=200)=>new Response(JSON.stringify(data),{status,headers:{...CORS_HEADERS,'Content-Type':'application/json','Cache-Control':'no-store'}});
  try{
  if(!env.DB)return reply({ok:false,error:'DB未設定'},503);
- await env.DB.prepare('CREATE TABLE IF NOT EXISTS community_favorites_r296 (client TEXT NOT NULL,song TEXT NOT NULL,active INTEGER NOT NULL,seq INTEGER NOT NULL,PRIMARY KEY(client,song))').run();
- await env.DB.prepare('CREATE TABLE IF NOT EXISTS community_answers (event TEXT PRIMARY KEY,song TEXT NOT NULL,kind TEXT NOT NULL,correct INTEGER NOT NULL)').run();
+ await ensureCommunityStats(env.DB);
  if(request.method==='GET'){
  const songs={},get=k=>songs[k]||(songs[k]={favorites:0,lyrics:{total:0,correct:0},audio:{total:0,correct:0},chord:{total:0,correct:0}});
- const f=await env.DB.prepare('SELECT song,SUM(active) AS points FROM community_favorites_r296 GROUP BY song').all();for(const r of f.results)get(r.song).favorites=r.points;
- const q=await env.DB.prepare('SELECT song,kind,COUNT(*) AS total,SUM(correct) AS correct FROM community_answers GROUP BY song,kind').all();for(const r of q.results)get(r.song)[r.kind]={total:r.total,correct:r.correct};return reply({ok:true,generation:"favorites-r296",songs});
+ const [favorites,answers]=await env.DB.batch([
+   env.DB.prepare('SELECT song,SUM(active) AS points FROM community_favorites_r296 GROUP BY song'),
+   env.DB.prepare('SELECT song,kind,COUNT(*) AS total,SUM(correct) AS correct FROM community_answers GROUP BY song,kind')
+ ]);
+ for(const r of favorites.results)get(r.song).favorites=r.points;
+ for(const r of answers.results)get(r.song)[r.kind]={total:r.total,correct:r.correct};
+ return reply({ok:true,generation:"favorites-r296",songs});
  }
  if(request.method!=='POST')return reply({ok:false},405);
  if(Number(request.headers.get('content-length'))>4096)return reply({ok:false},413);
  const b=await request.json();if(typeof b.song!=='string'||b.song.length>160||!/^.+#\d{1,10}$/.test(b.song)||typeof b.client!=='string'||b.client.length>80||typeof b.event!=='string'||b.event.length>160)return reply({ok:false},400);
+ const revision=b.swapRevision;
+ if(revision!==undefined && (!Number.isSafeInteger(revision)||revision<0))return reply({ok:false},400);
+ if(revision!==undefined)await ensureProductionNumberSwaps(env.DB);
+ const guard=revision===undefined?'':' WHERE (SELECT COALESCE(MAX(revision),0) FROM production_number_swaps)=?';
+ const values=revision===undefined?[]:[revision];
+ let write;
  if(b.type==='favorite'){
- // A fixed generation starts all favorite points at zero once. Old pending events cannot restore them.
- if(b.generation!=='favorites-r296')return reply({ok:true,ignored:true});
- if(typeof b.active!=='boolean'||!Number.isSafeInteger(b.seq)||b.seq<1)return reply({ok:false},400);
- await env.DB.prepare('INSERT INTO community_favorites_r296 (client,song,active,seq) VALUES (?,?,?,?) ON CONFLICT(client,song) DO UPDATE SET active=excluded.active,seq=excluded.seq WHERE excluded.seq>community_favorites_r296.seq').bind(b.client,b.song,b.active?1:0,b.seq).run();
+   if(b.generation!=='favorites-r296')return reply({ok:true,ignored:true});
+   if(typeof b.active!=='boolean'||!Number.isSafeInteger(b.seq)||b.seq<1)return reply({ok:false},400);
+   write=env.DB.prepare(`
+     INSERT INTO community_favorites_r296 (client,song,active,seq)
+     SELECT ?,?,?,?${guard || ' WHERE 1'}
+     ON CONFLICT(client,song) DO UPDATE SET active=excluded.active,seq=excluded.seq
+     WHERE excluded.seq>community_favorites_r296.seq
+   `).bind(b.client,b.song,b.active?1:0,b.seq,...values);
  }else if(b.type==='quiz'){
- if(!['lyrics','audio','chord'].includes(b.kind)||typeof b.correct!=='boolean')return reply({ok:false},400);
- await env.DB.prepare('INSERT OR IGNORE INTO community_answers (event,song,kind,correct) VALUES (?,?,?,?)').bind(b.event,b.song,b.kind,b.correct?1:0).run();
+   if(!['lyrics','audio','chord'].includes(b.kind)||typeof b.correct!=='boolean')return reply({ok:false},400);
+   write=env.DB.prepare('INSERT OR IGNORE INTO community_answers (event,song,kind,correct) SELECT ?,?,?,?'+guard)
+     .bind(b.event,b.song,b.kind,b.correct?1:0,...values);
  }else return reply({ok:false},400);
+ if(revision===undefined)await write.run();
+ else{
+   const [state]=await env.DB.batch([
+     env.DB.prepare('SELECT COALESCE(MAX(revision),0) AS revision FROM production_number_swaps'),
+     write
+   ]);
+   if(state.results[0].revision!==revision)return reply({ok:false,error:'制作番号の変更を同期してください。'},409);
+ }
  return reply({ok:true});
  }catch{return reply({ok:false,error:'集計を利用できません。Worker更新とDB設定を確認してください。'},503)}
 }
@@ -1405,21 +1451,22 @@ async function searchWebLyrics(params) {
 
 async function swapProductionNumbers(request, db) {
   const body = await request.json().catch(() => null);
-  const {id, from, to} = body || {};
-  if (![id, from, to].every(value => Number.isSafeInteger(value) && value > 0) || from === to) {
+  const {id, from, to, recordsOnly} = body || {};
+  if (![id, from, to].every(value => Number.isSafeInteger(value) && value > 0) || from === to
+    || (recordsOnly !== undefined && typeof recordsOnly !== 'boolean')) {
     return json({ok:false,error:'異なる制作番号を指定してください。'},400);
   }
 
   const first = await db.prepare('SELECT id, player_name FROM songs WHERE id = ? AND production_number = ?')
     .bind(id, from).first();
   if (!first) return json({ok:false,error:'元の制作番号が変更されています。再読み込みしてください。'},409);
-
   const {results: matches} = await db.prepare(
     'SELECT id FROM songs WHERE player_name = ? AND production_number = ?'
   ).bind(first.player_name, to).all();
   if (matches.length !== 1) {
     return json({ok:false,error:'入れ替え先の曲を1件に特定できません。制作番号を確認してください。'},409);
   }
+
   const otherId = matches[0].id;
   const peak = await db.prepare('SELECT MAX(production_number) AS value FROM songs WHERE player_name = ?')
     .bind(first.player_name).first();
@@ -1428,21 +1475,50 @@ async function swapProductionNumbers(request, db) {
     return json({ok:false,error:'制作番号を入れ替えられませんでした。'},409);
   }
 
-  // D1 executes the batch in one transaction. The first statement checks both rows
-  // before any update, and changes() gates the remaining statements in that batch.
-  const result = await db.batch([
+  await Promise.all([ensureCommunityStats(db), ensureProductionNumberSwaps(db)]);
+  const operation = crypto.randomUUID();
+  const name = first.player_name.normalize('NFKC').trim();
+  const fromKey = name + '#' + from;
+  const toKey = name + '#' + to;
+  const swapGuard = 'EXISTS (SELECT 1 FROM production_number_swaps WHERE operation = ?)';
+  const repairGuard = recordsOnly
+    ? 'AND NOT EXISTS (SELECT 1 FROM production_number_swaps WHERE from_id IN (?, ?) AND to_id IN (?, ?))'
+    : 'AND NOT EXISTS (SELECT 1 FROM songs WHERE player_name = ? AND production_number = ?)';
+  const statements = [
     db.prepare(`
-      UPDATE songs SET production_number = ? WHERE id = ? AND player_name = ? AND production_number = ?
+      INSERT INTO production_number_swaps (operation, name, from_number, to_number, from_id, to_id)
+      SELECT ?, ?, ?, ?, ?, ?
+      WHERE EXISTS (SELECT 1 FROM songs WHERE id = ? AND player_name = ? AND production_number = ?)
         AND EXISTS (SELECT 1 FROM songs WHERE id = ? AND player_name = ? AND production_number = ?)
         AND (SELECT COUNT(*) FROM songs WHERE player_name = ? AND production_number IN (?, ?)) = 2
-        AND NOT EXISTS (SELECT 1 FROM songs WHERE player_name = ? AND production_number = ?)
-    `).bind(temporary, id, first.player_name, from, otherId, first.player_name, to,
-      first.player_name, from, to, first.player_name, temporary),
-    db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND changes() = 1').bind(from, otherId),
-    db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND changes() = 1').bind(to, id)
-  ]);
-  if (result[0].meta.changes !== 1) {
-    return json({ok:false,error:'制作番号が変更されています。再読み込みして確認してください。'},409);
+        ${repairGuard}
+    `).bind(operation, name, from, to, recordsOnly ? otherId : id, recordsOnly ? id : otherId,
+      id, first.player_name, from, otherId, first.player_name, to, first.player_name, from, to,
+      ...(recordsOnly ? [id, otherId, id, otherId] : [first.player_name, temporary]))
+  ];
+  if (!recordsOnly) {
+    statements.push(
+      db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND ' + swapGuard).bind(temporary, id, operation),
+      db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND ' + swapGuard).bind(from, otherId, operation),
+      db.prepare('UPDATE songs SET production_number = ? WHERE id = ? AND ' + swapGuard).bind(to, id, operation)
+    );
   }
-  return json({ok:true,otherId});
+  // A temporary key avoids collisions with the (client, song) primary key.
+  const temporaryKey = 'production-number-swap:' + operation;
+  for (const [before, after] of [[fromKey, temporaryKey], [toKey, fromKey], [temporaryKey, toKey]]) {
+    statements.push(db.prepare('UPDATE community_favorites_r296 SET song = ? WHERE song = ? AND ' + swapGuard)
+      .bind(after, before, operation));
+  }
+  statements.push(db.prepare(`
+    UPDATE community_answers SET song = CASE song WHEN ? THEN ? ELSE ? END
+    WHERE song IN (?, ?) AND ${swapGuard}
+  `).bind(fromKey, toKey, fromKey, fromKey, toKey, operation));
+
+  const [result] = await db.batch(statements);
+  if (result.meta.changes !== 1) {
+    return json({ok:false,error:recordsOnly
+      ? 'この組み合わせは記録の反映履歴があるか、制作番号が変更されています。'
+      : '制作番号が変更されています。再読み込みして確認してください。'},409);
+  }
+  return json({ok:true,otherId,swapRevision:result.meta.last_row_id});
 }

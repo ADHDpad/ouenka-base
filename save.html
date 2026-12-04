@@ -921,6 +921,7 @@ NPBから取得
 <div class="production-edit-wrap" id="productionEditWrap" style="display:block">
   <input type="number" id="productionNumberEdit" min="1" inputmode="numeric" value="1" placeholder="制作番号">
   <button type="button" id="swapProductionNumbers" hidden>制作番号を入れ替える</button>
+  <button type="button" id="repairProductionNumberRecords" hidden>入れ替え済みの曲の記録を修正</button>
   <div class="auto-note" id="productionAutoNote">同じ選手名から自動採番します。必要なら登録前・編集時とも変更できます。</div>
 </div>
 
@@ -1137,6 +1138,7 @@ m4aが選択されていません
 
 
 <script src="players.js"></script>
+<script src="community-stats.js?v=20261203-number-swap-records"></script>
 
 <script>
 
@@ -2230,6 +2232,7 @@ function startEditSong(song){
     $("productionEditWrap").style.display = "block";
     $("productionNumberEdit").value = String(song.production_number || 1);
     $("swapProductionNumbers").hidden = false;
+    $("repairProductionNumberRecords").hidden = false;
 
     $("editModeBox")
       .style
@@ -2714,6 +2717,7 @@ function cancelEditMode(
   $("productionEditWrap").style.display = "block";
   $("productionNumberEdit").value = "1";
   $("swapProductionNumbers").hidden = true;
+  $("repairProductionNumberRecords").hidden = true;
 
   $("zipEditNote").style.display = "none";
   $("audioEditNote").style.display = "none";
@@ -3038,7 +3042,7 @@ function updateSavedSearch(){
     '<div class="empty">候補から選手を選んでください</div>';
 }
 
-$("swapProductionNumbers").onclick = async () => {
+async function swapProductionNumbers(recordsOnly){
   if(!editingSong) return;
   const song = editingSong;
   const from = Number(song.production_number);
@@ -3055,24 +3059,36 @@ $("swapProductionNumbers").onclick = async () => {
     return;
   }
   const folder = "データ/" + song.player_name + "/";
-  if(!confirm(
-    "制作番号 " + from + " と " + to + " を入れ替えます。\n" +
-    "先にGitHubの「" + folder + from + "/」と「" + folder + to +
-    "/」のフォルダの中身一式を交換し、GitHub Pagesへの反映を済ませてください。\n" +
-    "この操作は制作番号だけを保存します。フォルダの交換と反映は完了していますか？"
-  )) return;
+  const message = recordsOnly
+    ? "制作番号 " + from + " と " + to + " のお気に入り・図鑑・クイズ集計を入れ替えます。\n" +
+      "反映漏れがあった曲の組だけに使ってください。制作番号と音源フォルダは現在のままです。"
+    : "制作番号 " + from + " と " + to + " を入れ替えます。\n" +
+      "先にGitHubの「" + folder + from + "/」と「" + folder + to +
+      "/」のフォルダの中身一式を交換し、GitHub Pagesへの反映を済ませてください。\n" +
+      "フォルダの交換と反映は完了していますか？";
+  if(!confirm(message)) return;
 
-  const button = $("swapProductionNumbers");
-  const register = $("registerButton");
-  button.disabled = register.disabled = true;
+  const buttons = ["swapProductionNumbers", "repairProductionNumberRecords", "registerButton"].map($);
+  buttons.forEach(button => button.disabled = true);
   try{
     const response = await OuenkaCreatorPassword.fetch(DATA_API + "/songs/swap-production-numbers", {
       method:"POST",
       headers:{"Content-Type":"application/json"},
-      body:JSON.stringify({id:Number(song.id),from,to})
+      body:JSON.stringify({id:Number(song.id),from,to,recordsOnly})
     });
     const data = await response.json();
     if(!response.ok || !data.ok) throw new Error(data.error || "制作番号を入れ替えられませんでした。");
+    let synced = true;
+    try{
+      let revision = await window.OuenkaStats.syncNumberSwaps();
+      if(revision < data.swapRevision)revision = await window.OuenkaStats.syncNumberSwaps();
+      synced = !data.swapRevision || revision >= data.swapRevision;
+    }catch{synced = false}
+    const syncNote = synced ? "" : " 端末の記録は次回のオンライン表示時に反映されます。";
+    if(recordsOnly){
+      showSuccess("制作番号 " + from + " と " + to + " の記録を修正しました。" + syncNote);
+      return;
+    }
 
     try{
       for(const [id, productionNumber] of [[song.id,to],[data.otherId,from]]){
@@ -3092,13 +3108,15 @@ $("swapProductionNumbers").onclick = async () => {
       $("editModeBox").textContent = "編集中：" + song.player_name + "　制作番号 " + to;
     }
     await renderSavedList();
-    showSuccess("制作番号 " + from + " と " + to + " を入れ替えました。");
+    showSuccess("制作番号 " + from + " と " + to + " を入れ替えました。" + syncNote);
   }catch(error){
     showError(error.message);
   }finally{
-    button.disabled = register.disabled = false;
+    buttons.forEach(button => button.disabled = false);
   }
-};
+}
+$("swapProductionNumbers").onclick = () => swapProductionNumbers(false);
+$("repairProductionNumberRecords").onclick = () => swapProductionNumbers(true);
 
 async function renderSavedList(){
 
