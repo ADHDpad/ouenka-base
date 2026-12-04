@@ -1,5 +1,6 @@
 (()=>{'use strict';
 const paths={
+playlist:'<path d="M3 5h12M3 10h12M3 15h8M18 17V8l4-1"/><ellipse cx="15.5" cy="18" rx="2.5" ry="1.8"/>',
 back:'<path d="m12 5-7 7 7 7M5 12h15"/>',
 save:'<path d="M4 3h13l3 3v15H4zM8 3v6h8V3M8 21v-7h8v7"/>',
 load:'<path d="M3 7V4h7l3 3h8v13H3zM12 10v6m-3-3 3 3 3-3"/>',
@@ -23,8 +24,9 @@ star:'<path d="m12 2 3.1 6.5 7.2 1-5.2 5.1 1.2 7.2L12 18.4l-6.3 3.4 1.2-7.2-5.2-
 crown:'<path d="M2 6 7 11l5-8 5 8 5-5-2 14H4z"/>'
 };
 function svg(name){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(solid[name]?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(solid[name]||paths[name])+'</svg>'}
+const characterIcons={'data-analysis.html':'▥'};
 const pageIcons={
- 'index.html':'home','favorites.html':'star','stadium.html':'flag',
+ 'playlists.html':'playlist','index.html':'home','favorites.html':'star','stadium.html':'flag',
  'requests.html':'mail','notices.html':'mail','play.html':'music','medley.html':'music',
  'popular.html':'crown','ranking.html':'crown','songbook.html':'book',
  'draft.html':'grid','save.html':'plus','settings.html':'settings','manual.html':'book'
@@ -46,7 +48,9 @@ function decorate(nav){
   const icon=document.createElement('span');
   icon.className='menu-item-icon';
   icon.setAttribute('aria-hidden','true');
-  if(path==='1-9.html'){
+  if(characterIcons[path]){
+   icon.textContent=characterIcons[path];
+  }else if(path==='1-9.html'){
    icon.innerHTML=lineupIcon;
   }else{
    const kind=href.endsWith('#homePlayerSearch')?'search'
