@@ -126,6 +126,7 @@
       for (const team of [...new Set(songs.map(song => song.team))].sort()) {
         $('team').append(new Option(team, team));
       }
+      $('markActive2026').disabled = max < 2026 || !songs.length;
       render();
       status(songs.length + '曲を読み込みました。');
     } catch (error) {
@@ -136,10 +137,28 @@
   for (let year = max; year >= 1936; year--) $('oldest').append(new Option(year, year));
   $('oldest').value = String(Math.max(1936, max - 26));
   $('oldest').onchange = $('team').onchange = $('completion').onchange = $('search').oninput = render;
+  $('markActive2026').onclick = () => {
+    if (busy || max < 2026) return;
+    let added = 0;
+    for (const song of songs) {
+      if (!window.OuenkaSongRegistrationFlags.inUse(song)) continue;
+      const edit = pending.get(song.id);
+      const selected = edit?.years ?? years(song);
+      if (selected.includes(2026)) continue;
+      pending.set(song.id, {...edit, years: [...selected, 2026].sort((a, b) => b - a)});
+      added++;
+    }
+    $('save').disabled = !pending.size;
+    render();
+    status(added
+      ? added + '曲に2026年のチェックを付けました。「一括保存」で反映します。'
+      : '使用中の応援歌に追加する2026年のチェックはありません。');
+  };
+
   $('save').onclick = async () => {
     if (busy || !pending.size) return;
     busy = true;
-    $('save').disabled = true;
+    $('save').disabled = $('markActive2026').disabled = true;
     status('保存しています…');
     render();
     try {
@@ -166,6 +185,7 @@
       status(error.message + ' 残り' + pending.size + '曲は未保存です。');
     } finally {
       busy = false;
+      $('markActive2026').disabled = max < 2026 || !songs.length;
       $('save').disabled = !pending.size;
       render();
     }
