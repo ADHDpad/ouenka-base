@@ -1,0 +1,63 @@
+#nav[hidden] { display: none; }
+.lineup-report { display: grid; gap: 14px; }
+.lineup-report :is(button,input) { margin: 0; min-height: 44px; box-sizing: border-box; }
+.evaluation-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.evaluation-controls label { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.evaluation-controls input { width: 112px; }
+.evaluation-controls button { padding-inline: 20px; }
+.evaluation-output { display: grid; gap: 16px; }
+.evaluation-metrics { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 8px; }
+.evaluation-metrics > div {
+  padding: 14px;
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  background: #eef4fa;
+  color: #163450;
+  border-radius: 10px;
+}
+.evaluation-metrics > div:first-child { background: #173e64; color: #fff; }
+.evaluation-metrics span { font-size: .82rem; font-weight: 650; }
+.evaluation-metrics strong { font-size: clamp(1.3rem, 3.2vw, 2rem); font-variant-numeric: tabular-nums; }
+.evaluation-metrics small { font-size: .76rem; white-space: nowrap; font-weight: 600; }
+.lineup-report details { padding: 10px 12px; border: 1px solid #ccd9e5; border-radius: 8px; }
+.lineup-report summary { cursor: pointer; font-weight: 650; }
+.lineup-report details p { margin-bottom: 4px; }
+.evaluation-batting { margin: 0; padding: 0; }
+.evaluation-batting h3 { margin: 0 0 10px; }
+.evaluation-batting :is(th,td) { white-space: nowrap; font-variant-numeric: tabular-nums; text-align: right; }
+.evaluation-batting :is(th,td):nth-child(2) { text-align: left; }
+.evaluation-batting thead { background: #edf3f8; color: #163450; }
+.evaluation-players { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px 14px; margin-top: 10px; }
+.evaluation-players label { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.evaluation-players label span { white-space: nowrap; }
+.evaluation-players input { min-width: 0; width: 100%; }
+@media (max-width: 700px) {
+  .evaluation-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .evaluation-metrics > div:first-child { grid-column: 1 / -1; }
+  .evaluation-players { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 460px) {
+  .evaluation-players { grid-template-columns: minmax(0,1fr); }
+}
+
+.evaluation-issues { padding: 12px 14px; border: 1px solid #dbc496; border-radius: 8px; background: #fff7e7; color: #583b12; }
+.evaluation-issues ul { margin: 6px 0 0; padding-inline-start: 1.4em; }
+
+#insightsBack[href="1-9.html"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #b8cee4;
+  border-radius: 8px;
+  background: #fff;
+  color: #173e64;
+  font-weight: 700;
+  text-decoration: none;
+  vertical-align: middle;
+}
+
+#insightsBack[href="1-9.html"]:hover { background: #eaf3fc; }
+#insightsBack[href="1-9.html"]:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }

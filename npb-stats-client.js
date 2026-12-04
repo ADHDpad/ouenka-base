@@ -107,11 +107,20 @@ async function get(name,year,type='batting',auto=false,team=''){
  const scoped=year==='career',teamLabel=String(team||'').trim();
  if(scoped&&!teamLabel)return {requestedName:name,status:'not_found',error:'キャリアハイを検索する球団が未設定です。'};
  const all=await window.OuenkaNpbDirectory.load(),q=normal(name);
- const matches=all.filter(p=>[p.name,...(p.aliases||[]),String(p.reading||'').split(/[（(]/)[0]].some(v=>normal(v)===q));
+ const names=p=>[p.name,...(p.aliases||[]),String(p.reading||'').split(/[（(]/)[0]];
+ let matches=all.filter(p=>names(p).some(v=>normal(v)===q));
+ if(!matches.length){
+  const plain=value=>normal(String(value||'').normalize('NFKC').replace(/\s*\([^()]*\)\s*$/,'')).replace(/浅/g,'淺');
+  const base=plain(name);
+  if(base)matches=all.filter(p=>names(p).some(v=>plain(v)===base));
+ }
  const resolved=await Promise.all(matches.map(async p=>{
   const id=p.sourceUrl.match(/\/(\d+)\.html$/)?.[1];
   if(!id)return null;
-  const tables=await playerTables(id);
+  const season=type==='batting'&&!auto ? window.OuenkaNpbBattingSeasons?.[Number(year)] : null;
+  const seasonYear=Number(year);
+  if (season && !season[id] && ((p.firstYear && seasonYear<p.firstYear) || (p.lastYear && seasonYear>p.lastYear))) return null;
+  const tables=season?.[id] ? {b:season[id],p:[]} : await playerTables(id);
   const batting=scoped?inClub(tables.b,teamLabel):tables.b;
   const pitching=scoped?inClub(tables.p,teamLabel):tables.p;
   const kind=auto&&type==='batting'&&pitching.length&&!batting.some(row=>Number(row[8])>0)?'pitching':type;
