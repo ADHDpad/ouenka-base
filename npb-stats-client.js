@@ -103,9 +103,9 @@ async function playerTables(id){
  })().catch(error=>{profiles.delete(id);throw error}));
  return profiles.get(id);
 }
-async function get(name,year,type='batting',auto=false,team=''){
- const scoped=year==='career',teamLabel=String(team||'').trim();
- if(scoped&&!teamLabel)return {requestedName:name,status:'not_found',error:'キャリアハイを検索する球団が未設定です。'};
+async function get(name,year,type='batting',auto=false,team='',options={}){
+ const scoped=year==='career',requestedTeam=String(team||'').trim();
+ if(scoped&&!requestedTeam&&!options.lineupCareer)return {requestedName:name,status:'not_found',error:'キャリアハイを検索する球団が未設定です。'};
  const all=await window.OuenkaNpbDirectory.load(),q=normal(name);
  const names=p=>[p.name,...(p.aliases||[]),String(p.reading||'').split(/[（(]/)[0]];
  let matches=all.filter(p=>names(p).some(v=>normal(v)===q));
@@ -120,17 +120,29 @@ async function get(name,year,type='batting',auto=false,team=''){
   const season=type==='batting'&&!auto ? window.OuenkaNpbBattingSeasons?.[Number(year)] : null;
   const seasonYear=Number(year);
   if (season && !season[id] && ((p.firstYear && seasonYear<p.firstYear) || (p.lastYear && seasonYear>p.lastYear))) return null;
-  const tables=season?.[id] ? {b:season[id],p:[]} : await playerTables(id);
+  const teamLabel=requestedTeam||(options.lineupCareer?(p.team||p.careerTeams?.at(-1)||''):'');
+  if(scoped&&!teamLabel)return null;
+  const bundled=options.lineupCareer&&scoped&&type==='batting'&&!auto ? window.OuenkaNpbBattingSeasons : null;
+  const localCareer=bundled ? Object.values(bundled).flatMap(rows=>rows[id]||[]) : [];
+  const years=bundled ? Object.keys(bundled).map(Number) : [];
+  const fullCareer=localCareer.length&&p.firstYear>=Math.min(...years)&&p.lastYear<=Math.max(...years);
+  let partialCareer=false;
+  const tables=season?.[id] ? {b:season[id],p:[]} : fullCareer ? {b:localCareer,p:[]} :
+   await playerTables(id).catch(error=>{
+    if(!inClub(localCareer,teamLabel).length)throw error;
+    partialCareer=true;
+    return {b:localCareer,p:[]};
+   });
   const batting=scoped?inClub(tables.b,teamLabel):tables.b;
   const pitching=scoped?inClub(tables.p,teamLabel):tables.p;
   const kind=auto&&type==='batting'&&pitching.length&&!batting.some(row=>Number(row[8])>0)?'pitching':type;
   const row=select(tables[kind==='pitching'?'p':'b'],year,kind,teamLabel);
-  return row?{player:p,row,type:kind}:null;
+  return row?{player:p,row,type:kind,partialCareer}:null;
  }));
  const found=resolved.filter(Boolean);
  if(found.length!==1)return {requestedName:name,status:found.length?'ambiguous':'not_found',
-  error:found.length?'同名の選手が複数いるため成績を特定できませんでした。':scoped?teamLabel+'でのNPB一軍成績が見つかりませんでした。':'指定年のNPB一軍成績が見つかりませんでした。'};
- const hit=found[0];return {requestedName:name,status:'matched',statsType:hit.type,selectedYear:hit.row.year,team:hit.row.team,sourceUrl:hit.player.sourceUrl,stats:stats(hit.row,hit.type)};
+  error:found.length?'同名の選手が複数いるため成績を特定できませんでした。':scoped?(requestedTeam?requestedTeam+'での':'')+'NPB一軍成績が見つかりませんでした。':'指定年のNPB一軍成績が見つかりませんでした。'};
+ const hit=found[0];return {requestedName:name,status:'matched',statsType:hit.type,selectedYear:hit.row.year,team:hit.row.team,partialCareer:hit.partialCareer,sourceUrl:hit.player.sourceUrl,stats:stats(hit.row,hit.type)};
 }
 window.OuenkaNpbStats={get,seasons,select,stats,outs,clubKey,playerTables,inClub};
 })();

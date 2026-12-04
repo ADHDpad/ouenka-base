@@ -5,20 +5,20 @@
  const fromLineup = new URLSearchParams(location.search).get('from') === 'lineup';
  let initial = {};
  try { initial = JSON.parse(sessionStorage.getItem('ouenkaAnalysisLineup') || '{}') || {}; } catch {}
- const names = Array.isArray(initial) ? initial.map(row => row?.name) : initial.names || [];
+ const players = Array.isArray(initial) ? initial : initial.players || (initial.names || []).map(name => ({name}));
  const inputs = Array.from({length:9}, (_, i) => {
   const input = el('input');
   input.placeholder = (i+1)+'番 選手名';
   input.setAttribute('aria-label', input.placeholder);
-  input.value = names[i] || '';
+  input.value = players[i]?.name || '';
   return input;
  });
- const year = el('input');
+ const year = el('select');
  const maxYear = new Date(Date.now()+9*3600000).getUTCFullYear();
- year.type = 'number';
- year.min = '1936';
- year.max = String(maxYear);
- year.value = /^\d{4}$/.test(initial.year) ? initial.year : String(maxYear);
+ year.add(new Option('キャリアハイ','career'));
+ for (let season=maxYear; season>=1936; season--) year.add(new Option(season+'年',String(season)));
+ const initialYear = Number(initial.year);
+ year.value = initialYear>=1936 && initialYear<=maxYear ? String(initialYear) : String(maxYear);
  const yearLabel = el('label','成績年度');
  yearLabel.append(year);
  const out = el('div');
@@ -27,12 +27,16 @@
  const calculate = button('打順を評価', async () => {
   const selected = inputs.map(input => input.value.trim());
   if (selected.some(name => !name)) { out.textContent = '1〜9番の選手名を入力してください。'; return; }
-  if (!/^\d{4}$/.test(year.value) || !year.checkValidity()) { out.textContent = '成績年度を確認してください。'; return; }
+  if (!year.value) { out.textContent = '成績年度を確認してください。'; return; }
   calculate.disabled = true;
   for (const control of [year,...inputs]) control.disabled = true;
   out.textContent = '成績取得中…';
   try {
-   const results = await Promise.allSettled(selected.map(name => OuenkaNpbStats.get(name,year.value)));
+   const career = year.value === 'career';
+   const results = await Promise.allSettled(selected.map((name,i) => {
+    const team = name === players[i]?.name ? players[i].team : '';
+    return OuenkaNpbStats.get(name,year.value,'batting',false,team,{lineupCareer:career});
+   }));
    const issues = [];
    const stats = results.map((result,i) => {
     const label = (i+1)+'番 '+selected[i];
@@ -73,7 +77,7 @@
    scroll.className = 'scroll';
    scroll.tabIndex = 0;
    scroll.setAttribute('aria-label','打順別の打撃成績');
-   const columns = ['打順','選手名','打席','打率','出塁率','長打率','OPS','本塁打'];
+   const columns = ['打順','選手名',...(career?['採用年度','球団']:[]),'打席','打率','出塁率','長打率','OPS','本塁打'];
    const grid = el('table');
    const head = grid.createTHead().insertRow();
    for (const column of columns) {
@@ -87,14 +91,19 @@
     const number = el('th',String(i+1));
     number.scope = 'row';
     row.append(number);
-    for (const value of [selected[i],stat?.pa,stat?.avg,stat?.obp,stat?.slg,stat?.ops,stat?.hr]){
+    const result = results[i].value;
+    const careerFields = career ? [result?.selectedYear,result?.team] : [];
+    for (const value of [selected[i],...careerFields,stat?.pa,stat?.avg,stat?.obp,stat?.slg,stat?.ops,stat?.hr]){
      row.append(el('td',value ?? '—'));
     }
    });
    scroll.append(grid);
    batting.append(scroll);
+   if (results.some(result => result.value?.partialCareer)){
+    batting.append(el('p','一部の選手は通算の年度別成績を取得できなかったため、同梱の2020〜2026年の成績から選びました。'));
+   }
    const method = el('details');
-   method.append(el('summary','指標と計算方法'),el('p','得点イニング率は、1点以上取るイニングの推定割合です。指定年度のNPB打撃成績を使い、安打では走者が打球の塁数だけ進むモデルで、打順を9回までつなげて計算します。'));
+   method.append(el('summary','指標と計算方法'),el('p','得点イニング率は、1点以上取るイニングの推定割合です。選んだ年度のNPB打撃成績を使い、安打では走者が打球の塁数だけ進むモデルで、打順を9回までつなげて計算します。'),el('p','キャリアハイは対象球団で300打席以上の年度からOPSが最も高い年を選びます。該当年度がない場合は打席数が最も多い年を使います。'));
    out.replaceChildren(metrics,batting,method);
   } catch(error) { out.textContent = error.message; }
   finally {
@@ -108,14 +117,14 @@
  const edit = el('details');
  edit.className = 'evaluation-edit';
  edit.open = !inputs.every(input => input.value.trim());
- const players = el('div');
- players.className = 'evaluation-players';
+ const editor = el('div');
+ editor.className = 'evaluation-players';
  inputs.forEach((input,i)=>{
   const label = el('label');
   label.append(el('span',(i+1)+'番'),input);
-  players.append(label);
+  editor.append(label);
  });
- edit.append(el('summary','評価する選手を編集'),players);
+ edit.append(el('summary','評価する選手を編集'),editor);
  const markChanged = () => { out.textContent = '条件を変更しました。「打順を評価」で再計算できます。'; };
  for (const control of [year,...inputs]) control.addEventListener('input',markChanged);
  year.addEventListener("change", () => calculate.click());

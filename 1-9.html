@@ -793,10 +793,11 @@ function currentRows(){
 }
 document.getElementById('lineupEvaluationButton').onclick = () => {
  const lineup = lineupSnapshot();
- const names = lineup.rows.filter(row => row.name && row.position !== '投手').slice(0, 9).map(row => row.name);
+ const players = lineup.rows.filter(row => row.name && row.position !== '投手').slice(0, 9)
+  .map(({name,team}) => ({name, team}));
  try {
   saveDraft();
-  sessionStorage.setItem('ouenkaAnalysisLineup', JSON.stringify({names, year: lineup.year}));
+  sessionStorage.setItem('ouenkaAnalysisLineup', JSON.stringify({players, year: lineup.year}));
   location.href = 'insights.html?from=lineup';
  } catch {
   setStatus('打順を評価画面に渡せませんでした。');
