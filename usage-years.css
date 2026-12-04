@@ -1,0 +1,46 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 15px/1.45 system-ui,sans-serif; background: #edf3f8; color: #15324d; }
+body > header {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(10px + env(safe-area-inset-top,0px)) clamp(12px,3vw,28px) 10px;
+  background: var(--site-bar-background,#071d33); color: var(--site-bar-ink,#fff);
+}
+header a { color: inherit; padding: 9px 12px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; }
+main { max-width: 1500px; margin: auto; padding: 12px clamp(10px,2vw,24px) 24px; }
+button,select,input { font: inherit; }
+button { min-height: 44px; background: #176395; color: white; border: 1px solid transparent; border-radius: 8px; padding: 8px 12px; cursor: pointer; font-weight: 650; }
+button.secondary { background: #eef5fb; color: #164d73; border-color: #c7d9eb; }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid #237bb1; outline-offset: 2px; }
+.year-toolbar { padding: 12px; border: 1px solid #d2dfeb; border-radius: 12px; background: #fff; color: #15324d; }
+.year-filters { display: grid; grid-template-columns: minmax(200px,1.5fr) minmax(140px,1fr) minmax(120px,.75fr) minmax(125px,.75fr); gap: 8px; align-items: end; }
+.year-filters label { display: grid; min-width: 0; gap: 4px; font-size: .84rem; font-weight: 650; }
+.year-filters :is(select,input) { width: 100%; min-width: 0; min-height: 44px; font-size: 16px; padding: 6px 9px; border: 1px solid #b9cddd; border-radius: 7px; background: #fff; color: #15324d; }
+.year-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+.year-list-heading { margin: 12px 0 6px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.year-list-heading h2 { margin: 0; font-size: 1.06rem; }
+#visibleCount,.year-hint { font-size: .85rem; color: #49667f; }
+#status { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: .87rem; }
+.year-scroll { overflow: auto; max-height: 62vh; max-height: 62dvh; border: 1px solid #cbd8e5; border-radius: 9px; background: #fff; }
+.year-scroll table { border-collapse: separate; border-spacing: 0; min-width: 100%; white-space: nowrap; color: #15324d; }
+.year-scroll :is(th,td) { padding: 7px; border-bottom: 1px solid #dce6ee; border-right: 1px solid #dce6ee; text-align: center; min-width: 62px; }
+.year-scroll thead th { position: sticky; top: 0; z-index: 2; background: #e1edf7; }
+.year-scroll tbody tr:nth-child(even) td { background: #f5f8fb; }
+.year-scroll tbody tr td:has(input:checked) { background: #e1f2e7; }
+.year-scroll th:first-child { position: sticky; left: 0; text-align: left; z-index: 1; min-width: 160px; max-width: 210px; white-space: normal; overflow-wrap: anywhere; background: #f2f7fb; }
+.year-scroll thead th:first-child { z-index: 3; background: #e1edf7; }
+.year-scroll small { display: block; color: #4e677d; font-weight: 500; }
+.year-scroll input[type=checkbox] { display: block; margin: auto; width: 24px; height: 24px; accent-color: #216746; }
+.completion-label { display: flex; align-items: center; gap: 7px; cursor: pointer; }
+.completion-label input[type=checkbox] { flex: none; margin: 0; }
+.year-scroll .year-empty { text-align: left; }
+.year-hint { margin: 9px 0 0; }
+@media(max-width: 720px) {
+  .year-filters { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media(max-width: 460px) {
+  .year-search { grid-column: 1/-1; }
+  .year-actions { justify-content: flex-start; }
+  .year-scroll th:first-child { min-width: 124px; max-width: 145px; }
+}

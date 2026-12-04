@@ -1,0 +1,52 @@
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; font: 16px/1.5 system-ui,sans-serif; background: var(--site-bg,#edf3f8); color: #16324a; }
+.playlist-header { display: flex; align-items: center; gap: 14px; padding: calc(10px + env(safe-area-inset-top,0px)) clamp(12px,3vw,30px) 10px; background: var(--site-bar-background,#071d33); color: var(--site-bar-ink,#fff); }
+.playlist-header a { color: inherit; padding: 9px 12px; min-height: 44px; border: 1px solid currentColor; border-radius: 8px; text-decoration: none; }
+main { max-width: 1160px; margin: auto; padding: 14px clamp(10px,2vw,24px) 32px; }
+h1,h2,h3,p { margin: 0; }
+h1,h2 { font-size: 1.18rem; }
+h3 { font-size: 1rem; }
+button,input { font: inherit; }
+button { min-height: 44px; padding: 8px 12px; border: 1px solid transparent; border-radius: 8px; background: #176395; color: #fff; font-weight: 650; cursor: pointer; }
+button:disabled { opacity: .45; cursor: default; }
+button.secondary { background: #eff5fa; color: #18476c; border-color: #ccdae7; }
+button.danger { background: #fff; color: #8f3434; border-color: #e6cccc; }
+:focus-visible { outline: 3px solid #2385bf; outline-offset: 2px; }
+#status { margin-bottom: 10px; padding: 8px 12px; background: #e0edf7; border-radius: 8px; }
+#status:empty { margin: 0; padding: 0; }
+.playlist-layout { display: grid; grid-template-columns: minmax(225px,300px) minmax(0,1fr); gap: 12px; align-items: start; }
+.playlist-panel { background: #fff; border: 1px solid #d4dfe8; color: #16324a; border-radius: 12px; padding: clamp(12px,2vw,20px); min-width: 0; }
+.playlist-sidebar, .playlist-editor, .track-section, .song-search { display: grid; gap: 10px; }
+.section-heading,.editor-heading,.actions { display: flex; align-items: flex-start; flex-wrap: wrap; gap: 8px; }
+.section-heading,.editor-heading { justify-content: space-between; }
+.section-heading { align-items: center; }
+.playlist-list { display: grid; gap: 6px; max-height: 54dvh; overflow: auto; padding: 3px; }
+.playlist-choice { display: flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left; background: #f2f6fa; color: #183a57; border-color: #d9e4ec; border-inline-start: 5px solid var(--list-color,#254b70); }
+.playlist-choice[aria-pressed=true] { background: #e1edf8; border-block-color: #89aac7; border-inline-end-color: #89aac7; }
+.playlist-choice strong,#name,.track-name { overflow-wrap: anywhere; }
+.playlist-choice small,.muted,.track-meta { font-size: .82rem; color: #506b83; }
+.playlist-choice small { white-space: nowrap; }
+.playlist-settings { border: 1px solid #cfdeea; border-radius: 8px; padding: 0 8px; max-width: 100%; }
+.playlist-settings summary { cursor: pointer; padding: 10px 4px; min-height: 44px; }
+.playlist-settings .actions { padding: 0 0 8px; }
+.playlist-settings label { display: flex; align-items: center; gap: 4px; min-height: 44px; }
+.playlist-settings input { width: 44px; height: 36px; border: 0; padding: 2px; background: transparent; }
+.track-section,.song-search { border-top: 1px solid #dce7ef; padding-top: 12px; }
+#tracks,#results { display: grid; gap: 5px; }
+.playlist-track { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; border-radius: 8px; background: #f1f6fa; padding: 6px; }
+.track-number { min-width: 2ch; text-align: center; font-variant-numeric: tabular-nums; color: #506b83; }
+.track-name,.track-meta { display: block; }
+.track-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+.track-actions button { min-width: 40px; padding-inline: 7px; }
+.song-search input { width: 100%; min-width: 0; min-height: 44px; padding: 8px 12px; border: 1px solid #b6cbdc; border-radius: 8px; color: #183a57; background: #fff; }
+#results { max-height: 18rem; overflow: auto; }
+#results button { text-align: left; }
+@media (max-width: 700px) {
+  .playlist-layout { grid-template-columns: minmax(0,1fr); }
+  .playlist-list { max-height: 34dvh; }
+}
+@media (max-width: 460px) {
+  .playlist-track { grid-template-columns: auto minmax(0,1fr); }
+  .track-actions { grid-column: 2; }
+}

@@ -50,11 +50,13 @@
   function render() {
     const columns = Array.from({length: max - Number($('oldest').value) + 1}, (_, i) => max - i);
     const header = cell('tr');
-    for (const title of ['選手名', ...columns]) {
+    for (const title of ['選手', ...columns.map(year => year+'年')]) {
       const th = cell('th', title);
       th.scope = 'col';
       header.append(th);
     }
+    const playerHeader = header.firstChild;
+    playerHeader.append(cell('small', '完了チェック ／ 選手名'));
     $('head').replaceChildren(header);
 
     const query = norm($('search').value);
@@ -99,9 +101,11 @@
       }
       rows.append(row);
     }
+    $('visibleCount').textContent = rows.childElementCount+'曲表示';
     if (!rows.childElementCount) {
       const row = cell('tr');
       const td = cell('td', '条件に合う応援歌がありません。');
+      td.className = 'year-empty';
       td.colSpan = columns.length + 1;
       row.append(td);
       rows.append(row);
