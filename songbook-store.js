@@ -4,7 +4,7 @@ const KEY='ouenkaSongbookV1';
 const key=s=>String(s.player_name??s.name??'').normalize('NFKC').trim()+'#'+String(s.production_number??s.productionNumber??'');
 function all(){try{const data=JSON.parse(localStorage.getItem(KEY)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))return {};for(const r of Object.values(data))if(r&&typeof r==='object')delete r.sung;return data}catch{return {}}}
 const currentKey=s=>key(window.OuenkaStats?.currentSong(s)||s);
-function recordQuiz(s,kind,correct){if(!['lyrics','audio','chord','mix'].includes(kind))return;log({kind:'quiz',name:s.name||s.player_name,correct:!!correct});const id=currentKey(s),data=all(),old=data[id]||{};data[id]={...old,quizCorrect:!!old.quizCorrect||!!correct,quizResults:{...old.quizResults,[kind]:!!correct}};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
+function recordQuiz(s,kind,correct){if(!['lyrics','audio','chord'].includes(kind))return;log({kind:'quiz',name:s.name||s.player_name,correct:!!correct});const id=currentKey(s),data=all(),old=data[id]||{};data[id]={...old,quizCorrect:!!old.quizCorrect||!!correct,quizResults:{...old.quizResults,[kind]:!!correct}};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
 function get(s){return all()[currentKey(s)]||{}}
 function set(s,field,value){if(!['heard','quizCorrect'].includes(field))throw Error('記録の種類が不正です');const id=currentKey(s);if(!id.split('#')[0]||!id.split('#')[1])return;const data=all();data[id]={...data[id],[field]:!!value};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
 // Use the audio clock so pauses, seeking and background playback stay accurate.

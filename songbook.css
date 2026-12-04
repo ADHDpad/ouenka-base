@@ -48,22 +48,37 @@ html body #songs .song>.quiz-correct-badge{grid-column:1}
 
 /* r294 community statistics */
 html body #songs .info{position:relative;padding-right:65px}html body #songs .info>.favorite-star{position:absolute;right:10px;top:9px;width:40px!important;height:40px!important}html body #songs .favorite-points{display:block;font-size:12px;color:white}
-html body #songs .record-line{display:flex;align-items:center;gap:12px;grid-column:1}html body #songs .record-line label{padding:2px 6px;min-height:30px;background:transparent}html body #songs .song-actions{display:grid;grid-template-columns:85px minmax(0,1fr);align-items:center}html body #songs .community-bars{display:grid;gap:4px;min-width:0}html body #songs .community-bars label{display:grid;grid-template-columns:115px minmax(30px,1fr);align-items:center;gap:6px;font-size:12px}html body #songs .community-bars progress{height:10px;accent-color:#7dd3fc;margin:0}html body #songs .song-actions>button{padding:5px}
+html body #songs .record-line{display:flex;align-items:center;gap:12px;grid-column:1}html body #songs .record-line label{padding:2px 6px;min-height:30px;background:transparent}html body #songs .song-actions{display:grid;grid-template-columns:85px minmax(0,1fr);align-items:center}html body #songs .community-bars{display:grid;gap:4px;min-width:0}html body #songs .community-bars .quiz-rate-row{display:grid;grid-template-columns:115px minmax(30px,1fr);align-items:center;gap:6px;font-size:12px}html body #songs .community-bars progress{height:10px;accent-color:#7dd3fc;margin:0}html body #songs .song-actions>button{padding:5px}
 
 /* Keep each quiz rate on one line, including unanswered songs. */
-html body #songs .community-bars label{grid-template-columns:max-content minmax(0,1fr);min-width:0;gap:6px}
-html body #songs .community-bars label>span{white-space:nowrap;line-height:1.4;font-size:clamp(10px,2.8vw,12px)}
+html body #songs .community-bars .quiz-rate-row{grid-template-columns:max-content minmax(0,1fr);min-width:0;gap:6px}
+html body #songs .community-bars .quiz-rate-row>span{white-space:nowrap;line-height:1.4;font-size:clamp(10px,2.8vw,12px)}
 html body #songs .community-bars progress{min-width:0;width:100%}
 @media(max-width:380px){html body #songs .song-actions{grid-template-columns:64px minmax(0,1fr)}}
 
 /* Shared columns align names, rates and equally sized progress tracks. */
-html body #songs .community-bars label{grid-template-columns:5em 3.5em minmax(0,1fr);gap:4px;font-size:clamp(10px,2.8vw,12px)}
-html body #songs .community-bars label>span{font-size:inherit}
-html body #songs .community-bars .quiz-rate-kind{display:flex;justify-content:space-between;align-items:center;min-width:0}
+html body #songs .community-bars .quiz-rate-row{grid-template-columns:5em 3.5em minmax(0,1fr);gap:4px;font-size:clamp(10px,2.8vw,12px)}
+html body #songs .community-bars .quiz-rate-row>span{font-size:inherit}
+html body #songs .community-bars .quiz-rate-kind{min-width:0}
 html body #songs .community-bars .quiz-rate-value{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 html body #songs .community-bars progress{display:block;width:100%;min-width:0;box-sizing:border-box}
 
 html body #songs .song-book-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:4px}
 html body #songs .song-book-status .favorite-points{white-space:nowrap}
 
-html body .summary{grid-template-columns:repeat(3,minmax(0,1fr))}html body #songs .community-bars label{grid-template-columns:5em 3.5em minmax(0,1fr) 1.2em}.quiz-mark{font-weight:bold;text-align:center}.quiz-mark.hit{color:#16803c}.quiz-mark.miss{color:#d52222}.tag.generic{background:#e3e9ff;color:#324d99}
+html body .summary{grid-template-columns:repeat(3,minmax(0,1fr))}html body #songs .community-bars .quiz-rate-row{grid-template-columns:5em 3.5em minmax(0,1fr) 1.2em}.quiz-mark{font-weight:bold;text-align:center}.quiz-mark.hit{color:#16803c}.quiz-mark.miss{color:#d52222}.tag.generic{background:#e3e9ff;color:#324d99}
+
+html body #songs .song { grid-template-columns: minmax(0, 1fr); }
+html body #songs .song-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html body #songs .community-bars { grid-column: 1 / -1; }
+html body #songs .community-bars progress {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 1px solid #70879e;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #e7eef5;
+}
+html body #songs .community-bars progress::-webkit-progress-bar { background: #e7eef5; }
+html body #songs .community-bars progress::-webkit-progress-value { background: #0877b7; }
+html body #songs .community-bars progress::-moz-progress-bar { background: #0877b7; }

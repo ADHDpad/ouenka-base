@@ -18,13 +18,11 @@ function schedule(offset=0){
  let pending=0;for(const item of timeline.entries){if(offset>=item.start+item.buffer.duration)continue;const source=window.OuenkaPlaybackSpeed.source(context,item.buffer);source.connect(output);source.start(base+Math.max(0,item.start-offset),Math.max(0,offset-item.start)*scale,Math.max(0,Math.min(item.buffer.duration-Math.max(0,offset-item.start),timeline.duration-Math.max(offset,item.start)))*scale);sources.push(source);pending++;source.onended=()=>{if(token!==epoch||context!==ctx||!sources.includes(source)||--pending>0)return;position=timeline.duration;context.close().catch(()=>{});ctx=null;paused=false;onTick?.(position);const callback=endCallback;endCallback=null;callback?.();if(navigator.mediaSession)navigator.mediaSession.playbackState='none'}}
  window.ouenkaAudioRecovery?.watchPlayback(context,()=>ctx===context&&!paused&&sources.length>0,(fresh,clock)=>{
   const at=Math.min(timeline.duration,Math.max(0,clock-started));
-  window.OuenkaPlaybackSpeed.transferKey(context,fresh);
   ctx=fresh;schedule(at);trackPlayback(timeline.trackSongs||timeline.songs,timeline.starts||[0],fresh,token);
  });
 
 }
 function mount(options={}){window.OuenkaTransport?.mount({
- ...window.OuenkaPlaybackSpeed.keyControl(()=>ctx,()=>timeline,()=>schedule(state().currentTime)),
  state,pause:async()=>{if(ctx){paused=true;await ctx.suspend()}},play:async()=>{if(ctx){paused=false;await ctx.resume()}else await replay?.()},stop:options.onStop||stop,previous:timeline?.starts?.length>1?()=>jump(-1):undefined,next:timeline?.starts?.length>1?()=>jump(1):undefined,seek:value=>{if(!ctx)return;const at=Math.max(0,Math.min(timeline.duration-.001,Number(value)||0));schedule(at)}},{host:document.getElementById('playTransport')})}
 async function play(song,options={}){
  stop();const token=epoch;timeline=null;controller=new AbortController();const signal=controller.signal;label=options.mask?'応援歌クイズ':song.name;let context;if(!options.mask)window.OuenkaTransport?.mount({state:()=>({busy:true,title:'音源を検索中…'}),stop:options.onStop||stop},{host:document.getElementById('playTransport')});

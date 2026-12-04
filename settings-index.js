@@ -64,4 +64,3 @@ const initial=hashItem();
 if(initial)jump(initial);
 });})();
 
-window.addEventListener("DOMContentLoaded",()=>{const a=document.createElement("a");a.href="key-manager.html";a.textContent="キー管理・一括解析";const target=document.getElementById("usageYearsSettings");if(target)target.append(document.createElement("br"),a);else document.querySelector("main")?.append(a)});
