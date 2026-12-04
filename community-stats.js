@@ -169,6 +169,7 @@ window.OuenkaStats={
    seen.push(event);
    put('ouenkaStatsRoomSeenV1',seen.slice(-2000));
   }
+  try{window.OuenkaSongbook?.recordQuiz(s,kind,correct)}catch(e){console.warn(e)}
   send(s,'quiz',{kind,correct:!!correct,...(event?{event}:{})});
  },
  async load(){

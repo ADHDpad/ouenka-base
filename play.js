@@ -61,9 +61,9 @@ async function loadCatalog(){if(loading)return;loading=true;const token=++loadTo
  try{const response=await fetch('https://ouenka-base-data.ninzin5600.workers.dev/songs',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.ok===false||!Array.isArray(data.songs))throw Error('登録データの形式を確認できません。');if(token!==loadToken)return;catalog=data.songs.map(normalized).filter(s=>s.name);const teams=[...new Set(catalog.map(s=>s.team).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));const urlParams=new URLSearchParams(location.search);initQuizTeams(teams,urlParams.getAll('team'));$('catalogStatus').textContent=catalog.length+'曲の応援歌から楽しめます。';showBest();
  }catch(error){$('catalogStatus').textContent='登録データを読み込めませんでした。通信を確認して再度お試しください。';$('reloadCatalog').hidden=false}finally{loading=false}}
 $('reloadCatalog').onclick=loadCatalog;
-function bestKey(){return 'ouenka_quiz_points_v3:'+[$('quizKind').value,$('quizQuestionCount').value,quizTeamRecordKey(),$('quizActive').value,$('quizAnswerMode').value,$('quizChoiceCount').value,$('quizLyricLines').value,$('quizExcerpt').value,$('quizStartBar').value].join('|')+($('quizExcludePitchers').checked?'|exclude-pitchers':'')}
+function bestKey(){return 'ouenka_quiz_points_v3:'+[$('quizKind').value,$('quizQuestionCount').value,quizTeamRecordKey(),$('quizActive').value,$('quizAnswerMode').value,$('quizChoiceCount').value,$('quizLyricLines').value,$('quizExcerpt').value,$('quizStartBar').value].join('|')+($('quizWrongOnly').checked?'|wrong-only':'')+($('quizExcludePitchers').checked?'|exclude-pitchers':'')}
 function showBest(){try{const best=JSON.parse(localStorage.getItem(bestKey())||'null');$('quizBest').textContent=best?'この条件の最高記録：'+best.score+' / '+best.total+'点':''}catch{$('quizBest').textContent=''}}
-for(const id of ['quizTeamPicker','quizActive','quizExcerpt','quizStartBar','quizLyricLines','quizChoiceCount','quizAnswerMode','quizQuestionCount','quizExcludePitchers'])$(id).addEventListener('change',()=>{syncQuizControls();showBest()});
+for(const id of ['quizTeamPicker','quizActive','quizExcerpt','quizStartBar','quizLyricLines','quizChoiceCount','quizAnswerMode','quizQuestionCount','quizExcludePitchers','quizWrongOnly'])$(id).addEventListener('change',()=>{syncQuizControls();showBest()});
 $('quizTeamPicker').addEventListener('click',event=>{if(['quizTeamAll','quizTeamNone'].includes(event.target.id))showBest()});
 $('quizTypes').onclick=()=>{resetQuizSetup();showMode(mode,false)};
 $('quizKind').addEventListener('change',()=>{if($('quizKind').value==='chord')$('quizAnswerMode').value='choices';showMode($('quizKind').value==='lyrics'?'lyricsquiz':$('quizKind').value==='chord'?'chordquiz':'quiz')});
@@ -83,8 +83,9 @@ $('quizStart').onclick=async()=>{
  if(kind!=='blank'&&!direct&&groups.length<choiceCount){$('quizBest').textContent=choiceCount+'択には異なる選手が'+choiceCount+'人分必要です。球団・対象を広げるか、選択肢を減らしてください。';return}
  const blankPool=kind==='blank'?window.OuenkaBlankQuiz.pool(eligible):null;
  let questions=[];
- for(const versions of shuffled(groups)){
+ for(const versions of shuffled(groups)){ 
   for(const song of shuffled(versions)){
+   if($('quizWrongOnly').checked&&window.OuenkaSongbook?.get(song).quizResults?.[kind]!==false)continue;
    if(kind==='blank'){const problem=window.OuenkaBlankQuiz.question(song,blankPool,choiceCount);if(problem){questions.push({...song,quizPrompt:problem.prompt,quizBlankAnswer:problem.answer,quizAlternatives:problem.alternatives});break}continue}
    if(kind!=='lyrics'&&direct){questions.push({...song,quizAlternatives:[]});break}if(kind!=='lyrics'){const alternatives=window.OuenkaQuizRules.audioAlternatives(song,eligible,choiceCount-1);if(alternatives.length===choiceCount-1){questions.push({...song,quizAlternatives:alternatives});break}continue}
    const problem=window.OuenkaQuizRules.lyricsQuestion(song,eligible,$('quizLyricLines').value,{minAlternatives:direct?0:choiceCount-1});

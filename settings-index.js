@@ -3,6 +3,7 @@ const main=document.querySelector('main'),header=document.querySelector('body>he
 const user=document.getElementById('user-settings'),admin=document.getElementById('admin-settings'),dialog=document.getElementById('sharedMenuDialog'),general=document.getElementById('sharedGeneralMenu');
 const index=document.createElement('section');index.id='settingsIndex';index.className='settings-index';index.innerHTML='<h2>設定項目一覧</h2><p>変更したい項目を選んでください。</p>';
 const review=document.createElement('section');review.id='publicationReviewSettings';review.className='card';review.innerHTML='<h2>公開前チェックリスト</h2><p>登録した応援歌の設定・再生を確認して公開します。</p><a class="settings-data-link" href="publication-review.html">チェックリストを開く ›</a>';admin.append(review);const lr=document.createElement("section");lr.className="card";lr.innerHTML='<h2>歌詞クイズチェックリスト</h2><a href="lyric-review.html">チェックリストを開く ›</a>';admin.append(lr);
+const usage=document.createElement('section');usage.id='usageYearsSettings';usage.className='card';usage.innerHTML='<h2>使用年度管理</h2><p>応援歌ごとの使用年度を確認・編集します。</p><a class="settings-data-link" href="usage-years.html">使用年度管理を開く ›</a>';admin.append(usage);
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
 const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
 function showIndex(){user.hidden=true;admin.hidden=true;index.hidden=false;toolbar.hidden=true;main.querySelector('h1').textContent='設定';if(dialog?.open)dialog.close();index.scrollIntoView({block:'start'});index.tabIndex=-1;index.focus({preventScroll:true})}
@@ -62,3 +63,5 @@ admin.hidden=true;
 const initial=hashItem();
 if(initial)jump(initial);
 });})();
+
+window.addEventListener("DOMContentLoaded",()=>{const a=document.createElement("a");a.href="key-manager.html";a.textContent="キー管理・一括解析";const target=document.getElementById("usageYearsSettings");if(target)target.append(document.createElement("br"),a);else document.querySelector("main")?.append(a)});

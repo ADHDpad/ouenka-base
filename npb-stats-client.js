@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const B=['year','team','avg','hr','rbi','sb','slg','obp','pa','ab','hits','tb','walks','hbp','sf'],P=['year','team','wins','losses','era','innings','hits','walks','strikeouts','earnedRuns'];
+const B=['year','team','avg','hr','rbi','sb','slg','obp','pa','ab','hits','tb','walks','hbp','sf','doubles','triples'],P=['year','team','wins','losses','era','innings','hits','walks','strikeouts','earnedRuns'];
 const normal=s=>String(s||'').normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s　・･.．]/g,'').toLowerCase();
 const number=s=>/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(String(s).trim())?Number(s):null;
 const rate=n=>n.toFixed(3).replace(/^0\./,'.');
@@ -44,7 +44,7 @@ function seasons(rows,type){
   const r={year:Number(year),team:[...new Set(parts.map(p=>p.team))].join('・')};
   const sum=key=>{const values=parts.map(p=>number(p[key]));return values.some(v=>v===null)?null:values.reduce((a,b)=>a+b,0)};
   if(type==='batting'){
-   for(const key of ['hr','rbi','sb','pa','ab','hits','tb','walks','hbp','sf'])r[key]=sum(key);
+   for(const key of ['hr','rbi','sb','pa','ab','hits','tb','walks','hbp','sf','doubles','triples'])r[key]=sum(key);
    r.avg=r.ab>0&&r.hits!==null?rate(r.hits/r.ab):'-';r.slg=r.ab>0&&r.tb!==null?rate(r.tb/r.ab):'-';
    const denominator=r.ab+r.walks+r.hbp+r.sf;r.obp=[r.ab,r.hits,r.walks,r.hbp,r.sf].every(v=>v!==null)&&denominator>0?rate((r.hits+r.walks+r.hbp)/denominator):'-';
   }else{
@@ -56,7 +56,7 @@ function seasons(rows,type){
 }
 function stats(row,type){
  if(type==='pitching'){const total=outs(row.innings);return {wins:row.wins,losses:row.losses,era:row.era||'-',whip:total>0&&number(row.hits)!==null&&number(row.walks)!==null?((Number(row.hits)+Number(row.walks))*3/total).toFixed(2):'-',strikeouts:row.strikeouts,innings:row.innings}}
- const slg=number(row.slg),obp=number(row.obp);return {avg:row.avg,hr:row.hr,rbi:row.rbi,sb:row.sb,ops:slg!==null&&obp!==null?rate(slg+obp):'-'};
+ const slg=number(row.slg),obp=number(row.obp);return {...row,avg:row.avg,hr:row.hr,rbi:row.rbi,sb:row.sb,ops:slg!==null&&obp!==null?rate(slg+obp):'-'};
 }
 function select(rows,year,type,team=''){const annual=seasons(year==='career'?inClub(rows,team):rows,type);if(year!=='career')return annual.find(r=>r.year===Number(year))||null;
  const eligible=annual.filter(r=>type==='pitching'?outs(r.innings)>=150:Number(r.pa)>=300);const candidates=eligible.length?eligible:annual;
@@ -75,7 +75,7 @@ function profileTables(html){
   if(headerIndex<0)continue;
   const header=rows[headerIndex];
   const labels=header.includes('打席')?
-   ['年度','所属球団','打率','本塁打','打点','盗塁','長打率','出塁率','打席','打数','安打','塁打','四球','死球','犠飛']:
+   ['年度','所属球団','打率','本塁打','打点','盗塁','長打率','出塁率','打席','打数','安打','塁打','四球','死球','犠飛','二塁打','三塁打']:
    header.includes('投球回')?['年度','所属球団','勝利','敗北','防御率','投球回','安打','四球','三振','自責点']:null;
   if(!labels)continue;
   const columns=labels.map(label=>header.indexOf(label));
@@ -94,7 +94,7 @@ function profileTables(html){
 async function playerTables(id){
  try{
   const bundled=(await chunk(Number(id)%32))[id];
-  if(bundled)return bundled;
+  if(bundled?.b?.every(r=>r.length>=17))return bundled;
  }catch{}
  if(!profiles.has(id))profiles.set(id,(async()=>{
   const response=await fetch(playerApi+id,{signal:AbortSignal.timeout(15000)});
@@ -123,5 +123,5 @@ async function get(name,year,type='batting',auto=false,team=''){
   error:found.length?'同名の選手が複数いるため成績を特定できませんでした。':scoped?teamLabel+'でのNPB一軍成績が見つかりませんでした。':'指定年のNPB一軍成績が見つかりませんでした。'};
  const hit=found[0];return {requestedName:name,status:'matched',statsType:hit.type,selectedYear:hit.row.year,team:hit.row.team,sourceUrl:hit.player.sourceUrl,stats:stats(hit.row,hit.type)};
 }
-window.OuenkaNpbStats={get,seasons,select,stats,outs,clubKey};
+window.OuenkaNpbStats={get,seasons,select,stats,outs,clubKey,playerTables,inClub};
 })();

@@ -65,3 +65,5 @@ html body #songs .community-bars progress{display:block;width:100%;min-width:0;b
 
 html body #songs .song-book-status{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:4px}
 html body #songs .song-book-status .favorite-points{white-space:nowrap}
+
+html body .summary{grid-template-columns:repeat(3,minmax(0,1fr))}html body #songs .community-bars label{grid-template-columns:5em 3.5em minmax(0,1fr) 1.2em}.quiz-mark{font-weight:bold;text-align:center}.quiz-mark.hit{color:#16803c}.quiz-mark.miss{color:#d52222}.tag.generic{background:#e3e9ff;color:#324d99}

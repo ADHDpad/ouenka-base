@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261203";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261203-usage-years";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +38,7 @@ export default {
         const signature = await crypto.subtle.sign('HMAC', await creatorKey(secret), new TextEncoder().encode(payload));
         return json({ok:true,token:payload + '.' + btoa(String.fromCharCode(...new Uint8Array(signature))),expiresAt});
       }
-      const creatorWrite = method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review')
+      const creatorWrite = method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years' || pathname === '/songs/keys')
         || ['PUT', 'DELETE'].includes(method) && /^\/songs\/\d+$/.test(pathname);
       if (creatorWrite) {
         if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
@@ -65,7 +65,20 @@ export default {
         return json({ok:true,swaps:results});
       }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
-      if (pathname === '/songs/swap-production-numbers' && method === 'POST') {
+      if (pathname === '/songs/keys' && method === 'POST') {
+        const body=await request.json();
+        if(!Array.isArray(body.rows)||!body.rows.length||body.rows.length>100||body.rows.some(r=>!r||!Number.isSafeInteger(r.id)||r.id<1||!(/^(?:C|C♯|D|E♭|E|F|F♯|G|A♭|A|B♭|B) (?:major|minor)$/.test(r.key)||r.key==='unknown'||r.key==='')))return json({ok:false,error:'キーが無効です。'},400);
+        await env.DB.batch(body.rows.map(r=>env.DB.prepare('UPDATE songs SET musical_key=? WHERE id=?').bind(r.key||null,r.id)));
+        return json({ok:true});
+      }
+      if (pathname === '/songs/usage-years' && method === 'POST') {
+        const body = await request.json();
+        const max = new Date(Date.now()+9*3600000).getUTCFullYear();
+        if (!Array.isArray(body.rows) || !body.rows.length || body.rows.length > 100 || body.rows.some(r=>!r || !Number.isSafeInteger(r.id) || r.id<1 || !Array.isArray(r.years) || r.years.some(y=>!Number.isInteger(y)||y<1936||y>max))) return json({ok:false,error:'年度データが無効です。'},400);
+        await env.DB.batch(body.rows.map(r=>env.DB.prepare('UPDATE songs SET usage_years=? WHERE id=?').bind(JSON.stringify([...new Set(r.years)].sort((a,b)=>b-a)),r.id)));
+        return json({ok:true});
+      }
+      if (pathname === '/songs/swap-production-numbers'  && method === 'POST') {
         return await swapProductionNumbers(request, env.DB);
       }
 
@@ -118,6 +131,8 @@ export default {
               production_number,
               lyrics,
               lyric_review,
+              usage_years,
+              musical_key,
               tempo,
               is_generic,
               is_pitcher_song,
@@ -167,6 +182,7 @@ export default {
               uniform_number,
               production_number,
               lyrics,
+              musical_key,
               tempo,
               is_generic,
               is_pitcher_song,
@@ -230,6 +246,7 @@ export default {
               uniform_number,
               production_number,
               lyrics,
+              musical_key,
               tempo,
               is_generic,
               is_pitcher_song,
@@ -327,6 +344,7 @@ export default {
             400
           );
         }
+        if(body.musical_key!==undefined&&!validMusicalKey(body.musical_key))return json({ok:false,error:'キーが無効です。'},400);
         if(body.tempo!==undefined&&![170,140].includes(body.tempo))return json({ok:false,error:"テンポは170または140を選択してください。"},400);
         const playerName =
           clean(
@@ -424,10 +442,10 @@ export default {
               tempo,
               is_generic,
               is_pitcher_song,
-              random_excluded
+              random_excluded, musical_key
             )
             VALUES (
-              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
           `)
           .bind(
@@ -446,7 +464,7 @@ export default {
             body.tempo===140?140:170,
             body.is_generic===true||body.is_generic===1?1:0,
             body.is_pitcher_song===true||body.is_pitcher_song===1?1:0,
-            body.random_excluded===true||body.random_excluded===1?1:0
+            body.random_excluded===true||body.random_excluded===1?1:0, body.musical_key||null
           )
           .run();
         return json(
@@ -511,6 +529,7 @@ export default {
             400
           );
         }
+        if(body.musical_key!==undefined&&!validMusicalKey(body.musical_key))return json({ok:false,error:'キーが無効です。'},400);
         if(body.tempo!==undefined&&![170,140].includes(body.tempo))return json({ok:false,error:"テンポは170または140を選択してください。"},400);
         const playerName =
           hasOwn(
@@ -676,7 +695,7 @@ export default {
             tempo = ?,
             is_generic = ?,
             is_pitcher_song = ?,
-            random_excluded = ?
+            random_excluded = ?, musical_key = ?
           WHERE id = ?
             AND (? = 0 OR NOT EXISTS (
               SELECT 1 FROM songs WHERE player_name = ? AND production_number = ? AND id <> ?
@@ -699,6 +718,7 @@ export default {
           hasOwn(body,"is_generic")?(body.is_generic===true||body.is_generic===1?1:0):(current.is_generic||0),
           hasOwn(body,"is_pitcher_song")?(body.is_pitcher_song===true||body.is_pitcher_song===1?1:0):(current.is_pitcher_song||0),
           hasOwn(body,"random_excluded")?(body.random_excluded===true||body.random_excluded===1?1:0):(current.random_excluded||0),
+          hasOwn(body,"musical_key")?(body.musical_key||null):current.musical_key,
           id, Number(identityChanged), playerName, productionNumber, id
         )
         .run();
@@ -714,6 +734,7 @@ export default {
               uniform_number,
               production_number,
               lyrics,
+              musical_key,
               tempo,
               is_generic,
               is_pitcher_song,
@@ -1297,7 +1318,7 @@ let songSettingsReady;
 async function ensureSongSettings(env){
  if(!songSettingsReady)songSettingsReady=(async()=>{
   const columns=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;
-  for(const [name,definition] of [['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
+  for(const [name,definition] of [['musical_key','TEXT'],['usage_years','TEXT'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
    if(!columns.some(c=>c.name===name))try{await env.DB.prepare('ALTER TABLE songs ADD COLUMN '+name+' '+definition).run()}catch(e){const now=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;if(!now.some(c=>c.name===name))throw e}
   }
   await env.DB.prepare('UPDATE songs SET tempo = 140 WHERE tempo = 150').run();
@@ -1522,3 +1543,5 @@ async function swapProductionNumbers(request, db) {
   }
   return json({ok:true,otherId,swapRevision:result.meta.last_row_id});
 }
+
+function validMusicalKey(k){return k===null||k===''||k==='unknown'||typeof k==='string'&&/^(?:C|C♯|D|E♭|E|F|F♯|G|A♭|A|B♭|B) (?:major|minor)$/.test(k)}
