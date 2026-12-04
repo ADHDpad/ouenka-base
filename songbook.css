@@ -82,3 +82,24 @@ html body #songs .community-bars progress {
 html body #songs .community-bars progress::-webkit-progress-bar { background: #e7eef5; }
 html body #songs .community-bars progress::-webkit-progress-value { background: #0877b7; }
 html body #songs .community-bars progress::-moz-progress-bar { background: #0877b7; }
+
+/* Keep the quiz rates and playback actions on one row when there is room. */
+@media (min-width: 768px) and (min-height: 500px), (min-width: 768px) and (pointer: fine) {
+  html body #songs .song-actions {
+    grid-template-columns: minmax(0, 1fr) 7rem 7rem;
+    column-gap: 12px;
+  }
+
+  html body #songs .song-actions > .community-bars {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  html body #songs .song-actions > button {
+    grid-row: 1;
+    white-space: nowrap;
+  }
+
+  html body #songs .song-actions > button:first-child { grid-column: 2; }
+  html body #songs .song-actions > button:nth-child(2) { grid-column: 3; }
+}
