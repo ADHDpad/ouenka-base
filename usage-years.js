@@ -77,6 +77,10 @@
       const name = song.player_name + ' #' + song.production_number;
       const row = cell('tr');
       row.dataset.complete=String(complete);
+      const colorTeam = ({'近鉄':'大阪近鉄バファローズ','ブルーウェーブ':'オリックス・ブルーウェーブ'})[song.team] || song.team;
+      const palette=OuenkaTeamColors.get(colorTeam);
+      row.classList.add('team-year-row');
+      row.style.setProperty('--year-team-gradient',OuenkaTeamColors.css(palette,OuenkaTeamColors.getWidth(colorTeam)));
       const heading = cell('th');
       heading.scope = 'row';
       const label = cell('label');
@@ -106,7 +110,6 @@
     $('visibleCount').textContent = rows.childElementCount+'曲表示';
     if (!rows.childElementCount) {
       const row = cell('tr');
-      row.dataset.complete=String(complete);
       const td = cell('td', '条件に合う応援歌がありません。');
       td.className = 'year-empty';
       td.colSpan = columns.length + 1;
@@ -133,7 +136,6 @@
       for (const team of [...new Set(songs.map(song => song.team))].sort()) {
         $('team').append(new Option(team, team));
       }
-      $('markActive2026').disabled = max < 2026 || !songs.length;
       render();
       status(songs.length + '曲を読み込みました。');
     } catch (error) {
@@ -144,28 +146,11 @@
   for (let year = max; year >= 1936; year--) $('oldest').append(new Option(year, year));
   $('oldest').value = String(Math.max(1936, max - 26));
   $('oldest').onchange = $('team').onchange = $('completion').onchange = $('search').oninput = render;
-  $('markActive2026').onclick = () => {
-    if (busy || max < 2026) return;
-    let added = 0;
-    for (const song of songs) {
-      if (!window.OuenkaSongRegistrationFlags.inUse(song)) continue;
-      const edit = pending.get(song.id);
-      const selected = edit?.years ?? years(song);
-      if (selected.includes(2026)) continue;
-      pending.set(song.id, {...edit, years: [...selected, 2026].sort((a, b) => b - a)});
-      added++;
-    }
-    $('save').disabled = !pending.size;
-    render();
-    status(added
-      ? added + '曲に2026年のチェックを付けました。「一括保存」で反映します。'
-      : '使用中の応援歌に追加する2026年のチェックはありません。');
-  };
 
   $('save').onclick = async () => {
     if (busy || !pending.size) return;
     busy = true;
-    $('save').disabled = $('markActive2026').disabled = true;
+    $('save').disabled = true;
     status('保存しています…');
     render();
     try {
@@ -192,7 +177,6 @@
       status(error.message + ' 残り' + pending.size + '曲は未保存です。');
     } finally {
       busy = false;
-      $('markActive2026').disabled = max < 2026 || !songs.length;
       $('save').disabled = !pending.size;
       render();
     }

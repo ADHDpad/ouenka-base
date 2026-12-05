@@ -206,7 +206,7 @@
 
 <script src="./ouenka-transport.js?v=20261204-sheet-playlist"></script>
 <script src="./ouenka-favorites.js?v=20261203-number-swap-records"></script>
-<script src="team-order.js"></script>
+<script src="team-order.js?v=20261205-team-year"></script>
 
 <style>
 .search-loading{
@@ -1133,19 +1133,20 @@
    const pacific=new Set(["福岡ソフトバンクホークス","北海道日本ハムファイターズ","オリックス・バファローズ","東北楽天ゴールデンイーグルス","埼玉西武ライオンズ","千葉ロッテマリーンズ"]);
    const leagueOrders=[order.filter(x=>pacific.has(x)),order.filter(x=>!pacific.has(x))];
    columns.slice(0,2).forEach((col,idx)=>{
-     const list=leagueOrders[idx];
+     const list=leagueOrders[col.textContent.includes("パ・リーグ")?0:1];
      list.forEach((team,i)=>{
        const b=byName.get(normalize(team));
        if(b){
          const num=b.querySelector(".team-number");
          if(num)num.textContent=String(i+1).padStart(2,"0");
-         col.appendChild(b);
+         b.style.order=String(i+1);col.appendChild(b);
        }
      });
    });
  }
  document.addEventListener("DOMContentLoaded",applyTeamOrder);
  window.addEventListener("ouenka-team-order-change",applyTeamOrder);
+ window.addEventListener("pageshow",applyTeamOrder);
 })();
 </script>
 

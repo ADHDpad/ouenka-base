@@ -8,7 +8,7 @@
  const state={favorites:false,songs:[],loadedAt:0,loading:false,target:null,team:'',query:'',notice:''};
  function uniformNumberOf(song){const value=song.uniform_number??song.uniformNumber??song.jersey_number??song.背番号;return value===undefined||value===null||String(value).trim()===''?'—':String(value).trim()}
  const teamOrder=['北海道日本ハムファイターズ','福岡ソフトバンクホークス','東北楽天ゴールデンイーグルス','埼玉西武ライオンズ','千葉ロッテマリーンズ','オリックス・バファローズ','読売ジャイアンツ','阪神タイガース','横浜DeNAベイスターズ','広島東洋カープ','中日ドラゴンズ','東京ヤクルトスワローズ'];
- function teamCompare(a,b){const ai=teamOrder.indexOf(a),bi=teamOrder.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,'ja')}
+ function teamCompare(a,b){const order=window.OUENKA_TEAM_ORDER?.get()||teamOrder;const ai=order.indexOf(a),bi=order.indexOf(b);return (ai<0?999:ai)-(bi<0?999:bi)||a.localeCompare(b,'ja')}
  function jerseyRank(s){const v=uniformNumberOf(s);return /^\d+$/.test(v)?Number(v):Infinity}
  function lyricCardCompare(a,b){return teamCompare(teamOf(a),teamOf(b))||jerseyRank(a)-jerseyRank(b)||nameOf(a).localeCompare(nameOf(b),'ja')||Number(numberOf(a))-Number(numberOf(b))}
  function isCurrentSong(song){const values=[song.player_type,song.playerType,song.現役,song.is_active,song.active,song.isActive];const value=values.find(v=>v!==undefined&&v!==null&&String(v).trim()!=='');return ['現在使用','現役','active','current','1','true'].includes(String(value??'').trim().toLowerCase())}
