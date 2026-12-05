@@ -4,3 +4,8 @@ html body #user-settings>section>.cardhead,html body #admin-settings>section>.ca
 html body #user-settings>[hidden],html body #admin-settings>[hidden]{display:none!important}
 html[data-site-theme] body #user-settings>section>h2,html[data-site-theme] body #admin-settings>section>h2,html[data-site-theme] body #user-settings>section>.cardhead,html[data-site-theme] body #admin-settings>section>.cardhead{background:var(--site-menu-background,#0b2f55)!important;color:var(--site-menu-ink,#fff)!important}
 
+
+#bulkShareSettings fieldset{margin:0 0 12px;padding:8px 12px;border:1px solid var(--site-line,#9bb2c6);border-radius:8px}
+#bulkShareSettings fieldset label{display:flex;align-items:center;gap:8px;margin:0;min-height:44px}
+#bulkShareSettings input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0;padding:0}
+#bulkShareSettings :is([data-output],[data-preview],h3){margin-top:16px}

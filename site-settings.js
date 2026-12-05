@@ -1,9 +1,34 @@
 (()=>{'use strict';
 const KEY='ouenkaTitlebarV1';
-const items=[['favorites','お気に入り','favorites.html','★'],['lineup','1-9','1-9.html','1-9'],['medley','メドレー','medley.html','♫'],['popular','人気ランキング','popular.html','♛'],['quiz','応援歌クイズ','play.html#quiz','♪'],['draft','応援歌ドラフト','draft.html','▦'],['ranking','即興ランキング','ranking.html','♛'],['songbook','応援歌図鑑','songbook.html','▤'],['stadium','球場モード','stadium.html','⚑'],['notices','お知らせ','notices.html','✉'],['save','データ登録','save.html','＋'],['settings','設定','settings.html','⚙']];
+const items=[
+ ['home','ホーム','index.html','⌂','home'],
+ ['search','選手名から検索','index.html#homePlayerSearch','⌕','search'],
+ ['teams','球団一覧','index.html#homeTeams','▦','grid'],
+ ['notices','お知らせ','notices.html','✉'],
+ ['favorites','お気に入り','favorites.html','★'],
+ ['playlists','プレイリスト','playlists.html','♫','playlist'],
+ ['analysis','データ分析','data-analysis.html','▥','chart'],
+ ['stadium','球場モード','stadium.html','⚑'],
+ ['lineup','1-9作成','1-9.html','1-9'],
+ ['medley','メドレー作成','medley.html','♫'],
+ ['popular','人気ランキング','popular.html','♛'],
+ ['quiz','応援歌クイズ','play.html#quiz','♪'],
+ ['draft','応援歌ドラフト','draft.html','▦'],
+ ['ranking','応援歌 即興ランキング','ranking.html','♛'],
+ ['songbook','応援歌図鑑','songbook.html','▤'],
+ ['audioReset','iPhone音声復旧リセット',null,'↻','reset'],
+ ['save','データ登録','save.html','＋'],
+ ['settings','設定・端末間共有','settings.html','⚙'],
+ ['manual','使い方マニュアル','manual.html','▤','book'],
+ ['update','サイトを更新',null,'↻','reset']
+];
+const actions={
+ audioReset:button=>{if(window.OuenkaMenuReset)window.OuenkaMenuReset(button);else location.href='audio-diagnostic.html'},
+ update:()=>{if(window.updateApp)window.updateApp();else location.reload()}
+};
 const defaults=['favorites','lineup','medley','popular','quiz','songbook','stadium','settings'];
 function read(){try{const a=JSON.parse(localStorage.getItem(KEY));return Array.isArray(a)?[...new Set(a.filter(id=>items.some(i=>i[0]===id)))]:null}catch{return null}}
-function link(id){const item=items.find(i=>i[0]===id),a=document.createElement('a');a.className='custom-titlebar-link';a.href=item[2];const icon=document.createElement('span');icon.className='custom-titlebar-icon';if(id==='lineup'){icon.classList.add('lineup-box-icon');icon.innerHTML='<svg class="lineup-symbol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-2v10M2.5 17h5M10 12h3M20.5 12h-3a2.5 2.5 0 0 1 0-5h.5a2.5 2.5 0 0 1 2.5 2.5V14a3 3 0 0 1-3 3H16"/></svg>'}else if(id==='songbook')icon.innerHTML='<svg class="songbook-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C8 2.7 4.5 3 2 4v15c3-1 6.5-1 10 1.5C15.5 18 19 18 22 19V4c-2.5-1-6-1.3-10 1.5Z"/><path d="M12 5.5v15"/></svg>';else if(id==='quiz')icon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="19" rx="3" ry="2"/><ellipse cx="18" cy="17" rx="3" ry="2"/></svg>';else if(id==='settings')icon.innerHTML='<svg class="settings-gear-icon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.5 2h5l.6 2.5 1.5.9 2.5-.7 2.5 4.3-1.9 1.8v2.4l1.9 1.8-2.5 4.3-2.5-.7-1.5.9-.6 2.5h-5l-.6-2.5-1.5-.9-2.5.7-2.5-4.3 1.9-1.8v-2.4L2.4 9l2.5-4.3 2.5.7 1.5-.9zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/></svg>';else icon.textContent=item[3];icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=item[1];a.append(icon,label);return a}
+function link(id){const item=items.find(i=>i[0]===id),action=actions[id],a=document.createElement(action?'button':'a');a.className='custom-titlebar-link';if(action){a.type='button';a.onclick=()=>action(a)}else a.href=item[2];const icon=document.createElement('span');icon.className='custom-titlebar-icon';if(id==='lineup'){icon.classList.add('lineup-box-icon');icon.innerHTML='<svg class="lineup-symbol" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l2-2v10M2.5 17h5M10 12h3M20.5 12h-3a2.5 2.5 0 0 1 0-5h.5a2.5 2.5 0 0 1 2.5 2.5V14a3 3 0 0 1-3 3H16"/></svg>'}else if(id==='songbook')icon.innerHTML='<svg class="songbook-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C8 2.7 4.5 3 2 4v15c3-1 6.5-1 10 1.5C15.5 18 19 18 22 19V4c-2.5-1-6-1.3-10 1.5Z"/><path d="M12 5.5v15"/></svg>';else if(id==='quiz')icon.innerHTML='<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13M9 9l12-2"/><ellipse cx="6" cy="19" rx="3" ry="2"/><ellipse cx="18" cy="17" rx="3" ry="2"/></svg>';else if(id==='settings')icon.innerHTML='<svg class="settings-gear-icon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true"><path d="M9.5 2h5l.6 2.5 1.5.9 2.5-.7 2.5 4.3-1.9 1.8v2.4l1.9 1.8-2.5 4.3-2.5-.7-1.5.9-.6 2.5h-5l-.6-2.5-1.5-.9-2.5.7-2.5-4.3 1.9-1.8v-2.4L2.4 9l2.5-4.3 2.5.7 1.5-.9zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/></svg>';else if(item[4]&&window.OuenkaMenuIcons?.svg)icon.innerHTML=window.OuenkaMenuIcons.svg(item[4]);else icon.textContent=item[3];icon.setAttribute('aria-hidden','true');const label=document.createElement('span');label.textContent=item[1];a.append(icon,label);return a}
 function apply(){const ids=read()||defaults,home=document.getElementById('homeMenuButton'),header=document.querySelector('body>header,body>.toolbar');if(!header||header.dataset.titlebarCustom==='off')return;
 let nav=header.querySelector('.custom-titlebar-links');if(nav)nav.remove();if(!home)return;
 const homeActions=home?header.querySelector('.top-actions'):null;if(homeActions)homeActions.hidden=true;
@@ -12,7 +37,7 @@ if(ids.length===0)return;nav=document.createElement('nav');nav.className='custom
 function setupSettings(){
 const trigger=document.getElementById('settingsMenuButton');
 if(trigger){const dialog=document.createElement('dialog');dialog.id='settingsNavigation';dialog.className='lineup-menu settings-navigation';dialog.setAttribute('aria-label','メニュー');dialog.innerHTML='<div class="lineup-menu-heading"><b>メニュー</b><button type="button" aria-label="メニューを閉じる">✕</button></div><nav></nav>';
-const nav=dialog.querySelector('nav'),home=document.createElement('a');home.href='index.html';home.textContent='⌂ ホーム';nav.append(home);for(const item of items)nav.append(link(item[0]));document.body.append(dialog);
+const nav=dialog.querySelector('nav');for(const item of items)nav.append(link(item[0]));document.body.append(dialog);
 trigger.onclick=()=>{dialog.showModal();trigger.setAttribute('aria-expanded','true')};dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');trigger.focus()});dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
 }
 const main=document.querySelector('main'),h1=main.querySelector('h1');

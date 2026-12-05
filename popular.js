@@ -26,7 +26,13 @@ function render(){
  $('popularCount').textContent='ポイント獲得 '+ranked.length+'曲 ／ '+shown.length+'曲表示';
  $('popularList').replaceChildren(...shown.map(({song:s,rank})=>{
   const li=node('li'),place=node('b',rank+'位'),info=node('span'),name=node('strong',s.name),meta=node('small',s.team),lyric=node('small',String(s.lyrics||'').replace(/<br\s*\/?\s*>/gi,' ').replace(/\s+/g,' ').trim()||'歌詞未登録'),points=node('strong',s.points+'pt'),play=node('button','▶');
-  lyric.className='popular-lyrics';lyric.title=lyric.textContent;const colors=window.OuenkaTeamColors.get(s.team);li.dataset.team=s.team;li.style.setProperty('--team',colors[0]);li.style.setProperty('--popular-background',window.OuenkaTeamColors.css(colors,window.OuenkaTeamColors.getWidth(s.team)));info.append(name,meta,lyric);play.type='button';play.setAttribute('aria-label',s.name+'を再生');play.onclick=()=>{if(playing)finishPlayback();audio.play(s).catch(()=>status('試聴できませんでした。'))};const actions=node('div');actions.className='popular-actions';actions.append(window.OuenkaFavorites.button(s),play);li.append(place,info,points,actions);return li;
+  lyric.className='popular-lyrics';lyric.title=lyric.textContent;const colors=window.OuenkaTeamColors.get(s.team);li.dataset.team=s.team;li.style.setProperty('--team',colors[0]);li.style.setProperty('--popular-background',window.OuenkaTeamColors.css(colors,window.OuenkaTeamColors.getWidth(s.team)));
+  const inUse=window.OuenkaSongRegistrationFlags.inUse(s);
+  const usage=node('span',inUse?'使用中':'現在未使用');
+  usage.className='tag '+(inUse?'active':'ob');
+  meta.className='popular-meta';
+  meta.append(usage);
+  info.append(name,meta,lyric);play.type='button';play.setAttribute('aria-label',s.name+'を再生');play.onclick=()=>{if(playing)finishPlayback();audio.play(s).catch(()=>status('試聴できませんでした。'))};const actions=node('div');actions.className='popular-actions';actions.append(window.OuenkaFavorites.button(s),play);li.append(place,info,points,actions);return li;
  }));
  if(!shown.length)$('popularList').append(node('li',query?'検索条件に一致する応援歌がありません。':'まだポイントがありません。お気に入りを付けると集計されます。'));
 }

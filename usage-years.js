@@ -7,6 +7,8 @@
   const pending = new Map();
   let songs = [];
   let busy = false;
+  let yearFilter = null;
+  let playbackRequest = 0;
 
   const status = text => $('status').textContent = text;
   const norm = text => String(text || '').normalize('NFKC').toLowerCase()
@@ -47,16 +49,55 @@
     return input;
   }
 
+  async function playSong(song) {
+    const message = $('yearPlaybackStatus');
+    const token = ++playbackRequest;
+    const audio = window.OuenkaPlayAudio;
+    const name = song.player_name;
+    message.textContent = name + 'の音源を読み込んでいます…';
+    try {
+      const result = await audio.play({...song, name, productionNumber: String(song.production_number)}, {
+        onStop: () => { playbackRequest++; audio.stop(); message.textContent = '停止しました。'; },
+        onEnded: () => { if (token === playbackRequest) message.textContent = ''; }
+      });
+      if (token === playbackRequest && result && audio.state().playing) message.textContent = '再生中：' + name;
+    } catch {
+      if (token === playbackRequest) message.textContent = name + 'の応援歌を再生できませんでした。';
+    }
+  }
+
+  function nextYearFilter(year, current) {
+    if (current?.year !== year) return {year, checked: false};
+    return current.checked ? null : {year, checked: true};
+  }
+
   function render() {
-    const columns = Array.from({length: max - Number($('oldest').value) + 1}, (_, i) => max - i);
+    const latest = Number($('latest').value);
+    const columns = Array.from({length: latest - Number($('oldest').value) + 1}, (_, i) => latest - i);
+    if (yearFilter && !columns.includes(yearFilter.year)) yearFilter = null;
     const header = cell('tr');
-    for (const title of ['選手', ...columns.map(year => year+'年')]) {
-      const th = cell('th', title);
+    const playerHeader = cell('th', '選手');
+    playerHeader.scope = 'col';
+    playerHeader.append(cell('small', '完了チェック ／ 選手名'));
+    header.append(playerHeader);
+    for (const year of columns) {
+      const th = cell('th');
       th.scope = 'col';
+      const button = cell('button', year + '年');
+      button.type = 'button';
+      button.className = 'year-filter-button';
+      button.dataset.year = String(year);
+      const mode = yearFilter?.year === year ? (yearFilter.checked ? 'チェック済み' : '未チェック') : '';
+      button.setAttribute('aria-pressed', String(!!mode));
+      if (mode) button.append(cell('small', mode));
+      button.onclick = () => {
+        yearFilter = nextYearFilter(year, yearFilter);
+        render();
+        $('head').querySelector('[data-year="' + year + '"]')?.focus({preventScroll: true});
+      };
+      th.append(button);
       header.append(th);
     }
-    const playerHeader = header.firstChild;
-    playerHeader.append(cell('small', '完了チェック ／ 選手名'));
     $('head').replaceChildren(header);
 
     const query = norm($('search').value);
@@ -74,6 +115,7 @@
 
       const originalYears = years(song);
       const selectedYears = new Set(edit?.years ?? originalYears);
+      if (yearFilter && selectedYears.has(yearFilter.year) !== yearFilter.checked) continue;
       const name = song.player_name + ' #' + song.production_number;
       const row = cell('tr');
       row.dataset.complete=String(complete);
@@ -83,15 +125,25 @@
       row.style.setProperty('--year-team-gradient',OuenkaTeamColors.css(palette,OuenkaTeamColors.getWidth(colorTeam)));
       const heading = cell('th');
       heading.scope = 'row';
-      const label = cell('label');
-      label.className = 'completion-label';
-      label.append(checkbox(complete, name + 'の年度登録が完了', checked => {
-        stage(song, 'completed', checked, originalComplete); row.dataset.complete=String(checked);
+      const details = cell('div');
+      details.className = 'completion-label';
+      const completeCheck = checkbox(complete, name + 'の年度登録が完了', checked => {
+        stage(song, 'completed', checked, originalComplete);
+        row.dataset.complete = String(checked);
         if (filter !== 'all') render();
-      }), cell('span', name));
-      label.lastChild.append(cell('small', song.team));
-      const active=window.OuenkaSongRegistrationFlags.inUse(song); const badge=cell('small',active?'使用中':'未使用'); badge.className='year-state '+(active?'active':'inactive'); label.lastChild.append(badge);
-      heading.append(label);
+      });
+      const info = cell('div');
+      const playerButton = cell('button', name);
+      playerButton.type = 'button';
+      playerButton.className = 'year-player-play';
+      playerButton.setAttribute('aria-label', name + 'の応援歌を再生');
+      playerButton.onclick = () => playSong(song);
+      const active = window.OuenkaSongRegistrationFlags.inUse(song);
+      const badge = cell('small', active ? '使用中' : '未使用');
+      badge.className = 'year-state ' + (active ? 'active' : 'inactive');
+      info.append(playerButton, cell('small', song.team), badge);
+      details.append(completeCheck, info);
+      heading.append(details);
       row.append(heading);
 
       for (const year of columns) {
@@ -102,6 +154,7 @@
           const next = [...selectedYears].sort((a, b) => b - a);
           const unchanged = next.length === originalYears.length && next.every((y, i) => y === originalYears[i]);
           stage(song, 'years', unchanged ? null : next, null);
+          if (yearFilter?.year === year) render();
         }));
         row.append(td);
       }
@@ -143,8 +196,27 @@
     }
   }
 
-  for (let year = max; year >= 1936; year--) $('oldest').append(new Option(year, year));
-  $('oldest').value = String(Math.max(1936, max - 26));
+  const latestField = $('latest');
+  const oldestField = $('oldest');
+  function updateOldest(latest, preferred) {
+    oldestField.replaceChildren();
+    for (let year = latest; year >= 1936; year--) oldestField.append(new Option(year, year));
+    oldestField.value = String(Math.max(1936, Math.min(latest, preferred)));
+  }
+  for (let year = max; year >= 1936; year--) latestField.append(new Option(year, year));
+  const latestKey = 'ouenkaUsageYearsLatestV1';
+  let latest = max;
+  try {
+    const saved = Number(localStorage.getItem(latestKey));
+    if (Number.isInteger(saved) && saved >= 1936 && saved <= max) latest = saved;
+  } catch {}
+  latestField.value = String(latest);
+  updateOldest(latest, Math.max(1936, max - 26));
+  latestField.onchange = () => {
+    updateOldest(Number(latestField.value), Number(oldestField.value));
+    try { localStorage.setItem(latestKey, latestField.value); } catch {}
+    render();
+  };
   $('oldest').onchange = $('team').onchange = $('completion').onchange = $('search').oninput = render;
 
   $('save').onclick = async () => {

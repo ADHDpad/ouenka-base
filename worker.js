@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,7 +38,8 @@ export default {
         const signature = await crypto.subtle.sign('HMAC', await creatorKey(secret), new TextEncoder().encode(payload));
         return json({ok:true,token:payload + '.' + btoa(String.fromCharCode(...new Uint8Array(signature))),expiresAt});
       }
-      const creatorWrite = method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years')
+      const numberHistory = pathname === '/songs/number-history' && ['GET','POST'].includes(method);
+      const creatorWrite = numberHistory || method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years')
         || ['PUT', 'DELETE'].includes(method) && /^\/songs\/\d+$/.test(pathname);
       if (creatorWrite) {
         if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
@@ -64,6 +65,7 @@ export default {
         ).bind(after).all();
         return json({ok:true,swaps:results});
       }
+      if (numberHistory) return await handleNumberHistory(request, env.DB);
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
       if (pathname === '/songs/usage-years' && method === 'POST') {
         const body = await request.json();
@@ -1191,6 +1193,58 @@ async function handleQuizRoom(request,env){
 }
 
 // Embedded in worker.js. Uses the existing DB binding; tables are created automatically.
+function validateBulkShare(data) {
+ const invalid=()=>{throw Object.assign(Error('一括共有データの形式を確認してください。'),{status:400});};
+ const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
+ const list=(value,max)=>{if(!Array.isArray(value)||value.length>max)invalid();return value;};
+ const text=(value,max,required=false)=>{if(typeof value!=='string'||value.length>max||(required&&!value.trim()))invalid();return value;};
+ const hex=value=>{if(!/^#[0-9a-f]{6}$/i.test(value))invalid();return value;};
+ const number=(value,min,max)=>{if(!Number.isFinite(value)||value<min||value>max)invalid();return value;};
+ const tracks=(value,max)=>list(value,max).map(song=>{
+  if(!object(song)||!/^\d{1,10}$/.test(song.productionNumber))invalid();
+  return {name:text(song.name,120,true),productionNumber:String(song.productionNumber),team:text(song.team??'',120),reading:text(song.reading??'',120),lyrics:text(song.lyrics??'',10000),id:text(song.id??'',120)};
+ });
+ const validators={
+  playlists:value=>list(value,500).map(item=>{
+   if(!object(item))invalid();
+   return {id:text(item.id,120,true),name:text(item.name,200,true),color:hex(item.color),songs:tracks(item.songs,5000)};
+  }),
+  songbook:value=>list(value,20000).map(item=>{
+   if(!object(item))invalid();
+   const {name,productionNumber}=tracks([item],1)[0],quizResults={};
+   for(const kind of ['lyrics','audio','chord','blank','mix'])if(typeof item.quizResults?.[kind]==='boolean')quizResults[kind]=item.quizResults[kind];
+   return {name,productionNumber,heard:item.heard===true,quizCorrect:item.quizCorrect===true,quizResults};
+  }),
+  favorites:value=>tracks(value,5000),
+  menu:value=>value===null?null:list(value,100).map(item=>text(item,50,true)),
+  teamOrder:value=>list(value,50).map(item=>text(item,120,true)),
+  teamColors:value=>{
+   if(!Array.isArray(value))invalid();
+   return list(value,50).map(item=>{
+    if(!object(item)||!Array.isArray(item.colors)||item.colors.length!==3)invalid();
+    return {team:text(item.team,120,true),colors:item.colors.map(hex),width:number(item.width,5,100)};
+   });
+  },
+  theme:value=>{
+   if(value===null)return null;
+   if(!object(value))invalid();
+   const theme={main:hex(value.main),background:hex(value.background)};
+   for(const key of ['end','gradientTail','buttonText','titleText','barText'])if(value[key]!=null)theme[key]=hex(value[key]);
+   for(const key of ['gradient','randomOnOpen','buttonBorder'])if(typeof value[key]==='boolean')theme[key]=value[key];
+   if(value.angle!=null)theme.angle=number(value.angle,0,360);
+   if(value.gradientWidth!=null)theme.gradientWidth=number(value.gradientWidth,5,100);
+   for(const [key,values] of Object.entries({menuBar:['main','white'],menuButton:['main','white','gradient','transparent','bar'],buttonBackground:['solid','gradient','titlebar']})){
+    if(values.includes(value[key]))theme[key]=value[key];
+   }
+   return theme;
+  }
+ };
+ if(data?.version!==1||!object(data.sections))invalid();
+ const keys=Object.keys(data.sections);
+ if(!keys.length||keys.some(key=>!Object.hasOwn(validators,key)))invalid();
+ return {version:1,sections:Object.fromEntries(keys.map(key=>[key,validators[key](data.sections[key])]))};
+}
+
 async function handleShortShare(request,env){
  const url=new URL(request.url),legacy=url.pathname==='/favorites/share'||url.pathname.startsWith('/favorites/share/');
  if(!legacy&&url.pathname!=='/share'&&!url.pathname.startsWith('/share/'))return null;
@@ -1210,6 +1264,7 @@ async function handleShortShare(request,env){
   function favorites(items){if(!Array.isArray(items)||items.length>500)fail('お気に入りは500曲まで共有できます。');return items.map(s=>{const name=String(s?.name||'').trim(),productionNumber=String(s?.productionNumber||'').trim(),team=String(s?.team||'').trim(),reading=String(s?.reading||'').trim();if(!name||name.length>120||!/^\d{1,10}$/.test(productionNumber)||team.length>120||reading.length>120)fail('曲の共有情報を確認してください。');return {name,productionNumber,team,reading}})}
   function validate(kind,data){
    if(data?.version!==1)fail('共有データの形式を確認してください。');
+   if(kind==='bulk')return validateBulkShare(data);
    if(kind==='favorites'){const items=favorites(data.items);if(!items.length)fail('お気に入りを登録してから共有してください。');return {version:1,items}}
    if(kind==='songbook'){
     if(!Array.isArray(data.records)||data.records.length>20000)fail('図鑑の記録件数を確認してください。');
@@ -1540,3 +1595,33 @@ async function swapProductionNumbers(request, db) {
   return json({ok:true,otherId,swapRevision:result.meta.last_row_id});
 }
 
+
+async function handleNumberHistory(request, db) {
+ await db.prepare(`CREATE TABLE IF NOT EXISTS uniform_number_changes (
+   team TEXT NOT NULL, player TEXT NOT NULL, year INTEGER NOT NULL,
+   previous TEXT NOT NULL, next TEXT NOT NULL, PRIMARY KEY (team, player, year)
+ )`).run();
+ if (request.method === 'POST') {
+  const change = await request.json().catch(() => null);
+  const validText = value => typeof value === 'string' && value.trim() && value.length <= 120;
+  const validNumber = value => typeof value === 'string' && /^\d{1,3}$/.test(value);
+  if (!change || !validText(change.team) || !validText(change.player) ||
+      !Number.isInteger(change.year) || change.year < 1936 || change.year > 2100 ||
+      !validNumber(change.previous) || !validNumber(change.next) || change.previous === change.next) {
+   return json({ok:false,error:'球団、選手、変更年、変更前後の背番号を確認してください。'},400);
+  }
+  const {team,player,year,previous,next}=change;
+  const known=await db.prepare('SELECT 1 FROM songs WHERE team=? AND player_name=? UNION ALL SELECT 1 FROM uniform_number_changes WHERE team=? AND player=? LIMIT 1')
+   .bind(team,player,team,player).first();
+  if(!known)return json({ok:false,error:'指定した球団に登録されている選手を選んでください。'},400);
+  const result=await db.prepare(`INSERT INTO uniform_number_changes (team,player,year,previous,next)
+   SELECT ?,?,?,?,?
+   WHERE COALESCE((SELECT next FROM uniform_number_changes WHERE team=? AND player=? AND year<? ORDER BY year DESC LIMIT 1),?)=?
+     AND COALESCE((SELECT previous FROM uniform_number_changes WHERE team=? AND player=? AND year>? ORDER BY year ASC LIMIT 1),?)=?
+   ON CONFLICT(team,player,year) DO UPDATE SET previous=excluded.previous,next=excluded.next
+  `).bind(team,player,year,previous,next,team,player,year,previous,previous,team,player,year,next,next).run();
+  if(!result.meta?.changes)return json({ok:false,error:'前後の変更履歴と背番号がつながりません。変更前後の背番号を確認してください。'},409);
+ }
+ const {results}=await db.prepare('SELECT team,player,year,previous,next FROM uniform_number_changes ORDER BY team,player,year DESC').all();
+ return json({ok:true,history:results});
+}

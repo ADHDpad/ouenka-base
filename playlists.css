@@ -60,7 +60,25 @@ button.danger { background: #fff; color: #8f3434; border-color: #e6cccc; }
 html body #lists button.playlist-choice,html[data-site-theme] body #lists button.playlist-choice{background:var(--list-color,#254b70)!important;color:var(--list-ink,#fff)!important;border-color:transparent!important;}
 html body #lists button.playlist-choice[aria-pressed=true]{outline:2px solid var(--site-text,#16324a);outline-offset:1px;}
 html body #lists button.playlist-choice small{color:inherit!important;}
-html body #tracks .playlist-track{background:var(--list-color,#254b70)!important;color:var(--list-ink,#fff)!important;}
+html body #tracks .playlist-track{background:var(--track-background,#254b70)!important;color:var(--track-ink,#fff)!important;}
 html body #tracks .playlist-track :is(.track-number,.track-meta,.track-name){color:inherit!important;}
 html[data-site-theme] body #results button.playlist-search-candidate,html body #results button.playlist-search-candidate{background:var(--candidate-bg,#52788e)!important;color:var(--candidate-ink,#fff)!important;border-color:transparent!important;text-shadow:0 1px 3px #0007!important;}
 html body #results button.playlist-search-candidate :is(strong,small){color:inherit!important;}
+
+.playlist-swipe-row { position: relative; min-width: 0; overflow: hidden; border-radius: 8px; }
+.playlist-swipe-row .playlist-choice {
+  position: relative; width: 100%; touch-action: pan-y pinch-zoom;
+  user-select: none; transition: transform .18s ease;
+}
+.playlist-swipe-row.is-open .playlist-choice { transform: translateX(-58px); }
+html body #lists .playlist-choice[aria-pressed=true] { outline-offset: -2px; }
+html body #lists .playlist-swipe-delete {
+  position: absolute; inset: 0 0 0 auto; width: 58px; display: grid; place-items: center;
+  padding: 0; background: #b42327 !important; color: white !important;
+}
+.playlist-swipe-delete:focus-visible { outline-offset: -4px; }
+@media (prefers-reduced-motion: reduce) {
+  .playlist-swipe-row .playlist-choice { transition: none; }
+}
+
+html body #tracks .light-track-text :is(.track-number,.track-meta,.track-name){text-shadow:0 1px 3px #000,0 0 4px #000;}

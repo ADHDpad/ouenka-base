@@ -48,3 +48,20 @@ button:disabled { opacity: .5; cursor: default; }
  .year-toolbar{border-top:4px solid #2563eb}.year-filters label:nth-child(2){color:#075985}.year-filters label:nth-child(3){color:#047857}.year-filters label:nth-child(4){color:#9a3412}.year-scroll thead th{background:#174a78;color:white}.year-scroll thead th:nth-child(even){background:#25618e}.year-scroll thead th:first-child{background:#123653}.year-scroll tbody tr td:has(input:checked){background:#b7ebcb}.year-scroll tbody tr td:has(input:not(:checked)){background:#f1f5f9}.year-scroll tbody tr[data-complete="true"] th{border-left:5px solid #16a34a}.year-scroll tbody tr[data-complete="false"] th{border-left:5px solid #f59e0b}.year-state{font-size:11px;font-weight:700}.year-state.active{color:#047857}.year-state.inactive{color:#9a3412}.year-scroll .completion-label input{accent-color:#2563eb}
 
 .year-scroll tbody tr.team-year-row > th,.year-scroll tbody tr.team-year-row > td{background:linear-gradient(#0005,#0005),var(--year-team-gradient)!important;color:white!important;border-color:#ffffff55}.year-scroll tbody tr.team-year-row > td:has(input:checked){background:linear-gradient(#0002,#0002),var(--year-team-gradient)!important}.year-scroll .team-year-row small{color:white!important;text-shadow:0 1px 2px #000}.year-scroll .team-year-row input{accent-color:#087b49;outline:1px solid #ffffffaa;border-radius:4px}.year-scroll .team-year-row .year-state{display:inline-block;background:#0007;padding:2px 6px;border-radius:5px}.year-scroll .team-year-row th{z-index:1;text-shadow:0 1px 3px #000}
+
+.year-scroll .year-state { display:inline-block; padding:2px 6px; border-radius:5px; text-shadow:none; }
+.year-scroll .year-state.active { background:#0754a6 !important; color:#fff !important; }
+.year-scroll .year-state.inactive { background:#dbeeff !important; color:#15477a !important; }
+
+#yearPlaybackStatus { margin: 6px 0; font-size: .87rem; }
+#yearPlaybackStatus:empty { display:none; }
+html body .year-scroll .year-filter-button,html body .year-scroll .year-player-play {
+  font: inherit; min-height:44px; color:inherit!important; background:transparent!important; border:0!important;
+}
+html body .year-scroll .year-filter-button { padding:4px 7px; }
+html body .year-scroll .year-filter-button[aria-pressed=true] { background:#dceeff!important; color:#123a66!important; }
+.year-scroll .year-filter-button small { color:inherit; }
+html body .year-scroll .year-player-play { padding:4px 0; text-align:left; text-decoration:underline; overflow-wrap:anywhere; }
+
+@media(min-width: 861px){.year-filters{grid-template-columns:minmax(150px,1.4fr) minmax(130px,1fr) repeat(3,minmax(112px,1fr))}}
+@media(min-width:721px) and (max-width:860px){.year-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}

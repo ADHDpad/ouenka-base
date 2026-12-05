@@ -9,7 +9,7 @@ share:'<path d="M4 8h16m-4-4 4 4-4 4M20 16H4m4-4-4 4 4 4"/>',
 random:'<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 7h.1m4.9 5h.1m4.9 5h.1"/>',
 plus:'<path d="M12 4v16M4 12h16"/>',
 home:'<path d="M3 10l9-7 9 7v11H3z"/>',
-search:'<path d="m3 10 9-7 9 7v11H3z"/>',
+search:'<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/>',
 teams:'<path d="m3 10 9-7 9 7v11H3z"/>',
 flag:'<path d="M5 3v19M5 4c5-3 8 3 14 0v10c-6 3-9-3-14 0"/>',
 mail:'<rect x="3" y="5" width="18" height="14" rx="1"/><path d="m3 7 9 7 9-7"/>',
@@ -70,7 +70,7 @@ function decorate(nav){
   item.replaceChildren(icon,text);
  }
 }
-window.OuenkaMenuIcons={decorate};
+window.OuenkaMenuIcons={decorate,svg};
 
 function setupHomeMenu(){
  const nav=document.querySelector('#homeMenuDialog nav');

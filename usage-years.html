@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja" class="opaque-top-page"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071d33"><title>使用年度管理</title><script src="creator-password.js"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="team-colors.js"></script><script src="team-order.js?v=20261205-team-year"></script><script src="site-theme.js"></script><link rel="stylesheet" href="site-theme.css?v=20261205-ipad-chrome"><link rel="stylesheet" href="creator-login.css"><link rel="stylesheet" href="usage-years.css?v=20261205-team-year"><style>
+<!doctype html><html lang="ja" class="opaque-top-page"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071d33"><title>使用年度管理</title><script src="creator-password.js"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="team-colors.js"></script><script src="team-order.js?v=20261205-team-year"></script><script src="site-theme.js"></script><link rel="stylesheet" href="site-theme.css?v=20261205-ipad-chrome"><link rel="stylesheet" href="creator-login.css"><link rel="stylesheet" href="usage-years.css?v=20261205-number-history-year-range"><style>
 /* iPad: match the home viewport and paint the safe area inside the sticky header. */
 html.opaque-top-page,html.opaque-top-page[data-site-theme]{background:var(--site-main,#071d33)!important;overscroll-behavior-y:none;}
 html.opaque-top-page body{margin:0;min-height:100vh;min-height:100dvh;}
@@ -11,6 +11,7 @@ html.opaque-top-page body.has-shared-navigation > header.shared-titlebar #shared
       <label class="year-search">選手名・フリガナ <input type="search" id="search" placeholder="選手名・フリガナで検索"></label>
       <label>球団 <select id="team"><option value="">全球団</option></select></label>
       <label>登録状況 <select id="completion"><option value="pending">未完了のみ</option><option value="completed">完了のみ</option><option value="all">すべて</option></select></label>
+      <label>表示する最新年度 <select id="latest"></select></label>
       <label>表示する最古の年 <select id="oldest"></select></label>
     </div>
     <div class="year-actions">
@@ -18,9 +19,17 @@ html.opaque-top-page body.has-shared-navigation > header.shared-titlebar #shared
     </div>
   </section>
   <div class="year-list-heading"><h2 id="yearTableTitle">選手別の使用年度</h2><span id="visibleCount"></span></div>
-  <p id="status" role="status"></p>
+  <p id="status" role="status"></p><p id="yearPlaybackStatus" role="status"></p>
   <div class="year-scroll" role="region" aria-labelledby="yearTableTitle" tabindex="0">
     <table><thead id="head"></thead><tbody id="rows"></tbody></table>
   </div>
-  <p class="year-hint">使用された年にチェックを付けます。確認が済んだ曲は選手名の左にチェックを付け、「一括保存」を押してください。</p>
-</div></main><script src="usage-years.js?v=20261205-team-year"></script></body></html>
+  <p class="year-hint">選手名をタップすると再生します。年度の見出しをタップすると、未チェック → チェック済み → すべての順に切り替わります。使用された年にチェックを付けます。確認が済んだ曲は選手名の左にチェックを付け、「一括保存」を押してください。</p>
+</div></main><script src="audio-recovery.js?v=20261205-ui-mic"></script>
+<script src="ouenka-transport.js?v=20261205-playlist-player"></script>
+<script src="ouenka-favorites.js?v=20261203-number-swap-records"></script>
+<script src="playlists.js"></script>
+<script src="songbook-store.js?v=20261204-songbook-usage-fix"></script>
+<script src="quiz-metadata.js?v=20261103-r331"></script>
+<script src="playback-speed.js?v=20261205-key-sync"></script>
+<script src="play-audio.js?v=20261205-quiz-replay"></script>
+<script src="usage-years.js?v=20261205-number-history-year-range"></script></body></html>

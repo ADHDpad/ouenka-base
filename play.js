@@ -115,7 +115,7 @@ function quizScoreLabel(){return quiz.score+'点（'+quiz.correctCount+'問正�
 function recordQuizCorrect(question,answeredSong){try{window.OuenkaSongbook?.set(question,'quizCorrect',true);if(answeredSong&&window.OuenkaSongbook?.key(answeredSong)!==window.OuenkaSongbook?.key(question))window.OuenkaSongbook?.set(answeredSong,'quizCorrect',true)}catch(e){console.warn('クイズ正解の記録を保存できませんでした',e)}}
 function nextQuestion(){
  audio.stop();setListening(false);quizToken++;if(quiz.at>=quiz.questions.length){finishQuiz();return}
- quiz.answered=false;quiz.hearing=false;quiz.revealedBars=1;quiz.start=null;quiz.playedExcerpt=null;$('quizChoices').hidden=!!quiz.direct;$('quizSearchAnswer').hidden=!quiz.direct;$('quizAnswerQuery').value='';$('quizAnswerQuery').disabled=false;$('quizAnswerCandidates').replaceChildren();$('quizFeedback').hidden=true;$('quizListeningScene').hidden=['lyrics','blank'].includes(quiz.kind);updateQuizProgress();$('quizAnswer').textContent='';$('quizNext').hidden=true;$('quizAnswerPlay').hidden=true;$('quizReplay').disabled=false;$('quizSkip').disabled=false;$('quizListenStatus').textContent='';$('audioStatus').textContent='';
+ quiz.answered=false;quiz.hearing=false;quiz.revealedBars=1;quiz.start=null;quiz.playedExcerpt=null;$('quizChoices').hidden=!!quiz.direct;$('quizSearchAnswer').hidden=!quiz.direct;$('quizAnswerQuery').value='';$('quizAnswerQuery').disabled=false;$('quizAnswerCandidates').replaceChildren();$('quizFeedback').hidden=true;$('quizListeningScene').hidden=['lyrics','blank'].includes(quiz.kind);updateQuizProgress();$('quizAnswer').textContent='';$('quizNext').hidden=true;$('quizAnswerPlay').hidden=true;$('quizQuestionReview').hidden=true;$('quizQuestionReview').disabled=false;$('quizReviewStop').hidden=true;$('quizReviewStatus').hidden=true;$('quizReviewStatus').textContent='';$('quizReplay').disabled=false;$('quizSkip').disabled=false;$('quizListenStatus').textContent='';$('audioStatus').textContent='';
  $('quizProgress').textContent='第 '+(quiz.at+1)+' 問 / '+quiz.questions.length;$('quizScore').textContent=quizScoreLabel();
  const correct=quiz.questions[quiz.at];$('quizBlankSong').hidden=quiz.kind!=='blank';$('quizBlankSong').textContent=quiz.kind==='blank'?correct.name+' ／ '+correct.team:'';const wrong=correct.quizAlternatives,options=shuffled([quiz.kind==='blank'?{name:correct.quizBlankAnswer}:correct,...wrong]);
  $('quizAudioControls').hidden=['lyrics','blank'].includes(quiz.kind);$('quizLyricPrompt').hidden=!['lyrics','blank'].includes(quiz.kind);$('quizLyricPrompt').textContent=['lyrics','blank'].includes(quiz.kind)?correct.quizPrompt:'';if(quiz.kind==='blank')$('quizListenStatus').textContent='【 ？ 】に入る言葉を選んでください。正解で4点。';$('quizMoreLyrics').hidden=quiz.kind!=='lyrics'||correct.quizVisibleLines>=Math.min(4,correct.quizLines?.length||0);if(quiz.kind==='lyrics')$('quizListenStatus').textContent=correct.quizVisibleLines+'フレーズ表示：正解で'+lyricPoints(correct)+'点';
@@ -127,6 +127,7 @@ async function answer(song,button){
  for(const option of $('quizChoices').querySelectorAll('button')){option.disabled=true;if(option.dataset.answer===(quiz.kind==='blank'?window.OuenkaQuizRules.key(correct.quizBlankAnswer):nameKey(correct.name)))option.classList.add('correct')}
  if(button&&!good)button.classList.add('wrong');$('quizAnswer').textContent=(song?(good?'正解！'+(' ＋'+earned+'点'):'惜しい！'):'スキップしました。')+(quiz.kind!=='blank'&&good&&song&&nameKey(song.name)!==nameKey(correct.name)?'（出題した本編が一致）':'')+(quiz.kind==='blank'?'\n空欄の答え：'+correct.quizBlankAnswer:'')+'\n出題曲：'+correct.name+' ／ '+correct.team+' ／ 制作番号 '+correct.productionNumber+'\n'+correct.lyrics;
  $('quizListenStatus').textContent='';$('quizScore').textContent=quizScoreLabel();$('quizNext').textContent=quiz.at+1===quiz.questions.length?'結果を見る':'次の問題';$('quizNext').hidden=false;$('quizReplay').disabled=true;$('quizSkip').disabled=true;$('quizAnswerPlay').hidden=false;
+ if(quiz.playedExcerpt){$('quizQuestionReview').hidden=false;$('quizReviewStatus').hidden=false;$('quizReviewStatus').textContent=quizExcerptLabel(quiz.kind,quiz.playedExcerpt)}
 }
 function finishQuiz(){
  $('quizGame').hidden=true;$('quizResult').hidden=false;$('quizHub').hidden=true;$('quizSetup').hidden=true;document.body.dataset.quizStage='result';
@@ -140,7 +141,35 @@ function finishQuiz(){
 $('quizSettings').onclick=resetQuizSetup;$('quizResultSettings').onclick=resetQuizSetup;$('quizRetry').onclick=()=>{$('quizStart').onclick()};
 $('quizAnswerQuery').addEventListener('input',()=>{if(!quiz||quiz.answered)return;const q=nameKey($('quizAnswerQuery').value),seen=new Set();const songs=q?catalog.filter(s=>{const id=nameKey(s.name);if(!(!['1','true'].includes(String(s.is_generic??s.isGeneric??'').trim().toLowerCase()))||seen.has(id)||!nameKey(s.name+' '+s.reading).includes(q))return false;seen.add(id);return true}).slice(0,20):[];$('quizAnswerCandidates').replaceChildren(...songs.map(song=>{const b=node('button',song.name,'secondary quiz-search-candidate');b.type='button';b.onclick=()=>answer(song,b);return b}))});$('quizMoreLyrics').onclick=()=>{if(!quiz||quiz.answered)return;const correct=quiz.questions[quiz.at];const limit=Math.min(4,correct.quizLines.length);if(correct.quizLyricStart+correct.quizVisibleLines>=correct.quizLines.length)correct.quizLyricStart=Math.max(0,correct.quizLyricStart-1);correct.quizVisibleLines=Math.min(limit,correct.quizVisibleLines+1);$('quizLyricPrompt').textContent=window.OuenkaQuizRules.maskName(correct.quizLines.slice(correct.quizLyricStart,correct.quizLyricStart+correct.quizVisibleLines).join('\n'),correct);$('quizListenStatus').textContent=correct.quizVisibleLines+'フレーズ表示：正解で'+lyricPoints(correct)+'点';$('quizMoreLyrics').hidden=correct.quizVisibleLines>=Math.min(4,correct.quizLines.length)};
 $('quizMoreAudio').onclick=()=>hearQuestion(true);$('quizReplay').onclick=()=>hearQuestion();$('quizStop').onclick=()=>{quizToken++;if(quiz)quiz.hearing=false;audio.stop();setListening(false);syncMoreAudio();$('quizReplay').disabled=!!quiz?.answered;$('quizListenStatus').textContent='停止しました。'};$('quizSkip').onclick=()=>answer(null);$('quizNext').onclick=()=>{if(quiz?.answered){quiz.at++;nextQuestion()}};
-$('quizAnswerPlay').onclick=()=>{if(quiz?.answered)playSong(quiz.questions[quiz.at])};
+function quizExcerptLabel(kind,excerpt){
+ if(kind==='chord')return '出題箇所はコード進行の全編です。';
+ const first=excerpt.startBar,last=first+excerpt.bars-1;
+ return '出題箇所は本編の第'+first+(first===last?'小節':'〜第'+last+'小節')+'です。';
+}
+function endQuizReview(){
+ $('quizQuestionReview').disabled=false;
+ $('quizReviewStop').hidden=true;
+}
+$('quizQuestionReview').onclick=async()=>{
+ if(!quiz?.answered||!quiz.playedExcerpt)return;
+ const token=++quizToken,excerpt=quiz.playedExcerpt,kind=quiz.kind;
+ const status=$('quizReviewStatus'),description=quizExcerptLabel(kind,excerpt);
+ $('quizQuestionReview').disabled=true;
+ $('quizReviewStop').hidden=false;
+ status.textContent=description+' 音源を読み込んでいます…';
+ try{
+  const result=await audio.play(quiz.questions[quiz.at],{mask:true,chordOnly:kind==='chord',replayExcerpt:excerpt,onEnded:()=>{if(token===quizToken)endQuizReview()}});
+  if(token!==quizToken)return;
+  status.textContent=description;
+  if(!result)endQuizReview();
+ }catch{
+  if(token!==quizToken)return;
+  status.textContent=description+' 出題音を再生できませんでした。';
+  endQuizReview();
+ }
+};
+$('quizReviewStop').onclick=()=>{quizToken++;audio.stop();endQuizReview();if(quiz?.playedExcerpt)$('quizReviewStatus').textContent=quizExcerptLabel(quiz.kind,quiz.playedExcerpt)};
+$('quizAnswerPlay').onclick=()=>{if(quiz?.answered){quizToken++;endQuizReview();if(quiz.playedExcerpt)$('quizReviewStatus').textContent=quizExcerptLabel(quiz.kind,quiz.playedExcerpt);playSong(quiz.questions[quiz.at])}};
 async function playSong(song){$('audioStatus').textContent=song.name+' の音源を読み込み中…';try{const result=await audio.play(song);if(result)$('audioStatus').textContent='再生中：'+song.name+' ／ '+song.team+' ／ 制作番号 '+song.productionNumber}catch(error){$('audioStatus').textContent=error.message}}
 if(location.hash==='#lyrics'){location.replace('index.html#homeLyricsSearch')}else{showMode(location.hash.slice(1),false);$('quizHub').hidden=true;loadCatalog()}
 })();

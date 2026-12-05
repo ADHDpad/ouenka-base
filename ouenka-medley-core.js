@@ -50,6 +50,8 @@ function registeredAudioUrls(song,playerName,productionNumber){
  return{playerName:name,productionNumber:no,audioUrl:base+encodeURIComponent(audioFile),medleyUrl:base+encodeURIComponent(medleyFile),melodyUrl:base+"melody.m4a",accompanimentUrl:base+"accompaniment.m4a",introMelodyUrl:base+"intro_melody.m4a",introAccompanimentUrl:base+"intro_accompaniment.m4a"};
 }
 
+class PlaybackError extends Error {}
+
 let recentCatalog=null;
 async function loadCatalog(options){
  const now=Date.now();
@@ -57,8 +59,8 @@ async function loadCatalog(options){
 
  const timeout=AbortSignal.timeout(15000),signal=options.signal&&AbortSignal.any?AbortSignal.any([options.signal,timeout]):options.signal||timeout;
  const response=await fetch('https://ouenka-base-data.ninzin5600.workers.dev/songs',{cache:'no-store',signal});
- if(!response.ok)throw Error('登録テンポを確認できませんでした。通信状態を確認して再度お試しください。');
- const data=await response.json();if(!Array.isArray(data.songs))throw Error('登録データの形式を確認できませんでした。');
+ if(!response.ok)throw new PlaybackError('登録テンポを確認できませんでした。通信状態を確認して再度お試しください。');
+ const data=await response.json();if(!Array.isArray(data.songs))throw new PlaybackError('登録データの形式を確認できませんでした。');
  if(options.reuseCatalog)recentCatalog={loadedAt:Date.now(),songs:data.songs};
  return data.songs;
 }
@@ -67,7 +69,7 @@ async function resolveSongs(input,options={}){
  return input.map(original=>{
   const source=original.audioSource||original,name=source.reuseName||source.player_name||source.name,number=source.reuseProductionNumber||source.production_number||source.productionNumber;
   const song=catalog.get(registrationKey(name,number));
-  if(!song)throw Error(`${name}（制作番号 ${number||'未設定'}）の登録データが見つかりません。`);
+  if(!song)throw new PlaybackError(`${name}の応援歌の登録が見つかりません。`);
   return {...original,...song,name:String(song.player_name??song.name),productionNumber:String(song.production_number??song.productionNumber),tempo:tempo(song)};
  });
 }
@@ -89,7 +91,7 @@ async function build(ctx,items,options={}){
   const accompaniment=window.OuenkaPlaybackSpeed?.tuneAccompaniment?.(ctx,item,source)??source;
   separated[i]={tempo:tempo(item),melody,accompaniment,timingAccompaniment:accompaniment===source?undefined:source,normalAccompaniment,usedOpeningMelody,hasOpeningAccompaniment:!!openingAccompaniment};
   options.onProgress?.(++loaded,items.length);
- }catch(error){failed=true;throw Error(`${item.name||item.player_name||'応援歌'} の音源を読み込めませんでした。\n${error.message||error}`)}}}
+ }catch(error){failed=true;throw new PlaybackError(`${item.name||item.player_name||'応援歌'}の音源を読み込めませんでした。`,{cause:error})}}}
  await Promise.all(Array.from({length:Math.min(Math.max(1,options.concurrency||3),items.length)},worker));cancelled();
  let openingExtraSec=0;
  // audio.m4a may include an introduction even when intro_accompaniment.m4a
@@ -272,7 +274,7 @@ function seamless(ctx,first,normal,decorate=(buffer)=>buffer){
  starts.push(...normal.starts.map(v=>loopStart+v));indices.push(...normal.rowIndices);
  return {buffer,starts,rowIndices:indices,duration:buffer.duration,loopStart,loopEnd:buffer.duration,isSeamlessLoop:true,prefixDuration:prefixLength,normalStarts:normal.starts,normalDuration,normalRowIndices:normal.rowIndices,firstTimeline:{starts:first.starts,rowIndices:first.rowIndices},barSeconds:first.barSeconds||barSecondsForSong(initial[0]),barSecondsBySong:[...(first.barSecondsBySong||initial.map(barSecondsForSong)),...(n===1?[barSecondsForSong(body[0])]:[]),...body.map(barSecondsForSong)],tempos:[...initial.map(tempo),...(n===1?[tempo(body[0])]:[]),...body.map(tempo)],normalBarSecondsBySong:body.map(barSecondsForSong)};
 }
-window.OuenkaMedleyCore={getTransitionOffsetSec,build,resolveSongs,registeredAudioUrls,tempo,barSecondsForSong,seamless,barSeconds:MEDLEY_BAR_SEC,buildDynamicSongStarts,getSongJoinOffsetSec,mix(ctx,songs,intro,starts,range=null,destination=null){
+window.OuenkaMedleyCore={PlaybackError,getTransitionOffsetSec,build,resolveSongs,registeredAudioUrls,tempo,barSecondsForSong,seamless,barSeconds:MEDLEY_BAR_SEC,buildDynamicSongStarts,getSongJoinOffsetSec,mix(ctx,songs,intro,starts,range=null,destination=null){
  const levels={peak:0};
  const buffer=mixSmoothIndependent(ctx,songs,intro,starts,range,destination,levels);
  applyHeadroom(buffer,destination?undefined:levels.peak);

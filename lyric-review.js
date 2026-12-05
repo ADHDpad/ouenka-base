@@ -33,14 +33,39 @@
     $('summary').textContent = `確認済み ${done} ／ 未チェック ${songs.length - done}`;
   }
 
+  function saveToEditingPlaylist(song) {
+    const playlists = window.OuenkaPlaylists;
+    const title = '歌詞クイズ編集リスト';
+    const lists = playlists.read();
+    const list = lists.find(item => item.name === title);
+    if (!list) {
+      playlists.create(title, [song]);
+      return true;
+    }
+    const count = list.songs.length;
+    playlists.add(list, song);
+    if (list.songs.length === count) return false;
+    playlists.write(lists);
+    return true;
+  }
+
   function render() {
     const query = norm($('query').value);
     const filter = $('filter').value;
     updateSummary();
     const list = $('list');
     list.replaceChildren();
-    for (const song of songs.filter(s => norm(s.player_name + ' ' + s.reading).includes(query)
-      && (filter === 'all' || (filter === 'done') === !!rules.review(s)?.approved))) {
+    const lyricsTerms = $('lyricsQuery').value.trim().split(/\s+/).filter(Boolean)
+      .map(term => norm(term).toLocaleLowerCase('ja-JP'));
+    const matches = songs.filter(song => {
+      if (!norm(song.player_name + ' ' + song.reading).includes(query)) return false;
+      if (filter !== 'all' && (filter === 'done') !== !!rules.review(song)?.approved) return false;
+      if (!lyricsTerms.length) return true;
+      const lyrics = norm(String(song.lyrics ?? '').replace(/<br\s*\/?\s*>|\\n/gi, ' ')).toLocaleLowerCase('ja-JP');
+      return lyricsTerms.every(term => lyrics.includes(term));
+    });
+    $('searchCount').textContent = matches.length ? `表示中 ${matches.length}曲` : '条件に一致する曲がありません。';
+    for (const song of matches) {
       const review = rules.review(song) || {add: [], remove: [], approved: false};
       const card = el('article');
       const preview = el('pre');
@@ -50,6 +75,8 @@
       const label = el('label', ' 確認済み・出題許可');
       const save = el('button', '保存');
       const edit = el('button', 'データ編集');
+      const addToPlaylist = el('button', '＋ 歌詞クイズ編集リストに保存');
+      addToPlaylist.type = 'button';
       const feedback = el('p');
       feedback.setAttribute('role', 'status');
       add.rows = remove.rows = 2;
@@ -82,8 +109,17 @@
         el('strong', '伏字プレビュー'), preview,
         el('div', '伏字登録する文字（1行に1語）'), add,
         el('div', '伏字解除する文字（1行に1語）'), remove,
-        label, save, edit, feedback
+        label, save, edit, addToPlaylist, feedback
       );
+      addToPlaylist.onclick = () => {
+        try {
+          feedback.textContent = saveToEditingPlaylist(song)
+            ? '歌詞クイズ編集リストに保存しました。'
+            : 'この曲は歌詞クイズ編集リストに保存済みです。';
+        } catch {
+          feedback.textContent = '歌詞クイズ編集リストに保存できませんでした。';
+        }
+      };
       edit.onclick = () => {
         location.href = 'save.html?editSong=' + encodeURIComponent(song.id);
       };
@@ -143,5 +179,5 @@
     }
   };
   if (OuenkaCreatorPassword.unlocked()) gate.onsubmit({preventDefault(){}});
-  $('query').oninput = $('filter').onchange = render;
+  $('query').oninput = $('lyricsQuery').oninput = $('filter').onchange = render;
 })();

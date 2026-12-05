@@ -67,14 +67,14 @@
   $('roomPhase').textContent=data.stage==='lobby'?(data.host?'参加者が集まったら「対戦を開始」を押してください。':'ホストの開始を待っています。'):data.stage==='question'?'回答済み '+data.members.filter(m=>m.answered).length+' / '+data.members.length+'人':data.stage==='reveal'?'正解発表！ ホストの操作で次へ進みます。':(data.endedEarly?'ホストが退出したため、対戦を終了しました。':'対戦終了！');
   $('roomQuestion').hidden=data.stage==='lobby'||data.stage==='finished';$('roomRankingTitle').textContent=data.stage==='lobby'?'参加メンバー':data.stage==='finished'?'最終ランキング':'現在の順位';
   const sorted=[...data.members].sort((a,b)=>b.score-a.score);let rank=0,previous=-1;$('roomMembers').replaceChildren(...sorted.map((m,i)=>{if(m.score!==previous){rank=i+1;previous=m.score}const li=document.createElement('li'),name=document.createElement('span'),score=document.createElement('strong');name.textContent=(data.stage==='lobby'?'':rank+'位 ')+m.name+(m.id===data.me?'（あなた）':'');score.textContent=data.stage==='lobby'?'参加中':m.score+'点'+(data.stage==='question'?(m.answered?' ✓':' 回答中'):'');li.append(name,score);if(m.id===data.me)li.classList.add('mine');return li}));
-  const qkey=data.code+':'+data.at+':'+data.stage;if(lastQuestion!==qkey){stop();played=null;lastQuestion=qkey;$('roomFeedback').textContent='';$('roomAnswerQuery').value='';$('roomAnswerCandidates').replaceChildren()}
+  const questionKey=data.code+':'+data.at+':',qkey=questionKey+data.stage;if(lastQuestion!==qkey){const keepExcerpt=data.stage==='reveal'&&lastQuestion===questionKey+'question';stop();if(!keepExcerpt)played=null;lastQuestion=qkey;$('roomFeedback').textContent='';$('roomAnswerQuery').value='';$('roomAnswerCandidates').replaceChildren()}
   if(data.stage==='lobby'||data.stage==='finished')return;
   const q=data.question,me=data.members.find(m=>m.id===data.me),revealed=data.stage==='reveal';
   const blocked=busy||me.answered||revealed,kind=data.settings.kind,search=data.settings.answerMode==='search',modern=data.settings.version===2;
   $('roomProgress').textContent='第 '+(data.at+1)+' 問 / '+data.total+'問';
   $('roomPrompt').hidden=kind!=='lyrics';$('roomPrompt').textContent=q.prompt;
-  $('roomListen').hidden=$('roomStop').hidden=kind==='lyrics';$('roomListen').disabled=blocked||hearing;
-  $('roomListen').textContent=kind==='chord'?'▶ コード進行を聴く':'▶ 応援歌を聴く';
+  $('roomListen').hidden=$('roomStop').hidden=kind==='lyrics';$('roomListen').disabled=hearing||busy||(revealed?!played:blocked);
+  $('roomListen').textContent=revealed?'▶ 出題部分をもう一度聴く':kind==='chord'?'▶ コード進行を聴く':'▶ 応援歌を聴く';
   $('roomMoreAudio').hidden=!modern||kind!=='audio'||blocked;
   $('roomMoreAudio').disabled=hearing||!played||data.hintLevel>=played.maxBars;
   $('roomMoreAudio').textContent='＋ 1小節追加して再生（正解で'+Math.max(0,4-data.hintLevel)+'点）';
@@ -133,9 +133,22 @@
   }catch(error){if(token===audioEpoch)$('roomAudioStatus').textContent=error.message||'再生できませんでした。'}
   finally{if(token===audioEpoch){hearing=false;if(current)render(current)}}
  }
- $('roomListen').onclick=()=>listen();
+ async function reviewExcerpt(){
+  if(current?.stage!=='reveal'||!played||hearing||busy)return;
+  const token=++audioEpoch,excerpt=played,kind=current.settings.kind;
+  hearing=true;render(current);
+  $('roomAudioStatus').textContent='音源を読み込んでいます…';
+  try{
+   const result=await audio.play(current.question.song,{mask:true,chordOnly:kind==='chord',replayExcerpt:excerpt});
+   if(token!==audioEpoch||!result)return;
+   const first=excerpt.startBar,last=first+excerpt.bars-1;
+   $('roomAudioStatus').textContent=kind==='chord'?'出題箇所はコード進行の全編です。':Number.isFinite(first)?'出題箇所は本編の第'+first+(first===last?'小節':'〜第'+last+'小節')+'です。':'出題された区間を再生中です。';
+  }catch{if(token===audioEpoch)$('roomAudioStatus').textContent='出題音を再生できませんでした。'}
+  finally{if(token===audioEpoch){hearing=false;render(current)}}
+ }
+ $('roomListen').onclick=()=>current?.stage==='reveal'?reviewExcerpt():listen();
  $('roomMoreAudio').onclick=()=>listen(true);
- $('roomStop').onclick=stop;
+ $('roomStop').onclick=()=>{stop();if(current)render(current)};
  $('roomLeave').onclick=async()=>{if(busy||!session)return;busy=true;leaving=true;try{await request('/'+session.code+'/leave',{token:session.token});session=null;persist();current=null;lastQuestion='';stop();$('roomBattle').hidden=true;$('roomSetup').hidden=false;status('退出しました。')}catch(error){status(error.message)}finally{busy=false;leaving=false}};
  window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(refresh,2500);
  if(session){$('roomSetup').hidden=true;status('ルームに再接続しています…');refresh()}loadCatalog().catch(error=>status(error.message));

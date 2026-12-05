@@ -90,8 +90,8 @@ body.row-dragging *{cursor:grabbing!important}
 @media(max-width:760px){.filters .chat{font-size:12px;padding:0 3px}}
 @media(hover:none),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 </style>
-<script src="./ouenka-favorites.js"></script><script src="./ouenka-transport.js?v=20261205-restore-transport"></script>
-<script src="./ouenka-medley-core.js?v=20261112-r362"></script>
+<script src="./ouenka-favorites.js"></script><script src="./ouenka-transport.js?v=20261205-playlist-player"></script>
+<script src="./ouenka-medley-core.js?v=20261205-playback-messages"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
 <script src="./lineup-settings.js?v=20261112-r362"></script>
@@ -130,7 +130,7 @@ body.row-dragging *{cursor:grabbing!important}
 .top-actions>button:hover{background:#ffffff18}.top-actions>button:focus-visible{outline:2px solid #68baff;outline-offset:-3px}
 @media(max-width:600px){.top-actions>.chat,.top-actions>.back{min-height:50px;padding:7px 14px;font-size:13px}.top-actions>button::before{font-size:22px}input,textarea,select{scroll-margin-top:90px}}
 </style>
-<style>.title-row input,.player-row .position,.player-row .player-search{box-sizing:border-box;height:44px;min-height:44px}.player-row .order{height:44px}.broadcast-color-grid input[type=color],.broadcast-color-grid select{box-sizing:border-box;height:44px;min-height:44px}</style><style>.player-row .position{min-width:0;font-size:16px;font-weight:750;text-align:center;text-align-last:center;padding:0 4px}</style><link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261125-notices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261205-ui-mic"></script><script defer src="shared-navigation.js?v=20261204-analysis-menu"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="lineup-player-search.css?v=20261205-search-groups"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="lineup-player-search.js?v=20261205-search-groups"></script><script defer src="field-state.js?v=20261103-r331"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="playlists.js"></script></head>
+<style>.title-row input,.player-row .position,.player-row .player-search{box-sizing:border-box;height:44px;min-height:44px}.player-row .order{height:44px}.broadcast-color-grid input[type=color],.broadcast-color-grid select{box-sizing:border-box;height:44px;min-height:44px}</style><style>.player-row .position{min-width:0;font-size:16px;font-weight:750;text-align:center;text-align-last:center;padding:0 4px}</style><link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261205-menu-choices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261205-menu-choices"></script><script defer src="shared-navigation.js?v=20261204-analysis-menu"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="lineup-player-search.css?v=20261205-search-groups"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="lineup-player-search.js?v=20261205-search-groups"></script><script defer src="field-state.js?v=20261103-r331"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="playlists.js"></script></head>
 <body>
 <header class="topbar">
 
@@ -175,7 +175,7 @@ body.row-dragging *{cursor:grabbing!important}
 <script>
 "use strict";
 
-/* 連続再生は ouenka-medley-core.js に統一。
+/* 連続再生は ouenka-medley-core.js?v=20261205-playback-messages に統一。
    各曲の登録テンポ170/140で8/16小節を計算。重複音処理・音源速度は承認版を維持。 */
 
 const DATA_API="https://ouenka-base-data.ninzin5600.workers.dev";
@@ -220,13 +220,15 @@ function setStatus(message,type="info"){
  const st=document.getElementById("status");
  st.textContent=message;st.style.display="block";
  st.style.background=type==="error"?"#fff0f0":type==="ok"?"#eefaf2":"#eef6ff";
- if(type==='error')showOneNineDiagnostic(message);
  st.style.color=type==="error"?"#a52b2b":type==="ok"?"#1f6b3b":"#174f7e";
 }
 
-const oneNineAudioLog=[];
-function logOneNineAudio(message){oneNineAudioLog.push(new Date().toISOString()+' '+message);if(oneNineAudioLog.length>100)oneNineAudioLog.shift()}
-function showOneNineDiagnostic(message){let box=document.getElementById('oneNineDiagnostic');if(!box){box=document.createElement('details');box.id='oneNineDiagnostic';box.style.cssText='margin:12px 0;padding:12px;background:#edf3f8;border:1px solid #abc;border-radius:8px';const summary=document.createElement('summary');summary.textContent='再生・音源読み込みの診断';const pre=document.createElement('textarea');pre.id='oneNineDiagnosticText';pre.readOnly=true;pre.style.cssText='width:100%;height:220px;font-size:12px;margin-top:10px';const copy=document.createElement('button');copy.type='button';copy.textContent='診断結果をコピー';copy.onclick=async()=>{pre.select();try{await navigator.clipboard.writeText(pre.value);copy.textContent='コピーしました'}catch{copy.textContent='選択した診断結果をコピーしてください'}};box.append(summary,pre,copy);document.getElementById('status').after(box)}box.open=true;document.getElementById('oneNineDiagnosticText').value='OUENKA 1-9 AUDIO r112\n'+location.href+'\n'+navigator.userAgent+'\n'+message+'\n'+oneNineAudioLog.join('\n')}
+
+function showPlaybackError(error, fallback){
+ console.warn(fallback,error);
+ const PlaybackError=window.OuenkaMedleyCore?.PlaybackError;
+ setStatus(PlaybackError&&error instanceof PlaybackError?error.message:fallback,"error");
+}
 
 function updateInputFieldColor(el){
  if(!el)return;
@@ -445,10 +447,10 @@ async function playSelectedRow(row){
 
  const name=row.querySelector(".player-search").value.trim();
  const productionNumber=String(row.dataset.productionNumber||"").trim();
- if(!name||!productionNumber){setStatus("先に検索候補から選手を選択してください。","error");return}
+ if(!name||(!productionNumber&&!row.dataset.reuseProductionNumber)){setStatus(name?name+"の応援歌が未設定です。":"選手を選択してください。","error");return}
 
  stopRowAudio();
- stopOneNineMedley();
+ stopOneNineMedley(false);
 
  let ctx=null;
  try{
@@ -512,14 +514,14 @@ async function getSelectedMedleyPlayers(){
  if(!rows.length)return [];
  const input=rows.map(row=>{
   const name=row.querySelector('.player-search').value.trim(),number=row.dataset.productionNumber,reuseNumber=row.dataset.reuseProductionNumber;
-  if(!number&&!reuseNumber)throw Error(`${name} の応援歌は未設定です。「汎用・流用設定」で使う曲を選んでください。`);
+  if(!number&&!reuseNumber)throw new window.OuenkaMedleyCore.PlaybackError(`${name}の応援歌が未設定です。「汎用・流用設定」で使う曲を選んでください。`);
   return {name,productionNumber:number,reuseName:row.dataset.reuseName,reuseProductionNumber:reuseNumber};
  });
  setStatus('♪ 登録データとテンポを確認中…','ok');
  const registered=await window.OuenkaMedleyCore.resolveSongs(input);
  const selected=registered.map((song,i)=>{
   const row=rows[i],urls=registeredSongUrls(song,song.name,song.productionNumber);
-  if(!urls)throw Error(`${song.name} の登録音源情報を確認できませんでした。`);
+  if(!urls)throw new window.OuenkaMedleyCore.PlaybackError(`${song.name}の登録音源情報を確認できませんでした。`);
   if(row.dataset.reuseName)row.dataset.reuseTempo=String(song.tempo);else{row.dataset.tempo=String(song.tempo);for(const field of ['audioUrl','medleyUrl','melodyUrl','accompanimentUrl','introMelodyUrl','introAccompanimentUrl'])row.dataset[field]=urls[field]||''}
   return {...urls,name:song.name,tempo:song.tempo};
  });
@@ -592,8 +594,8 @@ async function fetchAudioDataCached(path){
  if(!oneNineAudioFetchPromises.has(url)){
   const promise=withAudioTransferSlot(async()=>{
    for(let attempt=0;attempt<2;attempt++){
-    try{logOneNineAudio('FETCH '+url);const r=await fetch(url,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(25000)});if(!r.ok){const error=new Error('HTTP '+r.status+'：'+url);error.status=r.status;throw error}const data=await r.arrayBuffer();if(!data.byteLength)throw Error('音源が空です：'+url);oneNineAudioDataCache.set(url,data);logOneNineAudio('OK '+data.byteLength+' bytes '+url);return data}
-    catch(e){logOneNineAudio('ERROR '+(e.message||e));if(e.status===404||e.status===403||attempt===1)throw e}
+    try{const r=await fetch(url,{cache:'no-cache',credentials:'omit',signal:AbortSignal.timeout(25000)});if(!r.ok){const error=new Error('HTTP '+r.status+'：'+url);error.status=r.status;throw error}const data=await r.arrayBuffer();if(!data.byteLength)throw Error('音源が空です：'+url);oneNineAudioDataCache.set(url,data);return data}
+    catch(e){if(e.status===404||e.status===403||attempt===1)throw e}
    }
   });oneNineAudioFetchPromises.set(url,promise);
  }
@@ -651,7 +653,8 @@ function audioBufferToWav(buffer){
  return new Blob([view],{type:"audio/wav"});
 }
 
-function stopOneNineMedley(){
+function stopOneNineMedley(resetKey=true){
+ if(resetKey)window.OuenkaPlaybackSpeed?.setKey(0);
  window.OuenkaLineupTransport?.stopped();
  if(completedMedleyAudio){try{completedMedleyAudio.pause();completedMedleyAudio.currentTime=0}catch(e){}}
  if(liveMedleyStopTimer){clearTimeout(liveMedleyStopTimer);liveMedleyStopTimer=null}
@@ -689,16 +692,16 @@ async function makeOneNineAudio(ctx,selected,medleyOnly=false){
  }finally{audioLoadingMessageActive=false;closeAudioLoadingMessage()}
 }
 async function prepareIllustrationAudio(){
- if(medleyBuilding)throw Error('1-9の音声を作成中です。完了してから挿絵作成を押してください。');
+ if(medleyBuilding)throw new window.OuenkaMedleyCore.PlaybackError('1-9の音声を作成中です。完了してから挿絵作成を押してください。');
  let ctx;
  try{
   ctx=window.ouenkaAudioRecovery.create();
   const selected=await getSelectedMedleyPlayers();
-  if(!selected.length)throw Error('選手を選択してください。');
+  if(!selected.length)throw new window.OuenkaMedleyCore.PlaybackError('選手を選択してください。');
   const key=oneNineAudioKey();
   if(preparedOneNineAudio?.key===key)return preparedOneNineAudio.timeline;
   const timeline=await makeOneNineAudio(ctx,selected);
-  if(key!==oneNineAudioKey())throw Error('作成中に選手が変わりました。もう一度「挿絵作成」を押してください。');
+  if(key!==oneNineAudioKey())throw new window.OuenkaMedleyCore.PlaybackError('作成中に選手が変わりました。もう一度「挿絵作成」を押してください。');
   preparedOneNineAudio={key,timeline};return timeline;
  }finally{if(ctx)ctx.close().catch(()=>{})}
 }
@@ -716,7 +719,7 @@ async function buildAndPlayOneNineMedley(){
  try{selected=await getSelectedMedleyPlayers()}
  catch(error){
   try{await ctx.close()}catch(e){}
-  setStatus(error.message||String(error),"error");return;
+  showPlaybackError(error,"登録した応援歌を確認できませんでした。通信状態を確認してください。");return;
  }
  if(!selected.length){
   try{await ctx.close()}catch(e){}
@@ -730,7 +733,7 @@ async function buildAndPlayOneNineMedley(){
  try{
   const key=oneNineAudioKey();
   const timeline=preparedOneNineAudio?.key===key?preparedOneNineAudio.timeline:await makeOneNineAudio(ctx,selected);
-  if(key!==oneNineAudioKey())throw Error('作成中に選手が変わりました。もう一度再生してください。');
+  if(key!==oneNineAudioKey())throw new window.OuenkaMedleyCore.PlaybackError('作成中に選手が変わりました。もう一度再生してください。');
   preparedOneNineAudio={key,timeline};
   liveMedleyContext=ctx;
   const mixed=timeline.buffer;
@@ -770,11 +773,10 @@ async function buildAndPlayOneNineMedley(){
   if(btn){btn.disabled=false;btn.textContent="■ 1-9を停止"}
 
  }catch(error){
-  console.error("1-9高速再生エラー:",error);
   try{await ctx.close()}catch(e){}
   liveMedleyContext=null;
   liveMedleySources=[];
-  setStatus("1-9を再生できませんでした："+(error.message||error),"error");
+  showPlaybackError(error,"1-9を再生できませんでした。");
   if(btn){btn.disabled=false;btn.textContent="▶ 1-9を作成・再生"}
  }finally{
   medleyBuilding=false;
@@ -981,7 +983,7 @@ async function chatGPTSearch(){
   setStatus(unresolved.length
    ?`${source}から入力しました。音源未確定${unresolved.length}名、守備位置未確定${missingPositions.length}名。${warning}${sourceUrl?" 参照元: "+sourceUrl:""}`
    :`${source}から入力しました。${missingPositions.length?"守備位置が未確定の選手が"+missingPositions.length+"名います。":"登録済み音源を自動設定しました。"}${warning}${sourceUrl?" 参照元: "+sourceUrl:""}`,"ok");
- }catch(err){setStatus("検索できませんでした: "+(err?.message||String(err)),"error")}
+ }catch(err){showPlaybackError(err,"打順を検索できませんでした。")}
  finally{button.disabled=false;button.textContent=oldText}
 }
 
@@ -1004,7 +1006,7 @@ async function saveVerifiedLineup(){
   const result=await response.json();
   if(!response.ok||!result.ok)throw new Error(result.error||"保存に失敗しました");
   setStatus("確認済み1-9をD1に保存しました。次回からこの打順を優先表示します。","ok");
- }catch(e){setStatus("保存できませんでした: "+e.message,"error")}
+ }catch(e){showPlaybackError(e,"確認済みの打順を保存できませんでした。")}
  finally{button.disabled=false}
 }
 function renderTeamSelect(){
@@ -1056,13 +1058,13 @@ document.getElementById("illustrationButton").addEventListener("click",async()=>
   if(!window.OuenkaAudioTransfer)throw Error('ouenka-audio-transfer.jsも同時に更新してください。');
   const timeline=await prepareIllustrationAudio(),key=oneNineAudioKey();
   const data=await illustrationLineupData();
-  if(key!==oneNineAudioKey())throw Error('作成中に選手が変わりました。もう一度お試しください。');
+  if(key!==oneNineAudioKey())throw new window.OuenkaMedleyCore.PlaybackError('作成中に選手が変わりました。もう一度お試しください。');
   const transferId=Date.now().toString(36)+Math.random().toString(36).slice(2);
   await window.OuenkaAudioTransfer.save(transferId,timeline);
-  if(key!==oneNineAudioKey())throw Error('作成中に選手が変わりました。もう一度お試しください。');
+  if(key!==oneNineAudioKey())throw new window.OuenkaMedleyCore.PlaybackError('作成中に選手が変わりました。もう一度お試しください。');
   saveDraft();localStorage.setItem('ouenkaBaseIllustrationV1',JSON.stringify({...data,transferId}));
   stopOneNineMedley();location.href='./illustration.html?from=lineup';
- }catch(e){setStatus('挿絵への音声引き継ぎができませんでした：'+(e.message||e),'error')}
+ }catch(e){showPlaybackError(e,"挿絵へ音声を引き継げませんでした。")}
  finally{button.disabled=false;button.textContent='挿絵作成'}
 });
 document.getElementById("closeSavedLineups").addEventListener("click",()=>document.getElementById("savedLineupsDialog").close());
@@ -1078,7 +1080,7 @@ fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();
 if(!IS_MEDLEY&&new URLSearchParams(location.search).get('from')==='draft'){try{const d=JSON.parse(sessionStorage.getItem('ouenkaDraftTransferV1')||'null');if(d&&Array.isArray(d.rows)){sessionStorage.removeItem('ouenkaDraftTransferV1');document.getElementById('lineupTitle').value=d.title;document.getElementById('yearSelect').value='';document.getElementById('teamSelect').value='';renderRows(d.rows);updateAllInputFieldColors();saveDraft();setStatus('ドラフトを読み込みました。再生ボタンを押してください。','ok');document.getElementById('medleyPlayButton').focus();}}catch(e){setStatus('ドラフトを読み込めませんでした。','error')}}
 </script>
 <script src="./active-roster.js?v=20261205-team-year"></script>
-<script src="playback-speed.js?v=20261205-key-sync"></script><script src="./lineup-controls.js?v=20261204-songbook-usage-fix"></script>
+<script src="playback-speed.js?v=20261205-key-sync"></script><script src="./lineup-controls.js?v=20261205-playback-messages"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
 <script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261204-lineup-mono-icon"></script><script defer src="access-counts.js?v=20261126"></script></body>
 </html>
