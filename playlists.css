@@ -55,3 +55,12 @@ button.danger { background: #fff; color: #8f3434; border-color: #e6cccc; }
 
 .playlist-track > div:not(.track-actions){min-width:0;}
 .track-lyric{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;line-height:1.45;margin-top:3px;max-width:100%;}
+
+/* Playlist-specific colors take precedence over global button themes. */
+html body #lists button.playlist-choice,html[data-site-theme] body #lists button.playlist-choice{background:var(--list-color,#254b70)!important;color:var(--list-ink,#fff)!important;border-color:transparent!important;}
+html body #lists button.playlist-choice[aria-pressed=true]{outline:2px solid var(--site-text,#16324a);outline-offset:1px;}
+html body #lists button.playlist-choice small{color:inherit!important;}
+html body #tracks .playlist-track{background:var(--list-color,#254b70)!important;color:var(--list-ink,#fff)!important;}
+html body #tracks .playlist-track :is(.track-number,.track-meta,.track-name){color:inherit!important;}
+html[data-site-theme] body #results button.playlist-search-candidate,html body #results button.playlist-search-candidate{background:var(--candidate-bg,#52788e)!important;color:var(--candidate-ink,#fff)!important;border-color:transparent!important;text-shadow:0 1px 3px #0007!important;}
+html body #results button.playlist-search-candidate :is(strong,small){color:inherit!important;}

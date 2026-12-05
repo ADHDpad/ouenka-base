@@ -11,11 +11,11 @@ function filtered(teams,kind){
 }
 function initQuizTeams(teams,requested){
  const checks=$('quizTeamChecks');
- const previous=checks.childElementCount?[...checks.querySelectorAll('input:checked')].map(input=>input.value):null;
+ const previous=checks.childElementCount?[...checks.querySelectorAll('input[data-team]:checked')].map(input=>input.value):null;
  window.OuenkaTeamMulti.init('quiz',teams);
  const fromUrl=requested.filter(team=>teams.includes(team));
  const selected=previous??(fromUrl.length?fromUrl:null);
- if(selected)for(const input of checks.querySelectorAll('input'))input.checked=selected.includes(input.value);
+ if(selected)for(const input of checks.querySelectorAll('input[data-team]'))input.checked=selected.includes(input.value);
  if(previous===null&&fromUrl.length)$('quizTeamMode').value='selected';
  $('quizTeamMode').onchange();
 }
@@ -42,13 +42,14 @@ function syncQuizControls(){
  $('quizChoiceCount').closest('label').hidden=!blank&&$('quizAnswerMode').value==='search';
 }
 function showMode(value,openSettings=true){
+ if(openSettings)$('quizModePick').hidden=true;
  const next=modes[value]?value:'quiz';quizToken++;audio.stop();setListening(false);mode=next;document.body.dataset.mode=mode;
  for(const [, [title,panel]] of Object.entries(modes))$(panel).hidden=panel!==modes[mode][1];
  $('pageTitle').textContent=modes[mode][0];document.querySelectorAll('[data-mode]').forEach(b=>{if(b.tagName==='BUTTON')b.setAttribute('aria-current',b.dataset.mode===mode?'page':'false')});$('audioStatus').textContent='';
  if(mode==='quiz'||mode==='lyricsquiz'||mode==='chordquiz'){
   const kind=mode==='lyricsquiz'?'lyrics':mode==='chordquiz'?'chord':'audio';
   if(kind==='chord'&&$('quizKind').value!==kind)$('quizAnswerMode').value='choices';
-  $('quizKind').value=kind;$('quizRoomEntry').href='quiz-room.html?kind='+kind;syncQuizControls();
+  $('quizKind').value=kind;syncQuizControls();
   if(quiz&&quiz.kind!==kind)resetQuizSetup();if(!quiz){document.body.dataset.quizStage='setup';$('quizSetup').hidden=false}
   if(quiz&&!quiz.answered&&!['lyrics','blank'].includes(kind)){$('quizReplay').disabled=false;$('quizListenStatus').textContent='「もう一度聴く」で再開できます。'}
   showBest();
@@ -56,7 +57,7 @@ function showMode(value,openSettings=true){
  {$('quizHub').hidden=openSettings;$('quizSetup').hidden=!openSettings||!!quiz;$('quizBest').hidden=!openSettings;if(!openSettings){$('pageTitle').textContent='応援歌クイズ';document.body.dataset.quizStage='hub'}}
  history.replaceState(null,'','#'+mode);
 }
-document.querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>showMode(b.dataset.mode));window.addEventListener('hashchange',()=>showMode(location.hash.slice(1),location.hash!=='#quiz'&&location.hash!=='#compare'));
+let groupMode=false;function pickMode(group){groupMode=group;$('quizModePick').hidden=true;$('quizHub').hidden=false;} $('soloPick').onclick=()=>pickMode(false);$('groupPick').onclick=()=>pickMode(true);$('modeBack').onclick=()=>{$('quizHub').hidden=true;$('quizModePick').hidden=false};document.querySelectorAll('button[data-mode]').forEach(b=>b.onclick=()=>{if(groupMode){location.href='quiz-room.html?kind='+({lyricsquiz:'lyrics',quiz:'audio',chordquiz:'chord'}[b.dataset.mode]);return}showMode(b.dataset.mode)});window.addEventListener('hashchange',()=>showMode(location.hash.slice(1),location.hash!=='#quiz'&&location.hash!=='#compare'));
 async function loadCatalog(){if(loading)return;loading=true;const token=++loadToken;$('catalogStatus').textContent='登録された応援歌を読み込んでいます…';$('reloadCatalog').hidden=true;
  try{const response=await fetch('https://ouenka-base-data.ninzin5600.workers.dev/songs',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.ok===false||!Array.isArray(data.songs))throw Error('登録データの形式を確認できません。');if(token!==loadToken)return;catalog=data.songs.map(normalized).filter(s=>s.name);const teams=[...new Set(catalog.map(s=>s.team).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));const urlParams=new URLSearchParams(location.search);initQuizTeams(teams,urlParams.getAll('team'));$('catalogStatus').textContent=catalog.length+'曲の応援歌から楽しめます。';showBest();
  }catch(error){$('catalogStatus').textContent='登録データを読み込めませんでした。通信を確認して再度お試しください。';$('reloadCatalog').hidden=false}finally{loading=false}}
@@ -141,5 +142,5 @@ $('quizAnswerQuery').addEventListener('input',()=>{if(!quiz||quiz.answered)retur
 $('quizMoreAudio').onclick=()=>hearQuestion(true);$('quizReplay').onclick=()=>hearQuestion();$('quizStop').onclick=()=>{quizToken++;if(quiz)quiz.hearing=false;audio.stop();setListening(false);syncMoreAudio();$('quizReplay').disabled=!!quiz?.answered;$('quizListenStatus').textContent='停止しました。'};$('quizSkip').onclick=()=>answer(null);$('quizNext').onclick=()=>{if(quiz?.answered){quiz.at++;nextQuestion()}};
 $('quizAnswerPlay').onclick=()=>{if(quiz?.answered)playSong(quiz.questions[quiz.at])};
 async function playSong(song){$('audioStatus').textContent=song.name+' の音源を読み込み中…';try{const result=await audio.play(song);if(result)$('audioStatus').textContent='再生中：'+song.name+' ／ '+song.team+' ／ 制作番号 '+song.productionNumber}catch(error){$('audioStatus').textContent=error.message}}
-if(location.hash==='#lyrics'){location.replace('index.html#homeLyricsSearch')}else{showMode(location.hash.slice(1),false);loadCatalog()}
+if(location.hash==='#lyrics'){location.replace('index.html#homeLyricsSearch')}else{showMode(location.hash.slice(1),false);$('quizHub').hidden=true;loadCatalog()}
 })();

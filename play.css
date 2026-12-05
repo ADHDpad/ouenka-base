@@ -61,3 +61,31 @@ body[data-mode=blankquiz] .choice-name{overflow-wrap:anywhere}
 #quizTeamChecks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 4px 12px; }
 #quizTeamChecks label { display: flex; align-items: center; min-height: 32px; }
 #quizTeamChecks input[type=checkbox] { flex: 0 0 20px; width: 20px; height: 20px; min-height: 0; }
+
+@media (min-width:601px) and (hover:none) and (pointer:coarse){#quizHub .quiz-mode-cards{grid-template-columns:minmax(0,1fr)!important;}#quizHub .quiz-mode-cards button{min-height:0;display:grid;grid-template-columns:48px minmax(0,1fr);gap:6px 14px;padding:16px 20px;align-items:center;}#quizHub .quiz-mode-cards button>span{grid-row:1 / span 3;}#quizHub .quiz-mode-cards button>em{margin-top:0;}}
+
+/* Quiz selection: one vertical column on all devices */
+#quizHub .quiz-mode-cards{grid-template-columns:minmax(0,1fr)!important;gap:12px;}
+html body #quizHub .quiz-mode-cards button{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:8px!important;min-height:150px!important;padding:18px!important;color:#fff!important;border:0!important;border-radius:16px!important;}
+html body #quizHub .quiz-mode-cards button[data-mode="lyricsquiz"]{background:#2563eb!important;}
+html body #quizHub .quiz-mode-cards button[data-mode="quiz"]{background:#059669!important;}
+html body #quizHub .quiz-mode-cards button[data-mode="chordquiz"]{background:#9333ea!important;}
+html body #quizHub .quiz-mode-cards button > :is(span,strong,small,em){color:#fff!important;text-align:center!important;margin:0!important;}
+#quizHub .quiz-mode-cards button>span{display:flex;justify-content:center;}
+
+/* Mode-first navigation and matching quiz settings */
+#quizModePick[hidden],#quizHub[hidden]{display:none!important}
+.quiz-play-mode{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+html body .quiz-play-mode button{width:100%;min-width:0;min-height:60px;white-space:nowrap;font-size:clamp(14px,4vw,20px);color:white!important;background:#2563eb!important}
+html body .quiz-play-mode #groupPick{background:#c2410c!important}
+#quizHub .quiz-mode-cards button{width:100%;min-width:0;box-sizing:border-box}
+#quizHub .quiz-mode-cards button :is(strong,small,em){white-space:nowrap;max-width:100%;font-size:clamp(11px,3.4vw,16px)}
+#quizHub .quiz-mode-cards button strong{font-size:clamp(15px,4vw,22px)}
+body[data-mode=lyricsquiz]{--quiz-accent:#2563eb;--quiz-tint:#eff6ff}
+body[data-mode=quiz]{--quiz-accent:#059669;--quiz-tint:#ecfdf5}
+body[data-mode=chordquiz]{--quiz-accent:#9333ea;--quiz-tint:#faf5ff}
+html body :is(#quizSetup,#roomSetup) .quiz-settings-group{border-color:var(--quiz-accent,#2563eb)!important;background:var(--quiz-tint,#eff6ff)!important;color:#172033!important}
+html body :is(#quizSetup,#roomSetup) :is(legend,h3){color:var(--quiz-accent,#2563eb)!important}
+html body :is(#quizSetup,#roomSetup) .quiz-settings-heading{background:var(--quiz-accent,#2563eb)!important;color:white!important;padding:12px;border-radius:10px}
+html body :is(#quizStart,#roomCreate){background:var(--quiz-accent,#2563eb)!important;color:white!important;width:100%;white-space:nowrap}
+html body :is(#quizSetup,#roomSetup) input[type=checkbox]{accent-color:var(--quiz-accent,#2563eb)}
