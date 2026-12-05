@@ -57,6 +57,7 @@
     message.textContent = name + 'の音源を読み込んでいます…';
     try {
       const result = await audio.play({...song, name, productionNumber: String(song.production_number)}, {
+        full: true,
         onStop: () => { playbackRequest++; audio.stop(); message.textContent = '停止しました。'; },
         onEnded: () => { if (token === playbackRequest) message.textContent = ''; }
       });

@@ -82,3 +82,9 @@ html body #lists .playlist-swipe-delete {
 }
 
 html body #tracks .light-track-text :is(.track-number,.track-meta,.track-name){text-shadow:0 1px 3px #000,0 0 4px #000;}
+
+html body #tracks .playlist-track .track-name,
+html body #results button.playlist-search-candidate .candidate-name {
+ color:#fff !important;
+ text-shadow:0 1px 3px #000,0 0 4px #000 !important;
+}

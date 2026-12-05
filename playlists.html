@@ -6,18 +6,19 @@
   <meta name="theme-color" content="#071d33">
   <title>プレイリスト | OUENKA BASE</title>
   <link rel="stylesheet" href="site-theme.css?v=20261205-ipad-chrome">
-  <link rel="stylesheet" href="playlists.css?v=20261205-playlist-individual">
+  <link rel="stylesheet" href="playlists.css?v=20261205-playlist-audio-white">
   <script src="site-theme.js"></script>
   <script defer src="team-colors.js"></script><script defer src="playlists.js"></script>
   <script defer src="short-share-client.js"></script>
   <script defer src="playlist-share.js"></script>
-  <script defer src="ouenka-transport.js?v=20261205-playlist-player"></script>
+  <script defer src="ouenka-transport.js?v=20261205-player-square-actions"></script>
   <script defer src="ouenka-favorites.js?v=20261203-number-swap-records"></script>
   <script defer src="quiz-metadata.js?v=20261103-r331"></script>
   <script defer src="playback-speed.js?v=20261205-key-sync"></script>
   <script defer src="songbook-store.js?v=20261204-songbook-usage-fix"></script>
-  <script defer src="play-audio.js?v=20261205-quiz-replay"></script>
-  <script defer src="playlists-page.js?v=20261205-playlist-individual"></script>
+  <script defer src="audio-recovery.js?v=20261205-ui-mic"></script>
+  <script defer src="play-audio.js?v=20261205-playlist-audio-white"></script>
+  <script defer src="playlists-page.js?v=20261205-playlist-audio-white"></script>
 <style>
 /* iPad: match the home viewport and paint the safe area inside the sticky header. */
 html.opaque-top-page,html.opaque-top-page[data-site-theme]{background:var(--site-main,#071d33)!important;overscroll-behavior-y:none;}
@@ -25,7 +26,7 @@ html.opaque-top-page body{margin:0;min-height:100vh;min-height:100dvh;}
 html.opaque-top-page:has(body.has-shared-navigation)::before{content:none!important;}
 html.opaque-top-page body > header,html.opaque-top-page body.has-shared-navigation > header.shared-titlebar{position:sticky!important;top:0!important;z-index:1600!important;box-sizing:border-box!important;min-height:calc(64px + env(safe-area-inset-top,0px))!important;padding-top:calc(8px + env(safe-area-inset-top,0px))!important;background:var(--site-menu-background,var(--site-bar-background,#071d33))!important;background-color:var(--site-main,#071d33)!important;background-clip:border-box!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;isolation:isolate;}
 html.opaque-top-page body.has-shared-navigation > header.shared-titlebar #sharedNavigation{position:absolute!important;top:0!important;left:0!important;height:100%!important;padding-top:calc(8px + env(safe-area-inset-top,0px))!important;padding-bottom:8px!important;}
-</style><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="shared-navigation.css"><link rel="stylesheet" href="titlebar-type.css"><script defer src="home-menu-icon-unify.js?v=20261205-menu-choices"></script><script defer src="audio-recovery.js"></script><script defer src="shared-navigation.js?v=20261205-vertical-right"></script><link rel="stylesheet" href="left-titlebar.css?v=20261205-vertical-right"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"></head>
+</style><link rel="manifest" href="manifest.json"><link rel="stylesheet" href="shared-navigation.css"><link rel="stylesheet" href="titlebar-type.css"><script defer src="home-menu-icon-unify.js?v=20261205-menu-choices"></script><script defer src="shared-navigation.js?v=20261205-vertical-right"></script><link rel="stylesheet" href="left-titlebar.css?v=20261205-vertical-right"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"></head>
 <body>
   <header class="playlist-header"><a href="index.html">◀ ホーム</a></header>
   <main>

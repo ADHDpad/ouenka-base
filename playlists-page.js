@@ -8,16 +8,19 @@ function ink(color){const c=/^#[0-9a-f]{6}$/i.test(color||'')?color:'#254b70';co
 let playbackRequest=0;
 async function playIndividual(song){
  const player={...song,...P.clean(song)};
+ if(!player.name||!/^\d+$/.test(player.productionNumber)){status('選手の音源情報を確認できませんでした。');return;}
  const token=++playbackRequest;
  const audio=window.OuenkaPlayAudio;
  status(player.name+'の音源を読み込んでいます…');
  try{
   const result=await audio.play(player,{
+   registeredSingle:true,full:true,
    onStop:()=>{playbackRequest++;audio.stop();status('停止しました。');},
    onEnded:()=>{if(token===playbackRequest)status('');}
   });
-  if(token===playbackRequest&&result&&audio.state().playing)status('再生中：'+player.name);
- }catch{
+  if(token===playbackRequest&&result)status(audio.state().playing?'再生中：'+player.name:'再生バーの ▶ をタップしてください。');
+ }catch(error){
+  console.warn('プレイリストの単曲再生',error);
   if(token===playbackRequest)status(player.name+'の応援歌を再生できませんでした。');
  }
 }
@@ -131,10 +134,8 @@ function render(){
   const row=element('article',undefined,'playlist-track');
   const team=song.team||raw.team||'その他';
   const colors=window.OuenkaTeamColors,palette=colors.get(team);
-  const lightPalette=palette.every(color=>ink(color)==='#111827');
   row.style.setProperty('--track-background',colors.css(palette,colors.getWidth(team)));
-  row.style.setProperty('--track-ink',lightPalette?'#111827':'#fff');
-  if(!lightPalette)row.classList.add('light-track-text');
+  row.classList.add('light-track-text');
   const text=element('div');
   text.append(element('strong',name,'track-name'),
    element('small',String(song.lyrics||raw.lyrics||'歌詞未登録').split(/<br\s*\/?\s*>|\r?\n|\\n/i).find(line=>line.trim())||'歌詞未登録','track-meta track-lyric'));
@@ -173,7 +174,7 @@ function move(i,d){mutate(p=>{if(i+d>=0&&i+d<p.songs.length)[p.songs[i],p.songs[
  const matches=query?catalog.filter(song=>normalize([song.player_name,song.reading,song.team].join(' ')).includes(query)).slice(0,10):[];
  result.replaceChildren(...matches.map(song=>{
   const add=btn('',()=>mutate(p=>P.add(p,song))); add.className='playlist-search-candidate';
-  const colors=window.OuenkaTeamColors; if(colors){const palette=colors.get(song.team);add.style.setProperty('--candidate-bg',colors.css(palette,colors.getWidth(song.team)));add.style.setProperty('--candidate-ink',palette.every(c=>ink(c)==='#111827')?'#111827':'#fff');add.dataset.team=song.team||'';}
+  const colors=window.OuenkaTeamColors; if(colors){const palette=colors.get(song.team);add.style.setProperty('--candidate-bg',colors.css(palette,colors.getWidth(song.team)));add.dataset.team=song.team||'';}
   add.append(element('strong',song.player_name,'candidate-name'),element('small',(song.team||'球団未設定')+' ／ 制作番号 '+(song.production_number??''),'candidate-team'),element('small',String(song.lyrics||'歌詞未登録').split(/<br\s*\/?\s*>|\r?\n|\\n/i)[0],'candidate-lyric'));
   return add;
  }));

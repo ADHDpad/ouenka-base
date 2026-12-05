@@ -85,3 +85,14 @@ html.insights-page body > #insightsHeader {
 html.insights-page,html.insights-page body{max-width:100%;overflow-x:clip}html.insights-page main, #panel,.lineup-report,.evaluation-output,.evaluation-batting,.evaluation-batting .scroll{box-sizing:border-box;min-width:0;max-width:100%}.lineup-report,.evaluation-output{grid-template-columns:minmax(0,1fr)}.evaluation-batting .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.evaluation-controls label{flex-wrap:wrap;max-width:100%}.evaluation-controls select{min-width:0;max-width:100%}.evaluation-metrics small{white-space:normal}.evaluation-metrics>div{min-width:0;overflow-wrap:anywhere}.ability-chart{display:grid;gap:8px;min-width:0}.ability-chart svg{width:100%;max-width:340px;display:block;margin:auto}.ability-row{display:grid;grid-template-columns:4em minmax(0,1fr) 3em;align-items:center;gap:8px}.ability-row progress{width:100%;accent-color:var(--ability-color)}@media(max-width:460px){html.insights-page main{padding:8px}#panel{padding:10px}.evaluation-metrics>div{padding:9px}.evaluation-controls>*{max-width:100%}}
 
 .evaluation-batting,.ability-chart{border:1px solid #b9cddd;border-radius:12px;padding:clamp(10px,2vw,20px);background:var(--site-bg,#fff);min-width:0}.ability-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}.ability-bars{display:grid;gap:14px}.ability-row{grid-template-columns:minmax(5em,auto) minmax(0,1fr) 2.5em}.evaluation-batting select{min-width:105px}.ability-chart h3{margin:0 0 8px}@media(max-width:600px){.ability-layout{grid-template-columns:minmax(0,1fr)}}
+
+html.insights-page.left-nav-page body.has-shared-navigation > #insightsHeader.shared-titlebar {
+  padding-inline: max(10px, env(safe-area-inset-left, 0px)) max(12px, env(safe-area-inset-right, 0px)) !important;
+  justify-content: flex-start !important;
+}
+html.insights-page.left-nav-page body.has-shared-navigation > #insightsHeader.shared-titlebar > #sharedNavigation {
+  position: static !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  order: -1;
+}

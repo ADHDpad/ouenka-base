@@ -1,14 +1,28 @@
 (()=>{'use strict';
 const BASE='https://adhdpad.github.io/ouenka-base/';let ctx=null,sources=[],epoch=0,controller=null,timeline=null,started=0,paused=false,position=0,label='',onTick=null,replay=null,endCallback=null;const cache=new Map();
 function urls(song,file){const n=encodeURIComponent(song.name),p=encodeURIComponent(song.productionNumber||'1'),root=BASE+'%E3%83%87%E3%83%BC%E3%82%BF/';return [...new Set([root+n+'/'+p+'/'+file,root+n+'_'+p+'/'+file,root+n+'/'+file,root+n+'/'+p+'_'+file])]}
-async function decode(context,song,file,signal){
+async function decode(context,song,file,signal,candidates=urls(song,file)){
  let last;
- for(const url of urls(song,file)){
+ for(const url of candidates){
   if(signal.aborted)throw new DOMException('中止','AbortError');
   if(cache.has(url)){const buffer=cache.get(url);cache.delete(url);cache.set(url,buffer);return buffer}
   try{const r=await fetch(url,{signal,credentials:'omit',cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const buffer=await context.decodeAudioData(await r.arrayBuffer());cache.set(url,buffer);while(cache.size>16)cache.delete(cache.keys().next().value);return buffer}catch(error){if(signal.aborted)throw error;last=error}
  }
  throw Error(song.name+' の '+file+' を読み込めませんでした。');
+}
+async function playlistBuffers(context,song,signal){
+ const optional=(file,candidates)=>decode(context,song,file,signal,candidates).catch(error=>{
+  if(signal.aborted)throw error;
+  return null;
+ });
+ const filename=String(song.audio_filename??song.audioFilename??'').trim();
+ const registered=filename&&filename!=='audio.m4a'?urls(song,encodeURIComponent(filename)):[];
+ const [melody,accompaniment]=await Promise.all([
+  optional('audio.m4a',[...registered,...urls(song,'audio.m4a')]).then(buffer=>buffer||decode(context,song,'melody.m4a',signal)),
+  optional('intro_accompaniment.m4a').then(buffer=>buffer||optional('accompaniment.m4a'))
+ ]);
+ if(!accompaniment)return [melody];
+ return [melody,window.OuenkaPlaybackSpeed.tuneAccompaniment(context,song,accompaniment)];
 }
 function state(){const time=ctx?Math.min(timeline?.duration||0,Math.max(0,ctx.currentTime-started)):position;if(onTick)onTick(time);let i=0;const starts=timeline?.starts||[];while(i+1<starts.length&&time>=starts[i+1])i++;return {song:timeline?.songs?.[i],title:label,duration:timeline?.duration||0,currentTime:time,playing:!!ctx&&!paused&&ctx.state==='running',paused,hasPrevious:!!timeline?.starts&&time>timeline.starts[0]+.1,hasNext:!!timeline?.starts&&time<timeline.starts[timeline.starts.length-1]}}
 function stop(){epoch++;controller?.abort();controller=null;for(const s of sources){s.onended=null;try{s.stop()}catch{}}sources=[];if(ctx)ctx.close().catch(()=>{});ctx=null;paused=false;position=0;onTick=null;endCallback=null;if(navigator.mediaSession)navigator.mediaSession.playbackState='none';window.OuenkaTransport?.hide()}
@@ -29,13 +43,13 @@ async function play(song,options={}){
  try{
   context=await window.ouenkaAudioRecovery.consumeGestureContext();if(token!==epoch){context.close().catch(()=>{});return null}ctx=context;
   song=window.OuenkaQuizMetadata?.merge(song)||song;const normal=!!options.mask;
-  const buffers=options.chordOnly?[await decode(context,song,'accompaniment.m4a',signal)]:await Promise.all([
+  const buffers=options.registeredSingle?await playlistBuffers(context,song,signal):options.chordOnly?[await decode(context,song,'accompaniment.m4a',signal)]:await Promise.all([
    decode(context,song,normal?'melody.m4a':'audio.m4a',signal),
    normal?decode(context,song,'accompaniment.m4a',signal):decode(context,song,'intro_accompaniment.m4a',signal).catch(()=>decode(context,song,'accompaniment.m4a',signal))
   ]);
   if(token!==epoch)return null;
   const accompanimentIndex=buffers.length-1;
-  buffers[accompanimentIndex]=window.OuenkaPlaybackSpeed.tuneAccompaniment(context,song,buffers[accompanimentIndex]);
+  if(!options.registeredSingle)buffers[accompanimentIndex]=window.OuenkaPlaybackSpeed.tuneAccompaniment(context,song,buffers[accompanimentIndex]);
   const barSeconds=60/(Number(song.tempo||song.bpm)||170)*4;
   const bodyOffset=normal&&!options.chordOnly?Math.max(0,(Number(song.mainStartBar||song.main_start_bar||1)-1)*barSeconds):0;
   const duration=Math.max(...buffers.map(b=>b.duration))-bodyOffset;
