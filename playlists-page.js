@@ -37,7 +37,7 @@ function render(){
   const row=element('article',undefined,'playlist-track');
   const text=element('div');
   text.append(element('strong',name,'track-name'),
-   element('small',[song.team,'#'+(song.production_number??song.productionNumber)].filter(Boolean).join(' ／ '),'track-meta'));
+   element('small',String(song.lyrics||raw.lyrics||'歌詞未登録').split(/<br\s*\/?\s*>|\r?\n|\\n/i).find(line=>line.trim())||'歌詞未登録','track-meta track-lyric'));
   const actions=element('div',undefined,'track-actions');
   const play=btn('▶',()=>openMedley([song],list.name));
   const up=btn('↑',()=>move(i,-1));

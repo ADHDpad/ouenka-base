@@ -1,0 +1,5 @@
+html body.has-shared-navigation > header:is(.analysis-header,#insightsHeader){position:sticky!important;top:0!important;z-index:1600!important;display:flex!important;align-items:center;gap:12px;min-height:64px!important;padding:8px 12px 8px 74px!important;background:var(--site-menu-background,#071d33)!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;opacity:1!important;isolation:isolate;}
+html body.has-shared-navigation > .analysis-header > div:not(#sharedNavigation){padding:0;margin:0;min-width:0;flex:1;background:transparent!important;}
+html body.has-shared-navigation > header:is(.analysis-header,#insightsHeader) #sharedNavigation{position:absolute!important;top:0;left:0;height:100%;padding:8px 0 8px 10px;}
+html body.has-shared-navigation > header:is(.analysis-header,#insightsHeader) #sharedBackButton{margin-left:auto!important;}
+html body header .songbook-share-top{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;text-decoration:none;}
