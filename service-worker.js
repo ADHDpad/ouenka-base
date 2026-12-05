@@ -1,4 +1,4 @@
-const CACHE_NAME = "ouenka-base-features-20261205-team-year";
+const CACHE_NAME = "ouenka-base-features-20261205-order-season-fix";
 
 // 2026-10-06
 // 1-9分離音源方式：メロディー重複時のみ前曲メロディーを抑止。

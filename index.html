@@ -206,7 +206,7 @@
 
 <script src="./ouenka-transport.js?v=20261204-sheet-playlist"></script>
 <script src="./ouenka-favorites.js?v=20261203-number-swap-records"></script>
-<script src="team-order.js?v=20261205-team-year"></script>
+<script src="team-order.js?v=20261205-order-season-fix"></script>
 
 <style>
 .search-loading{
@@ -1130,23 +1130,19 @@
    });
    const columns=[...document.querySelectorAll(".league-column")];
    if(columns.length<2)return;
-   const pacific=new Set(["福岡ソフトバンクホークス","北海道日本ハムファイターズ","オリックス・バファローズ","東北楽天ゴールデンイーグルス","埼玉西武ライオンズ","千葉ロッテマリーンズ"]);
-   const leagueOrders=[order.filter(x=>pacific.has(x)),order.filter(x=>!pacific.has(x))];
-   columns.slice(0,2).forEach((col,idx)=>{
-     const list=leagueOrders[col.textContent.includes("パ・リーグ")?0:1];
-     list.forEach((team,i)=>{
-       const b=byName.get(normalize(team));
-       if(b){
-         const num=b.querySelector(".team-number");
-         if(num)num.textContent=String(i+1).padStart(2,"0");
-         b.style.order=String(i+1);col.appendChild(b);
-       }
-     });
+   columns.forEach(col=>{
+     const own=[...col.querySelectorAll('.team-button')];
+     const rank=b=>{const i=order.findIndex(t=>normalize(t)===normalize(b.querySelector('strong')?.textContent));return i<0?999:i};
+     own.sort((a,b)=>rank(a)-rank(b));
+     own.forEach((b,i)=>{const num=b.querySelector('.team-number');if(num)num.textContent=String(i+1).padStart(2,'0');b.style.removeProperty('order');col.appendChild(b)});
    });
  }
  document.addEventListener("DOMContentLoaded",applyTeamOrder);
  window.addEventListener("ouenka-team-order-change",applyTeamOrder);
  window.addEventListener("pageshow",applyTeamOrder);
+ window.addEventListener("focus",applyTeamOrder);
+ window.addEventListener("storage",applyTeamOrder);
+ document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyTeamOrder()});
 })();
 </script>
 
@@ -1206,6 +1202,8 @@
  }
  document.addEventListener("DOMContentLoaded",renderExtraTeams);
  window.addEventListener("ouenka-team-order-change",renderExtraTeams);
+ window.addEventListener("pageshow",renderExtraTeams);
+ window.addEventListener("storage",renderExtraTeams);
 })();
 </script>
 

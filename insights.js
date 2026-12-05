@@ -94,7 +94,7 @@
     row.append(number);
     const result = results[i].value;
     const careerFields = career ? [result?.selectedYear,result?.team] : [];
-    row.append(el('td',selected[i])); const picker=year.cloneNode(true); picker.value=individualYears[i]||year.value; picker.setAttribute('aria-label',selected[i]+'の成績年度'); picker.onchange=()=>{individualYears[i]=picker.value;calculate.click()}; const yearCell=el('td');yearCell.append(picker);row.append(yearCell);
+    row.append(el('td',selected[i])); const picker=year.cloneNode(true); picker.disabled=false; picker.removeAttribute("disabled"); picker.value=individualYears[i]||year.value; picker.setAttribute('aria-label',selected[i]+'の成績年度'); picker.onchange=()=>{individualYears[i]=picker.value;calculate.click()}; const yearCell=el('td');yearCell.append(picker);row.append(yearCell);
     for (const value of [...careerFields,stat?.pa,stat?.avg,stat?.obp,stat?.slg,stat?.ops,stat?.hr]){
      row.append(el('td',value ?? '—'));
     }
