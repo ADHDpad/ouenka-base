@@ -63,11 +63,37 @@
     return output;
   }
 
+  let semitones = 0;
+  const shifted = new WeakMap();
+  // Duration-preserving granular resampling with overlapping Hann windows.
+  function shift(context, buffer) {
+    if (!semitones) return buffer;
+    const old = shifted.get(buffer);
+    if (old?.key === semitones) return old.buffer;
+    const ratio = 2 ** (semitones / 12), n = buffer.length;
+    const out = context.createBuffer(buffer.numberOfChannels, n, buffer.sampleRate);
+    const grain = Math.max(128, Math.round(buffer.sampleRate * .04 / 4) * 4), hop = grain / 4;
+    const window = Float32Array.from({length:grain}, (_,i)=>.5-.5*Math.cos(2*Math.PI*i/grain));
+    const weights = new Float32Array(n);
+    const inputs = Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
+    const outputs = inputs.map((_,i)=>out.getChannelData(i));
+    for(let center=0;center<n+grain/2;center+=hop){
+      for(let j=0;j<grain;j++){
+        const t=center+j-grain/2;if(t<0||t>=n)continue;
+        const pos=center+(j-grain/2)*ratio;
+        if(pos<0||pos>=n-1)continue;
+        const k=Math.floor(pos), f=pos-k, w=window[j];weights[t]+=w;
+        for(let ch=0;ch<inputs.length;ch++)outputs[ch][t]+=w*(inputs[ch][k]*(1-f)+inputs[ch][k+1]*f);
+      }
+    }
+    for(const data of outputs)for(let i=0;i<n;i++)if(weights[i]>1e-6)data[i]/=weights[i];
+    shifted.set(buffer,{key:semitones,buffer:out});return out;
+  }
   function source(context, buffer) {
     const node = context.createBufferSource();
-    node.buffer = buffer;
+    node.buffer = shift(context, buffer);
     return node;
   }
 
-  window.OuenkaPlaybackSpeed = {source, bufferScale: () => 1, mixOutput, tuneAccompaniment};
+  window.OuenkaPlaybackSpeed = {source, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
 })();

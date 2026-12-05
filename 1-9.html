@@ -90,7 +90,7 @@ body.row-dragging *{cursor:grabbing!important}
 @media(max-width:760px){.filters .chat{font-size:12px;padding:0 3px}}
 @media(hover:none),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 </style>
-<script src="./ouenka-favorites.js"></script><script src="./ouenka-transport.js?v=20261204-sheet-playlist"></script>
+<script src="./ouenka-favorites.js"></script><script src="./ouenka-transport.js?v=20261205-key"></script>
 <script src="./ouenka-medley-core.js?v=20261112-r362"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
@@ -1078,7 +1078,7 @@ fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();
 if(!IS_MEDLEY&&new URLSearchParams(location.search).get('from')==='draft'){try{const d=JSON.parse(sessionStorage.getItem('ouenkaDraftTransferV1')||'null');if(d&&Array.isArray(d.rows)){sessionStorage.removeItem('ouenkaDraftTransferV1');document.getElementById('lineupTitle').value=d.title;document.getElementById('yearSelect').value='';document.getElementById('teamSelect').value='';renderRows(d.rows);updateAllInputFieldColors();saveDraft();setStatus('ドラフトを読み込みました。再生ボタンを押してください。','ok');document.getElementById('medleyPlayButton').focus();}}catch(e){setStatus('ドラフトを読み込めませんでした。','error')}}
 </script>
 <script src="./active-roster.js?v=20261205-team-year"></script>
-<script src="playback-speed.js?v=20261204-songbook-usage-fix"></script><script src="./lineup-controls.js?v=20261204-songbook-usage-fix"></script>
+<script src="playback-speed.js?v=20261205-key"></script><script src="./lineup-controls.js?v=20261204-songbook-usage-fix"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
 <script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261204-lineup-mono-icon"></script><script defer src="access-counts.js?v=20261126"></script></body>
 </html>
