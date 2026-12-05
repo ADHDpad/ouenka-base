@@ -2,16 +2,16 @@
 <html lang="ja" class="opaque-top-page">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#071d33">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=contain">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#071d33">
   <title>プレイリスト | OUENKA BASE</title>
-  <link rel="stylesheet" href="site-theme.css?v=20261205-team-year">
-  <link rel="stylesheet" href="playlists.css?v=20261204">
+  <link rel="stylesheet" href="site-theme.css?v=20261205-top2">
+  <link rel="stylesheet" href="playlists.css?v=20261205-search">
   <script src="site-theme.js"></script>
-  <script defer src="playlists.js"></script>
+  <script defer src="team-colors.js"></script><script defer src="playlists.js"></script>
   <script defer src="short-share-client.js"></script>
   <script defer src="playlist-share.js"></script>
-  <script defer src="playlists-page.js?v=20261204-layout"></script>
+  <script defer src="playlists-page.js?v=20261205-search"></script>
 </head>
 <body>
   <header class="playlist-header"><a href="index.html">◀ ホーム</a><h1>プレイリスト</h1></header>
@@ -46,7 +46,7 @@
         </section>
         <section class="song-search" aria-labelledby="searchTitle">
           <h3 id="searchTitle">曲を追加</h3>
-          <input id="query" type="search" aria-label="選手名・球団で曲を検索" placeholder="選手名・球団で検索">
+          <div class="playlist-search-wrapper"><span aria-hidden="true">⌕</span><input id="query" type="text" autocomplete="off" aria-label="選手名を検索" placeholder="選手名を検索"><button id="clearQuery" type="button" aria-label="検索文字を消す" hidden>×</button></div>
           <div id="results"></div>
         </section>
       </section>

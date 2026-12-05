@@ -185,3 +185,6 @@ html[data-site-theme] body #homeTeams :is(.league-title,.legacy-extra-title) :is
 html.opaque-top-page,html.opaque-top-page[data-site-theme]{background:var(--site-main,#071d33)!important;overscroll-behavior-y:none;}
 html.opaque-top-page body{margin:0;min-height:100vh;min-height:100dvh;background:var(--site-bg,#fff)!important;}
 html.opaque-top-page body > header,html.opaque-top-page[data-site-theme] body > header{background:var(--site-bar-background,#071d33)!important;background-clip:border-box!important;opacity:1!important;filter:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;isolation:isolate;box-shadow:none!important;}
+
+/* Keep iOS system status area outside the web viewport on standalone pages. */
+html.opaque-top-page body > header { padding-top: 14px !important; background-color: var(--site-main,#071d33) !important; }
