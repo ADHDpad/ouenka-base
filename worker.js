@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -66,6 +66,11 @@ export default {
         return json({ok:true,swaps:results});
       }
       if (numberHistory) return await handleNumberHistory(request, env.DB);
+      if (pathname === '/songs/number-history/public' && method === 'GET') {
+        const team = new URL(request.url).searchParams.get('team')?.trim();
+        if (!team || team.length > 120) return json({ok:false,error:'球団を指定してください。'},400);
+        return await handleNumberHistory(request, env.DB, team);
+      }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
       if (pathname === '/songs/usage-years' && method === 'POST') {
         const body = await request.json();
@@ -1596,7 +1601,7 @@ async function swapProductionNumbers(request, db) {
 }
 
 
-async function handleNumberHistory(request, db) {
+async function handleNumberHistory(request, db, publicTeam = null) {
  await db.prepare(`CREATE TABLE IF NOT EXISTS uniform_number_changes (
    team TEXT NOT NULL, player TEXT NOT NULL, year INTEGER NOT NULL,
    previous TEXT NOT NULL, next TEXT NOT NULL, PRIMARY KEY (team, player, year)
@@ -1621,6 +1626,11 @@ async function handleNumberHistory(request, db) {
    ON CONFLICT(team,player,year) DO UPDATE SET previous=excluded.previous,next=excluded.next
   `).bind(team,player,year,previous,next,team,player,year,previous,previous,team,player,year,next,next).run();
   if(!result.meta?.changes)return json({ok:false,error:'前後の変更履歴と背番号がつながりません。変更前後の背番号を確認してください。'},409);
+ }
+ const query='SELECT player,year,previous,next FROM uniform_number_changes';
+ if(publicTeam){
+  const {results}=await db.prepare(query+' WHERE team=? ORDER BY player,year').bind(publicTeam).all();
+  return json({ok:true,history:results});
  }
  const {results}=await db.prepare('SELECT team,player,year,previous,next FROM uniform_number_changes ORDER BY team,player,year DESC').all();
  return json({ok:true,history:results});
