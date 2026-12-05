@@ -30,3 +30,15 @@ html body main .team-multi-grid input[type="checkbox"] {
   padding: 0;
   margin: 0;
 }
+
+/* Fixed league columns, including narrow phones. */
+html body .team-multi-grid.league-team-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-items:start;width:100%;}
+html body .league-team-column{min-width:0;border:1px solid var(--site-line,#9cb2c4);border-radius:9px;padding:6px;box-sizing:border-box;}
+html body .league-other{grid-column:1/-1;}
+html body .league-team-heading{background:#16834b;color:white!important;border-radius:5px;text-align:center;padding:6px 2px;font-weight:bold;white-space:nowrap;}
+html body .league-pacific .league-team-heading{background:#2563eb;}
+html body .league-other .league-team-heading{background:#64748b;}
+html body .league-team-grid .league-team-column label{display:flex;align-items:center;gap:5px;min-width:0;min-height:36px;margin:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(11px,2.9vw,15px);}
+html body .league-team-grid .league-only-label{font-weight:bold;border-bottom:1px solid var(--site-line,#9cb2c4);white-space:nowrap!important;}
+html body .league-team-grid input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0;padding:0;min-height:0;}
+html body .team-multi-actions button{flex:1;min-width:0;white-space:nowrap;}

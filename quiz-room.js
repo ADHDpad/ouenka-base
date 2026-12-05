@@ -96,7 +96,7 @@
   catch(error){status(error.message)}finally{busy=false;$('roomJoin').disabled=$('roomCreate').disabled=false;if(current)render(current)}
  }
  function syncSettings(){
-  const kind=$('roomKind').value;
+  const kind=$('roomKind').value;document.body.dataset.mode=({lyrics:'lyricsquiz',audio:'quiz',chord:'chordquiz'}[kind]||'quiz');
   $('roomAudioSettings').hidden=kind!=='audio';$('roomLyricsSettings').hidden=kind!=='lyrics';$('roomChordSettings').hidden=kind!=='chord';
   $('roomStartBarField').hidden=$('roomExcerpt').value!=='custom';$('roomRandomHint').hidden=$('roomExcerpt').value!=='random';
   $('roomChoiceCount').closest('label').hidden=$('roomAnswerMode').value==='search';
