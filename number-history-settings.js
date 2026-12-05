@@ -9,7 +9,8 @@
    <div class="share-body">
     <form>
      <label>球団 <select name="team" required></select></label>
-     <label>選手 <select name="player" required></select></label>
+     <label>選手 <input type="search" name="playerQuery" placeholder="選手名・フリガナ" autocomplete="off" aria-controls="numberHistoryCandidates" disabled></label>
+     <div id="numberHistoryCandidates" class="number-history-candidates" hidden></div>
      <label>変更年 <input type="number" name="year" min="1936" max="2100" required></label>
      <label>変更前の背番号 <input type="text" name="previous" inputmode="numeric" maxlength="3" required></label>
      <label>変更後の背番号 <input type="text" name="next" inputmode="numeric" maxlength="3" required></label>
@@ -21,16 +22,17 @@
   admin.append(section);
   const form=section.querySelector('form'),fields=form.elements,status=section.querySelector('[role="status"]');
   const list=section.querySelector('ul'),save=form.querySelector('button');
-  const team=fields.namedItem('team'),player=fields.namedItem('player'),year=fields.namedItem('year');
+  const team=fields.namedItem('team'),query=fields.namedItem('playerQuery'),year=fields.namedItem('year');
   const previous=fields.namedItem('previous'),next=fields.namedItem('next');
   year.value=String(new Date(Date.now()+9*3600000).getUTCFullYear());
-  let songs=[],history=[],loaded=false,loading=false,saving=false;
+  let songs=[],history=[],loaded=false,loading=false,saving=false,selectedPlayer='';
+  const candidates=section.querySelector('#numberHistoryCandidates');
   const formatNumber=value=>String(value).normalize('NFKC').trim();
   function renderHistory(){
-   const changes=history.filter(item=>item.team===team.value&&item.player===player.value).sort((a,b)=>b.year-a.year);
+   const changes=history.filter(item=>item.team===team.value&&item.player===selectedPlayer).sort((a,b)=>b.year-a.year);
    list.replaceChildren();
    if(!changes.length){
-    const empty=document.createElement('li');empty.textContent=player.value?'変更履歴はありません。':'球団と選手を選んでください。';list.append(empty);
+    const empty=document.createElement('li');empty.textContent=selectedPlayer?'変更履歴はありません。':'球団と選手を選んでください。';list.append(empty);
    }
    const period=(first,last)=>{
     if(first==null)return last+'年まで';
@@ -49,13 +51,38 @@
     };
     row.append(label,button);list.append(row);
    }
-   save.disabled=saving||!player.value;
+   save.disabled=saving||!selectedPlayer;
   }
-  function renderPlayers(){
-   const names=new Set(songs.filter(song=>song.team===team.value).map(song=>song.player_name).filter(Boolean));
-   for(const change of history)if(change.team===team.value)names.add(change.player);
-   player.replaceChildren(new Option('選手を選択',''),...[...names].sort((a,b)=>a.localeCompare(b,'ja')).map(name=>new Option(name,name)));
-   renderHistory();
+  const normalize=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ja-JP')
+   .replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/\s+/g,'');
+  function matchingPlayers(teamName,term){
+   const players=new Map();
+   for(const song of songs){
+    if(song.team!==teamName||!song.player_name)continue;
+    if(!players.get(song.player_name))players.set(song.player_name,song.reading||'');
+   }
+   for(const change of history)if(change.team===teamName&&!players.has(change.player))players.set(change.player,'');
+   return [...players].filter(([name,reading])=>normalize(name).includes(term)||normalize(reading).includes(term))
+    .sort(([a,ar],[b,br])=>(ar||a).localeCompare(br||b,'ja')).slice(0,20);
+  }
+  function renderCandidates(){
+   candidates.replaceChildren();
+   const term=normalize(query.value);
+   candidates.hidden=!team.value||!term||!!selectedPlayer;
+   if(candidates.hidden)return;
+   for(const [name,reading] of matchingPlayers(team.value,term)){
+    const button=document.createElement('button');button.type='button';button.textContent=name+(reading?' ／ '+reading:'');
+    button.onclick=()=>{
+     selectedPlayer=name;query.value=name;previous.value=next.value='';
+     renderCandidates();renderHistory();query.focus();
+    };
+    candidates.append(button);
+   }
+   if(!candidates.childElementCount)candidates.textContent='該当する選手はいません。';
+  }
+  function resetPlayer(){
+   selectedPlayer='';query.value='';query.disabled=!team.value;
+   previous.value=next.value='';renderCandidates();renderHistory();
   }
   async function request(options){
    const response=await window.OuenkaCreatorPassword.fetch(endpoint,options);
@@ -74,17 +101,17 @@
     songs=catalog.songs;history=data.history;
     const teams=[...new Set([...songs.map(song=>song.team),...history.map(item=>item.team)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja'));
     team.replaceChildren(new Option('球団を選択',''),...teams.map(name=>new Option(name,name)));
-    loaded=true;renderPlayers();status.textContent='';
+    loaded=true;resetPlayer();status.textContent='';
    }catch(error){status.textContent=error.message;}
    finally{loading=false;}
   }
-  team.onchange=()=>{previous.value=next.value='';renderPlayers();};
-  player.onchange=()=>{previous.value=next.value='';renderHistory();};
+  team.onchange=resetPlayer;
+  query.oninput=()=>{selectedPlayer='';previous.value=next.value='';renderCandidates();renderHistory();};
   section.addEventListener('settings-open',load);
   form.onsubmit=async event=>{
    event.preventDefault();
-   if(saving||!loaded||!player.value)return;
-   const change={team:team.value,player:player.value,year:year.valueAsNumber,previous:formatNumber(previous.value),next:formatNumber(next.value)};
+   if(saving||!loaded||!selectedPlayer)return;
+   const change={team:team.value,player:selectedPlayer,year:year.valueAsNumber,previous:formatNumber(previous.value),next:formatNumber(next.value)};
    if(!/^\d{1,3}$/.test(change.previous)||!/^\d{1,3}$/.test(change.next)||change.previous===change.next){
     status.textContent='変更前後に異なる背番号を入力してください。';return;
    }
