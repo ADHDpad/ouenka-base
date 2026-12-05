@@ -42,3 +42,10 @@ html body .league-team-grid .league-team-column label{display:flex;align-items:c
 html body .league-team-grid .league-only-label{font-weight:bold;border-bottom:1px solid var(--site-line,#9cb2c4);white-space:nowrap!important;}
 html body .league-team-grid input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;margin:0;padding:0;min-height:0;}
 html body .team-multi-actions button{flex:1;min-width:0;white-space:nowrap;}
+
+/* Quiz-only flat team picker: align the field with question count. */
+html body .quiz-settings .quiz-settings-grid{align-items:start;}
+html body .quiz-settings .quiz-settings-grid > .team-multi{margin:0;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;min-width:0;}
+html body .quiz-settings .quiz-settings-grid > .team-multi > label{display:grid;gap:5px;margin:0;padding:0;min-width:0;font-size:14px;font-weight:750;}
+html body .quiz-settings .quiz-settings-grid > .team-multi > label > select{box-sizing:border-box;min-height:44px;width:100%;margin:0;}
+html body .quiz-settings .league-team-column{border:0;border-radius:0;padding:0;background:transparent;box-shadow:none;}

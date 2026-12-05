@@ -72,21 +72,43 @@
     if (old?.key === semitones) return old.buffer;
     const ratio = 2 ** (semitones / 12), n = buffer.length;
     const out = context.createBuffer(buffer.numberOfChannels, n, buffer.sampleRate);
-    const grain = Math.max(128, Math.round(buffer.sampleRate * .04 / 4) * 4), hop = grain / 4;
-    const window = Float32Array.from({length:grain}, (_,i)=>.5-.5*Math.cos(2*Math.PI*i/grain));
-    const weights = new Float32Array(n);
+    // Waveform-aligned overlap-add: align adjacent grains before crossfading.
+    const hop = Math.max(128, Math.round(buffer.sampleRate * .025));
+    const search = Math.round(buffer.sampleRate * .012);
     const inputs = Array.from({length:buffer.numberOfChannels},(_,i)=>buffer.getChannelData(i));
     const outputs = inputs.map((_,i)=>out.getChannelData(i));
-    for(let center=0;center<n+grain/2;center+=hop){
-      for(let j=0;j<grain;j++){
-        const t=center+j-grain/2;if(t<0||t>=n)continue;
-        const pos=center+(j-grain/2)*ratio;
-        if(pos<0||pos>=n-1)continue;
-        const k=Math.floor(pos), f=pos-k, w=window[j];weights[t]+=w;
-        for(let ch=0;ch<inputs.length;ch++)outputs[ch][t]+=w*(inputs[ch][k]*(1-f)+inputs[ch][k+1]*f);
-      }
+    function sample(x,p){
+      if(p<0||p>=n)return 0;
+      const k=Math.floor(p), f=p-k;
+      const a=x[Math.max(0,k-1)], b=x[k], c=x[Math.min(n-1,k+1)], d=x[Math.min(n-1,k+2)];
+      return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
     }
-    for(const data of outputs)for(let i=0;i<n;i++)if(weights[i]>1e-6)data[i]/=weights[i];
+    let previous=0;
+    for(let t=0;t<n;t+=hop){
+      let best=t;
+      if(t){
+        let score=-Infinity;
+        const stride=Math.max(4,Math.round(buffer.sampleRate/8000));
+        const step=Math.max(2,Math.round(buffer.sampleRate/12000));
+        for(let p=Math.max(0,t-search);p<=Math.min(n-1,t+search);p+=step){
+          let xy=0,xx=0,yy=0;
+          for(let j=0;j<hop;j+=stride){
+            const x=sample(inputs[0],previous+(hop+j)*ratio), y=sample(inputs[0],p+j*ratio);
+            xy+=x*y;xx+=x*x;yy+=y*y;
+          }
+          const v=xy/Math.sqrt(xx*yy+1e-12)-.025*Math.abs(p-t)/Math.max(1,search);
+          if(v>score){score=v;best=p;}
+        }
+      }
+      for(let j=0;j<hop&&t+j<n;j++){
+        const w=t? .5-.5*Math.cos(Math.PI*j/hop):1;
+        for(let ch=0;ch<inputs.length;ch++){
+          const x=inputs[ch];
+          outputs[ch][t+j]=w*sample(x,best+j*ratio)+(t?(1-w)*sample(x,previous+(hop+j)*ratio):0);
+        }
+      }
+      previous=best;
+    }
     shifted.set(buffer,{key:semitones,buffer:out});return out;
   }
   function source(context, buffer) {
