@@ -44,3 +44,5 @@ button:disabled { opacity: .5; cursor: default; }
   .year-actions { justify-content: flex-start; }
   .year-scroll th:first-child { min-width: 124px; max-width: 145px; }
 }
+
+ .year-toolbar{border-top:4px solid #2563eb}.year-filters label:nth-child(2){color:#075985}.year-filters label:nth-child(3){color:#047857}.year-filters label:nth-child(4){color:#9a3412}.year-scroll thead th{background:#174a78;color:white}.year-scroll thead th:nth-child(even){background:#25618e}.year-scroll thead th:first-child{background:#123653}.year-scroll tbody tr td:has(input:checked){background:#b7ebcb}.year-scroll tbody tr td:has(input:not(:checked)){background:#f1f5f9}.year-scroll tbody tr[data-complete="true"] th{border-left:5px solid #16a34a}.year-scroll tbody tr[data-complete="false"] th{border-left:5px solid #f59e0b}.year-state{font-size:11px;font-weight:700}.year-state.active{color:#047857}.year-state.inactive{color:#9a3412}.year-scroll .completion-label input{accent-color:#2563eb}

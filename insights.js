@@ -104,7 +104,12 @@
    }
    const method = el('details');
    method.append(el('summary','指標と計算方法'),el('p','得点イニング率は、1点以上取るイニングの推定割合です。選んだ年度のNPB打撃成績を使い、安打では走者が打球の塁数だけ進むモデルで、打順を9回までつなげて計算します。'),el('p','キャリアハイは対象球団で300打席以上の年度からOPSが最も高い年を選びます。該当年度がない場合は打席数が最も多い年を使います。'));
-   out.replaceChildren(metrics,batting,method);
+   const ability=el('section'); ability.className='ability-chart'; ability.append(el('h3','スタメン能力診断'));
+   const axes=[['打撃力','avg',.350,'#dc2626'],['長打力','slg',.600,'#d97706'],['出塁力','obp',.450,'#16a34a'],['走力（盗塁率）','sb',.060,'#2563eb']];
+   const values=axes.map(([label,key,target,color])=>{const valid=stats.filter(s=>s&&s[key]!=null&&String(s[key]).trim()!==''&&Number.isFinite(Number(s[key]))&&(key!=='sb'||Number(s.pa)>0));return valid.length===9?Math.round(Math.min(100,Math.max(0,valid.reduce((a,s)=>a+Number(s[key])/(key==='sb'?Number(s.pa):1),0)/9/target*100))):null});
+   if(values.every(v=>v!==null)){const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 240 240');svg.setAttribute('role','img');svg.setAttribute('aria-label','4能力のレーダーチャート');const pts=v=>v.map((n,i)=>[120+Math.sin(i*Math.PI/2)*90*n/100,120-Math.cos(i*Math.PI/2)*90*n/100].join(',')).join(' ');for(const n of [20,40,60,80,100]){const p=document.createElementNS(svg.namespaceURI,'polygon');p.setAttribute('points',pts([n,n,n,n]));p.setAttribute('fill','none');p.setAttribute('stroke','#a9bfd1');svg.append(p)}const p=document.createElementNS(svg.namespaceURI,'polygon');p.setAttribute('points',pts(values));p.setAttribute('fill','#0ea5e955');p.setAttribute('stroke','#0284c7');p.setAttribute('stroke-width','3');svg.append(p);ability.append(svg)}
+   axes.forEach(([label,key,target,color],i)=>{const row=el('div');row.className='ability-row';row.style.setProperty('--ability-color',color);const bar=el('progress');bar.max=100;bar.value=values[i]??0;bar.setAttribute('aria-label',label);row.append(el('span',label),bar,el('strong',values[i]??'—'));ability.append(row)});ability.append(el('small','9人の平均を独自基準で100点換算：打率.350、長打率.600、出塁率.450、盗塁/打席6%を100点。走力は盗塁頻度の目安。欠損時は—。'));
+   out.replaceChildren(metrics,ability,batting,method);
   } catch(error) { out.textContent = error.message; }
   finally {
    calculate.disabled = false;

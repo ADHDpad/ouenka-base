@@ -24,9 +24,10 @@ star:'<path d="m12 2 3.1 6.5 7.2 1-5.2 5.1 1.2 7.2L12 18.4l-6.3 3.4 1.2-7.2-5.2-
 crown:'<path d="M2 6 7 11l5-8 5 8 5-5-2 14H4z"/>'
 };
 function svg(name){return '<svg viewBox="0 0 24 24" width="20" height="20" fill="'+(solid[name]?'currentColor':'none')+'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(solid[name]||paths[name])+'</svg>'}
-const characterIcons={'data-analysis.html':'▥'};
+const characterIcons={};
+paths.chart='<path d="M3 3v18h18M7 17v-5h3v5M12 17V8h3v9M17 17V4h3v13"/>'; 
 const pageIcons={
- 'playlists.html':'playlist','index.html':'home','favorites.html':'star','stadium.html':'flag',
+ 'data-analysis.html':'chart','playlists.html':'playlist','index.html':'home','favorites.html':'star','stadium.html':'flag',
  'requests.html':'mail','notices.html':'mail','play.html':'music','medley.html':'music',
  'popular.html':'crown','ranking.html':'crown','songbook.html':'book',
  'draft.html':'grid','save.html':'plus','settings.html':'settings','manual.html':'book'

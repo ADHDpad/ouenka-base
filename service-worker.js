@@ -1,4 +1,4 @@
-const CACHE_NAME = "ouenka-base-features-20261204-playlist-icon";
+const CACHE_NAME = "ouenka-base-features-20261205-ui-mic-evaluation";
 
 // 2026-10-06
 // 1-9分離音源方式：メロディー重複時のみ前曲メロディーを抑止。

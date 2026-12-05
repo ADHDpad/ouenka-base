@@ -76,15 +76,17 @@
       const selectedYears = new Set(edit?.years ?? originalYears);
       const name = song.player_name + ' #' + song.production_number;
       const row = cell('tr');
+      row.dataset.complete=String(complete);
       const heading = cell('th');
       heading.scope = 'row';
       const label = cell('label');
       label.className = 'completion-label';
       label.append(checkbox(complete, name + 'の年度登録が完了', checked => {
-        stage(song, 'completed', checked, originalComplete);
+        stage(song, 'completed', checked, originalComplete); row.dataset.complete=String(checked);
         if (filter !== 'all') render();
       }), cell('span', name));
       label.lastChild.append(cell('small', song.team));
+      const active=window.OuenkaSongRegistrationFlags.inUse(song); const badge=cell('small',active?'使用中':'未使用'); badge.className='year-state '+(active?'active':'inactive'); label.lastChild.append(badge);
       heading.append(label);
       row.append(heading);
 
@@ -104,6 +106,7 @@
     $('visibleCount').textContent = rows.childElementCount+'曲表示';
     if (!rows.childElementCount) {
       const row = cell('tr');
+      row.dataset.complete=String(complete);
       const td = cell('td', '条件に合う応援歌がありません。');
       td.className = 'year-empty';
       td.colSpan = columns.length + 1;

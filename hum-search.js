@@ -22,6 +22,8 @@
     current = null;
     clearTimeout(job.timer);
     job.controller.abort();
+    if(job.recorder?.state==='recording')try{job.recorder.stop()}catch{}
+    try{if(navigator.audioSession)navigator.audioSession.type='auto'}catch{}
     job.stream?.getTracks().forEach(track => track.stop());
     disconnectCapture(job);
     job.worker?.terminate();
@@ -114,7 +116,7 @@
     status.textContent = '鼻歌の音程を解析しています…';
     job.worker = new Worker('hum-pitch-worker.js?v=20261126');
     job.run = workerClient(job.worker, job.controller.signal);
-    const query = await job.run({source, rate: job.context.sampleRate}, [source.buffer]);
+    const query = await job.run({source, rate: job.recordedRate||job.context.sampleRate}, [source.buffer]);
     const pitches = query.filter(pitch => pitch !== null).sort((a, b) => a - b);
     if (pitches.length < 20 || pitches[Math.floor(pitches.length * .9)] - pitches[Math.floor(pitches.length * .1)] < 1) {
       throw Error('音程の動きを読み取れませんでした。メロディーを数秒続けて歌い直してください。');
@@ -165,8 +167,10 @@
   }
 
   async function finishRecording(job) {
-    if (current !== job || !job.processor) return;
+    if (current !== job || (!job.processor&&!job.recorder)||job.finishing) return;
+    job.finishing=true;
     clearTimeout(job.timer);
+    if(job.recorder){try{await new Promise((resolve,reject)=>{job.recorder.onstop=resolve;job.recorder.onerror=reject;job.recorder.stop()});if(current!==job)return;job.stream.getTracks().forEach(t=>t.stop());const buffer=await job.context.decodeAudioData(await new Blob(job.chunks).arrayBuffer());job.recordedRate=buffer.sampleRate;await search(job,buffer.getChannelData(0).slice());}catch(error){if(current===job)status.textContent=error.message||'録音解析に失敗しました。';}finally{clean(job)}return;}
     disconnectCapture(job);
     job.stream.getTracks().forEach(track => track.stop());
     try {
@@ -180,7 +184,7 @@
   }
 
   function recordingError(error) {
-    switch (error.name) {
+    switch (error?.name) {
       case 'NotAllowedError':
       case 'SecurityError':
         return 'SafariのWebサイト設定で「マイク」を許可して、録音し直してください。';
@@ -190,14 +194,14 @@
       case 'AbortError':
         return 'マイクを使えませんでした。通話や別の録音を終了してからお試しください。';
       default:
-        return 'マイクで録音を開始できませんでした（' + (error.name || '不明なエラー') + '）。';
+        return 'マイクで録音を開始できませんでした（' + (error?.name || '不明なエラー') + '：' + (error?.message || '') + '）。';
     }
   }
 
   start.onclick = async () => {
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (current) return;
-    if (!navigator.mediaDevices?.getUserMedia || !AudioContext?.prototype.createScriptProcessor) {
+    if (!navigator.mediaDevices?.getUserMedia || !AudioContext) {
       status.textContent = 'このブラウザでは鼻歌を録音できません。';
       return;
     }
@@ -207,6 +211,7 @@
     results.replaceChildren();
     status.textContent = 'マイクの使用を許可してください。';
     try {
+      try { if(navigator.audioSession) navigator.audioSession.type='play-and-record'; } catch {}
       job.context = new AudioContext();
       job.context.resume().catch(() => {});
       const stream = await navigator.mediaDevices.getUserMedia({audio: true});
@@ -216,8 +221,10 @@
       }
       job.stream = stream;
       job.samples = new Float32Array(Math.ceil(job.context.sampleRate * 12));
-      job.input = job.context.createMediaStreamSource(stream);
-      job.processor = job.context.createScriptProcessor(4096, 1, 1);
+      try { job.input = job.context.createMediaStreamSource(stream); job.processor = job.context.createScriptProcessor(4096, 1, 1); } catch(error) {
+        if(!window.MediaRecorder) throw error;
+        job.recorder=new MediaRecorder(stream);job.chunks=[];job.recorder.ondataavailable=e=>{if(e.data.size)job.chunks.push(e.data)};job.recorder.start();busy('recording');status.textContent='録音中…';job.timer=setTimeout(()=>finishRecording(job),12000);return;
+      }
       job.processor.onaudioprocess = event => {
         if (current !== job || !job.processor) return;
         const input = event.inputBuffer.getChannelData(0);

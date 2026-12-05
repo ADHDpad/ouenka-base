@@ -118,38 +118,8 @@
    retryListener=()=>{if(ctx.state==='closed'||!stalled&&ctx.state==='running')hideRetry()};
    ctx.addEventListener('statechange',retryListener);
  }
- function addSafariRecovery(anchor){
-   if(!anchor||!isIPhoneHomeApp()||anchor.parentElement.querySelector('.menu-safari-recovery'))return;
-   const url=new URL('./audio-recovery-safari.html',location.href).href;
-   const copy=document.createElement('button');
-   copy.type='button';
-   copy.className='menu-safari-recovery';
-   copy.textContent='Safari用URLをコピー';
-   const note=document.createElement('p');
-   note.className='menu-audio-status';
-   note.hidden=true;
-   note.setAttribute('role','status');
-   const address=document.createElement('input');
-   address.type='url';
-   address.readOnly=true;
-   address.value=url;
-   address.hidden=true;
-   address.setAttribute('aria-label','Safari用の音声復旧URL');
-   copy.addEventListener('click',async()=>{
-     safariRecoveryPending=true;
-     try{
-       await navigator.clipboard.writeText(url);
-       note.textContent='コピーしました。Safariアプリを開き、アドレス欄に貼り付けてください。';
-     }catch{
-       address.hidden=false;
-       address.focus();
-       address.select();
-       note.textContent='このURLをコピーして、Safariのアドレス欄に貼り付けてください。';
-     }
-     note.hidden=false;
-   });
-   anchor.after(copy,note,address);
- }
+ function addSafariRecovery(anchor){}
+
  function hideRetry(){
    if(retryListener)retryContext?.removeEventListener('statechange',retryListener);
    retryContext=null;retryListener=null;recoveryNeeded=false;
