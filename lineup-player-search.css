@@ -22,3 +22,5 @@ html body :is(.suggestions,.stadium-slot-suggestions) button.suggestion[data-unr
 .player-row .search-wrap>.player-search{grid-area:1/1;min-width:0}
 html body .player-row .search-wrap>.clear{grid-area:1/1;position:relative;top:auto;right:auto;transform:none;justify-self:end;align-self:center;margin:0 4px 0 0;width:30px;min-width:30px;height:30px;min-height:30px;padding:0;line-height:1}
 .player-row .search-wrap>.assignment-note{grid-column:1;grid-row:2}
+
+html body .suggestions .search-section{background:#e5edf5!important;background-image:none!important;color:#123650!important;font-weight:700;font-size:13px;padding:8px 10px;border:0;text-shadow:none!important;cursor:default}

@@ -3,7 +3,7 @@ const officialAPI='https://ouenka-base-search.ninzin5600.workers.dev',cache=new 
 const normalize=s=>String(s||'').normalize('NFKC').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[\s　・･]/g,'').toLowerCase(),nameOf=s=>String(s.player_name||s.name||'').trim(),teamOf=s=>String(s.team||'').trim();
 function merge(songs,players,q,team,max=10){
  let registered=Array.isArray(songs)?songs:[];
- if(team){const same=registered.filter(s=>!s.team||s.team===team);if(same.length)registered=same}
+ if(team)registered=[...registered].sort((a,b)=>Number(teamOf(b)===team)-Number(teamOf(a)===team));
  const missing=(players||[]).filter(p=>nameOf(p)&&!registered.some(s=>normalize(nameOf(s))===normalize(nameOf(p))&&(!teamOf(p)||teamOf(s)===teamOf(p)))).map(p=>({...p,_noSong:true}));
  const exact=[...registered,...missing].some(p=>normalize(nameOf(p))===normalize(q));
  const manual=exact?[]:[{name:q,team:team||'',_noSong:true,_manual:true}];
@@ -14,7 +14,7 @@ async function search(q,api,emit,signal){
  const publish=()=>{if(!signal?.aborted)emit({...state})};publish();
  async function get(url){const hit=cache.get(url);if(hit&&Date.now()-hit.at<300000)return hit.data;const r=await fetch(url,{cache:'no-store',signal});if(!r.ok)throw Error('HTTP '+r.status);const data=await r.json();if(cache.size>=100)cache.delete(cache.keys().next().value);cache.set(url,{at:Date.now(),data});return data}
  await Promise.allSettled([
-  (async()=>{try{const d=await get(api+'/songs/search?q='+encodeURIComponent(q));state.songs=Array.isArray(d.songs)?d.songs:[]}catch{state.songError=true}publish()})(),
+  (async()=>{try{const d=await get(api+'/songs/search?q='+encodeURIComponent(q));state.songs=Array.isArray(d.songs)?d.songs:[]}catch{state.songError=true}state.songsDone=true;publish()})(),
   (async()=>{try{const directory=await window.OuenkaNpbDirectory?.load();if(directory){state.directoryTotal=directory.length;const query=normalize(q);state.players=directory.filter(p=>normalize(p.name+' '+(p.aliases||[]).join(' ')+' '+(p.reading||'')).includes(query));publish()}if(!directory&&normalize(q).length>=2){const d=await get(officialAPI+'/player?name='+encodeURIComponent(q));if(d.ok&&d.found&&d.player){const p=d.player;state.players=[{name:p.name||p.player_name||q,team:p.team||'',reading:p.reading||'',uniform_number:p.number??'',position:p.position||''}]}}}catch{state.playerError=true}publish()})()
  ]);state.pending=false;publish();return state;
 }
@@ -36,7 +36,8 @@ function show({row,input,box,api,team,max,onSelect,isCurrent}){
  controllers.get(row)?.abort();const controller=new AbortController();controllers.set(row,controller);
  const q=input.value.trim();box.replaceChildren();if(!q){box.style.display='none';return}
  let visible=20,pressed=null,deferredState=null;
- const render=state=>{if(!isCurrent()||controller.signal.aborted)return;if(pressed){deferredState=state;return}box.replaceChildren();const candidates=merge(state.songs,state.players,q,team,max),matches=candidates.filter(p=>!p._manual);const summary=document.createElement('div');summary.className='suggestion search-summary';summary.textContent='検索結果 '+matches.length.toLocaleString()+'件'+(state.directoryTotal?'（NPB名簿 '+state.directoryTotal.toLocaleString()+'名）':'');box.append(summary);for(const player of [...matches.slice(0,visible),...candidates.filter(p=>p._manual)]){
+ const render=state=>{if(!isCurrent()||controller.signal.aborted)return;if(state.pending&&!state.songsDone)state={...state,players:[]};if(pressed){deferredState=state;return}box.replaceChildren();const candidates=merge(state.songs,state.players,q,team,max),matches=candidates.filter(p=>!p._manual);const summary=document.createElement('div');summary.className='suggestion search-summary';summary.textContent='検索結果 '+matches.length.toLocaleString()+'件'+(state.directoryTotal?'（NPB名簿 '+state.directoryTotal.toLocaleString()+'名）':'');box.append(summary);const heading=(label)=>{const h=document.createElement("div");h.className="suggestion search-section";h.textContent=label;box.append(h)};let lastGroup="";for(const player of [...matches.slice(0,visible),...(state.pending?[]:candidates.filter(p=>p._manual))]){
+ const group=player._manual?"入力名で追加":player._noSong?"NPB選手（応援歌未登録）":"応援歌BASE登録選手";if(group!==lastGroup){heading(group);lastGroup=group}
   const button=document.createElement('button');button.type='button';button.className='suggestion';button.dataset.team=teamOf(player);const palette=button.dataset.team&&window.OuenkaTeamColors?.get(button.dataset.team);if(palette){['--candidate-team','--candidate-light','--candidate-dark'].forEach((property,index)=>button.style.setProperty(property,palette[index]));button.dataset.gradientReady='1'}button.dataset.unregistered=String(!!player._noSong);
   const title=document.createElement('strong');title.textContent=player._manual?'「'+q+'」を入力名で追加':nameOf(player);
   const meta=document.createElement('small');meta.textContent=(teamOf(player)||(player.sourceUrl?'NPB歴代名簿':'球団未設定'))+(player.sourceUrl&&teamOf(player)?' / NPB名簿':'')+(player._noSong?' / 応援歌未登録':' / 制作番号 '+String(player.production_number??player.productionNumber??''));
