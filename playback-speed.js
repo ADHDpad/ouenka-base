@@ -66,10 +66,10 @@
   let semitones = 0;
   const shifted = new WeakMap();
   // Duration-preserving granular resampling with overlapping Hann windows.
-  function shift(context, buffer) {
+  function shift(context, buffer, reference = null, positions = null) {
     if (!semitones) return buffer;
     const old = shifted.get(buffer);
-    if (old?.key === semitones) return old.buffer;
+    if (!positions && old?.key === semitones) return old.buffer;
     const ratio = 2 ** (semitones / 12), n = buffer.length;
     const out = context.createBuffer(buffer.numberOfChannels, n, buffer.sampleRate);
     // Waveform-aligned overlap-add: align adjacent grains before crossfading.
@@ -83,23 +83,26 @@
       const a=x[Math.max(0,k-1)], b=x[k], c=x[Math.min(n-1,k+1)], d=x[Math.min(n-1,k+2)];
       return b+.5*f*(c-a+f*(2*a-5*b+4*c-d+f*(3*(b-c)+d-a)));
     }
+    const ref=reference || inputs[0];
     let previous=0;
     for(let t=0;t<n;t+=hop){
       let best=t;
-      if(t){
+      if(positions && positions[t/hop] !== undefined){best=positions[t/hop];}
+      else if(t){
         let score=-Infinity;
         const stride=Math.max(4,Math.round(buffer.sampleRate/8000));
         const step=Math.max(2,Math.round(buffer.sampleRate/12000));
         for(let p=Math.max(0,t-search);p<=Math.min(n-1,t+search);p+=step){
           let xy=0,xx=0,yy=0;
           for(let j=0;j<hop;j+=stride){
-            const x=sample(inputs[0],previous+(hop+j)*ratio), y=sample(inputs[0],p+j*ratio);
+            const x=sample(ref,previous+(hop+j)*ratio), y=sample(ref,p+j*ratio);
             xy+=x*y;xx+=x*x;yy+=y*y;
           }
           const v=xy/Math.sqrt(xx*yy+1e-12)-.025*Math.abs(p-t)/Math.max(1,search);
           if(v>score){score=v;best=p;}
         }
       }
+      if(positions)positions[t/hop]=best;
       for(let j=0;j<hop&&t+j<n;j++){
         const w=t? .5-.5*Math.cos(Math.PI*j/hop):1;
         for(let ch=0;ch<inputs.length;ch++){
@@ -111,11 +114,33 @@
     }
     shifted.set(buffer,{key:semitones,buffer:out});return out;
   }
+  const prepared = new WeakMap();
+  function prepare(context, entries) {
+    if (!semitones || !entries?.length) return;
+    if (prepared.get(entries) === semitones && entries.every(e=>shifted.get(e.buffer)?.key===semitones)) return;
+    const groups = new Map();
+    for (const e of entries) {
+      const key = `${e.start}:${e.buffer.sampleRate}`;
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(e.buffer);
+    }
+    for (const buffers of groups.values()) {
+      if (buffers.length===1) {shift(context,buffers[0]);continue;}
+      buffers.sort((a,b)=>b.length-a.length);
+      const reference = new Float32Array(buffers[0].length);
+      for (const b of buffers) for(let ch=0;ch<b.numberOfChannels;ch++) {
+        const x=b.getChannelData(ch);for(let i=0;i<x.length;i++) reference[i]+=x[i]/b.numberOfChannels;
+      }
+      const positions=[];
+      for(const b of buffers) shift(context,b,reference,positions);
+    }
+    prepared.set(entries,semitones);
+  }
   function source(context, buffer) {
     const node = context.createBufferSource();
     node.buffer = shift(context, buffer);
     return node;
   }
 
-  window.OuenkaPlaybackSpeed = {source, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
+  window.OuenkaPlaybackSpeed = {source, prepare, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
 })();
