@@ -63,7 +63,7 @@ function select(rows,year,type,team=''){const annual=seasons(year==='career'?inC
  return candidates.slice().sort((a,b)=>{if(!eligible.length)return (type==='pitching'?(outs(b.innings)||0)-(outs(a.innings)||0):Number(b.pa||0)-Number(a.pa||0))||b.year-a.year;if(type==='pitching')return (number(a.era)??Infinity)-(number(b.era)??Infinity)||(outs(b.innings)||0)-(outs(a.innings)||0)||b.year-a.year;return (number(stats(b,type).ops)??-1)-(number(stats(a,type).ops)??-1)||Number(b.pa||0)-Number(a.pa||0)||b.year-a.year})[0]||null;
 }
 const pending=new Map();
-function chunk(index){if(window.OuenkaNpbStatsChunks?.[index])return Promise.resolve(window.OuenkaNpbStatsChunks[index]);if(!pending.has(index))pending.set(index,new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='npb-stats/'+index+'.js?v=20261103-r331';const timer=setTimeout(()=>{script.remove();reject(Error('NPB成績データの読み込みがタイムアウトしました。'))},20000);script.onload=()=>{clearTimeout(timer);script.remove();window.OuenkaNpbStatsChunks?.[index]?resolve(window.OuenkaNpbStatsChunks[index]):reject(Error('NPB成績データを確認できませんでした。'))};script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error('NPB成績データを読み込めませんでした。'))};document.head.append(script)}).catch(e=>{pending.delete(index);throw e}));return pending.get(index)}
+function chunk(index){if(window.OuenkaNpbStatsChunks?.[index])return Promise.resolve(window.OuenkaNpbStatsChunks[index]);if(!pending.has(index))pending.set(index,new Promise((resolve,reject)=>{const script=document.createElement('script');script.src='npb-stats/'+index+'.js?v=20261205-illustration-stats';const timer=setTimeout(()=>{script.remove();reject(Error('NPB成績データの読み込みがタイムアウトしました。'))},20000);script.onload=()=>{clearTimeout(timer);script.remove();window.OuenkaNpbStatsChunks?.[index]?resolve(window.OuenkaNpbStatsChunks[index]):reject(Error('NPB成績データを確認できませんでした。'))};script.onerror=()=>{clearTimeout(timer);script.remove();reject(Error('NPB成績データを読み込めませんでした。'))};document.head.append(script)}).catch(e=>{pending.delete(index);throw e}));return pending.get(index)}
 const profiles=new Map();
 const playerApi='https://ouenka-base-npb-stats.ninzin5600.workers.dev/stats/player/';
 function profileTables(html){
@@ -91,10 +91,20 @@ function profileTables(html){
  }
  return tables;
 }
-async function playerTables(id){
+async function playerTables(id, {allowCompact = false, year, lastYear} = {}){
  try{
   const bundled=(await chunk(Number(id)%32))[id];
-  if(bundled?.b?.every(r=>r.length>=17))return bundled;
+  if(bundled?.b?.every(row=>row.length>=17))return bundled;
+  // Illustration only uses the first 15 batting columns and the 10 pitching columns.
+  // Keep detailed live profiles available for callers that need doubles and triples.
+  if(allowCompact && bundled?.b?.every(row=>row.length>=15) &&
+     bundled.p?.every(row=>row.length>=10)){
+   const rows=[...bundled.b,...bundled.p];
+   const latestYear=Math.max(0,...rows.map(row=>Number(row[0])));
+   const requiredYear=year==='career'?Number(lastYear):Number(year);
+   if(latestYear && (!requiredYear || requiredYear<=latestYear ||
+      (year!=='career' && Number(lastYear)>0 && requiredYear>Number(lastYear))))return bundled;
+  }
  }catch{}
  if(!profiles.has(id))profiles.set(id,(async()=>{
   const response=await fetch(playerApi+id,{signal:AbortSignal.timeout(15000)});
@@ -110,7 +120,7 @@ async function get(name,year,type='batting',auto=false,team='',options={}){
  const names=p=>[p.name,...(p.aliases||[]),String(p.reading||'').split(/[（(]/)[0]];
  let matches=all.filter(p=>names(p).some(v=>normal(v)===q));
  if(!matches.length){
-  const plain=value=>normal(String(value||'').normalize('NFKC').replace(/\s*\([^()]*\)\s*$/,'')).replace(/浅/g,'淺');
+  const plain=value=>normal(String(value||'').normalize('NFKC').replace(/\s*\([^()]*\)\s*$/,'')).replace(/浅/g,'淺').replace(/﨑/g,'崎');
   const base=plain(name);
   if(base)matches=all.filter(p=>names(p).some(v=>plain(v)===base));
  }
@@ -128,7 +138,7 @@ async function get(name,year,type='batting',auto=false,team='',options={}){
   const fullCareer=localCareer.length&&p.firstYear>=Math.min(...years)&&p.lastYear<=Math.max(...years);
   let partialCareer=false;
   const tables=season?.[id] ? {b:season[id],p:[]} : fullCareer ? {b:localCareer,p:[]} :
-   await playerTables(id).catch(error=>{
+   await playerTables(id, {allowCompact: options.allowCompact, year, lastYear:p.lastYear}).catch(error=>{
     if(!inClub(localCareer,teamLabel).length)throw error;
     partialCareer=true;
     return {b:localCareer,p:[]};

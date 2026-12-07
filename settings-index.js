@@ -6,6 +6,11 @@ const review=document.createElement('section');review.id='publicationReviewSetti
 const usage=document.createElement('section');usage.id='usageYearsSettings';usage.className='card';usage.innerHTML='<h2>使用年度管理</h2><p>応援歌ごとの使用年度を確認・編集します。</p><a class="settings-data-link" href="usage-years.html">使用年度管理を開く ›</a>';admin.append(usage);
 window.OuenkaBulkShareSettings?.install(user,admin);
 window.OuenkaNumberHistory?.install(admin);
+const keys=document.createElement('section');
+keys.id='musicalKeySettings';
+keys.className='card';
+keys.innerHTML='<h2>キー設定</h2><p>登録曲のキーを一括登録したり、曲ごとに編集したりできます。</p><a class="settings-data-link" href="key-manager.html">キー設定を開く ›</a>';
+admin.append(keys);
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
 const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
 function showIndex(){user.hidden=true;admin.hidden=true;index.hidden=false;toolbar.hidden=true;main.querySelector('h1').textContent='設定';if(dialog?.open)dialog.close();index.scrollIntoView({block:'start'});index.tabIndex=-1;index.focus({preventScroll:true})}

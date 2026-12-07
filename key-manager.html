@@ -1,1 +1,48 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>キー管理</title><link rel="stylesheet" href="extra.css"><link rel="stylesheet" href="site-theme.css"><script src="site-theme.js"></script><script src="creator-password.js"></script><script src="ouenka-medley-core.js"></script><script src="key-analysis.js"></script><header><a href="settings.html">戻る</a><b>キー管理</b></header><main><section id="gate"><form id="login"><input type="password" required placeholder="管理者パスワード"><button>ログイン</button></form></section><section id="content" hidden><p>未解析曲を順番に解析します。推定結果は手動修正できます。</p><div class="actions"><button id="scan">未解析を一括解析</button><button id="stop" disabled>中止</button><button id="save">変更を保存</button></div><input id="search" placeholder="選手名・球団"><div id="rows"></div></section><p id="status" role="status"></p></main><script src="key-manager.js"></script></html>
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キー設定 | OUENKA BASE</title>
+<link rel="stylesheet" href="extra.css">
+<link rel="stylesheet" href="site-theme.css">
+<link rel="stylesheet" href="creator-login.css">
+<script src="site-theme.js"></script>
+<script src="creator-password.js?v=20261203-shared-admin"></script>
+<script src="ouenka-medley-core.js"></script>
+<script src="key-analysis.js?v=20261205-musical-keys"></script>
+<style>
+[hidden]{display:none!important}
+.key-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.key-row{display:grid;grid-template-columns:minmax(0,1fr) 8em;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #aab9c4}
+.key-row small{display:block}
+input,select{font-size:16px}
+#status{min-height:1.5em}
+</style>
+</head>
+<body>
+<header><a href="settings.html#musicalKeySettings">‹ 設定</a><b>キー設定</b></header>
+<main>
+<section id="gate">
+<form id="login" class="creator-login">
+<h2>CREATOR LOGIN</h2>
+<input type="password" required autocomplete="current-password" placeholder="作成者用パスワード" aria-label="作成者用パスワード">
+<button>作成者画面を開く</button>
+</form>
+</section>
+<p id="status" role="status"></p>
+<section id="content" hidden>
+<p>キーが空欄の曲を解析し、判定できたキーをまとめて保存します。各曲のキーは手動でも設定できます。</p>
+<div class="key-actions">
+<button id="scan" type="button">既存の応援歌のキーを一括登録</button>
+<button id="stop" type="button" disabled>中止</button>
+<button id="save" type="button" disabled>手動変更を保存</button>
+</div>
+<label for="search">選手名・球団で検索</label>
+<input id="search" type="search">
+<div id="rows"></div>
+</section>
+</main>
+<script src="key-manager.js?v=20261205-musical-keys"></script>
+</body>
+</html>

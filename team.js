@@ -151,9 +151,10 @@ function armTeamEndTimer(ms){
 }
 function startSyncedBuffers(offset=0){
  if(!teamAudioContext||!teamTimeline.length)return;
- teamSources.forEach(src=>{try{src.stop()}catch(_){}});teamSources=[];
  const output=teamMedley?teamAudioContext.destination:window.OuenkaPlaybackSpeed.mixOutput(teamAudioContext,teamTimeline);
- window.OuenkaPlaybackSpeed.prepare(teamAudioContext,teamTimeline);const when=teamAudioContext.currentTime+.055;
+ window.OuenkaPlaybackSpeed.prepare(teamAudioContext,teamTimeline);
+ teamSources.forEach(src=>{try{src.stop()}catch(_){}});teamSources=[];
+ const when=teamAudioContext.currentTime+.055;
  for(const item of teamTimeline){
   const end=item.start+item.buffer.duration;if(offset>=end-.005)continue;
   const seek=Math.max(0,offset-item.start);

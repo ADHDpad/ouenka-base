@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -39,7 +39,7 @@ export default {
         return json({ok:true,token:payload + '.' + btoa(String.fromCharCode(...new Uint8Array(signature))),expiresAt});
       }
       const numberHistory = pathname === '/songs/number-history' && ['GET','POST'].includes(method);
-      const creatorWrite = numberHistory || method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years')
+      const creatorWrite = numberHistory || method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years' || pathname === '/songs/keys')
         || ['PUT', 'DELETE'].includes(method) && /^\/songs\/\d+$/.test(pathname);
       if (creatorWrite) {
         if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
@@ -72,6 +72,23 @@ export default {
         return await handleNumberHistory(request, env.DB, team);
       }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
+      if (pathname === '/songs/keys' && method === 'POST') {
+        const body = await request.json().catch(() => null);
+        const validKey = key => typeof key === 'string' &&
+          /^(?:(?:C|C♯|D|E♭|E|F|F♯|G|A♭|A|B♭|B) (?:major|minor)|unknown)?$/.test(key);
+        const rows = body?.rows;
+        if (!Array.isArray(rows) || !rows.length || rows.length > 100 ||
+            rows.some(row => !row || !Number.isSafeInteger(row.id) || row.id < 1 ||
+              !validKey(row.key) || !validKey(row.previous)) ||
+            new Set(rows.map(row => row.id)).size !== rows.length) {
+          return json({ok:false,error:'キーの登録内容が無効です。'},400);
+        }
+        const results = await env.DB.batch(rows.map(row => env.DB.prepare(
+          "UPDATE songs SET musical_key = ? WHERE id = ? AND COALESCE(musical_key, '') IN (?, ?)"
+        ).bind(row.key || null, row.id, row.previous, row.key)));
+        const saved = rows.filter((row, index) => results[index].meta.changes > 0).map(row => row.id);
+        return json({ok:true,saved});
+      }
       if (pathname === '/songs/usage-years' && method === 'POST') {
         const body = await request.json();
         const max = new Date(Date.now()+9*3600000).getUTCFullYear();
@@ -142,6 +159,7 @@ export default {
               lyric_review,
               usage_years,
               usage_years_completed,
+              musical_key,
               tempo,
               is_generic,
               is_pitcher_song,
@@ -1374,7 +1392,7 @@ let songSettingsReady;
 async function ensureSongSettings(env){
  if(!songSettingsReady)songSettingsReady=(async()=>{
   const columns=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;
-  for(const [name,definition] of [['usage_years','TEXT'],['usage_years_completed','INTEGER NOT NULL DEFAULT 0'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
+  for(const [name,definition] of [['musical_key','TEXT'],['usage_years','TEXT'],['usage_years_completed','INTEGER NOT NULL DEFAULT 0'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
    if(!columns.some(c=>c.name===name))try{await env.DB.prepare('ALTER TABLE songs ADD COLUMN '+name+' '+definition).run()}catch(e){const now=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;if(!now.some(c=>c.name===name))throw e}
   }
   await env.DB.prepare('UPDATE songs SET tempo = 140 WHERE tempo = 150').run();

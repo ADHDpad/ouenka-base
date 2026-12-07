@@ -103,3 +103,22 @@ html body #songs .community-bars progress::-moz-progress-bar { background: #0877
   html body #songs .song-actions > button:first-child { grid-column: 2; }
   html body #songs .song-actions > button:nth-child(2) { grid-column: 3; }
 }
+
+html body #songs .info { min-height: 104px; }
+html body #songs .info > .song-key-badge {
+  position: absolute;
+  top: 54px;
+  right: 10px;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  background: #fff;
+  color: #163350;
+  border: 1px solid #b9ccdc;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1;
+}
