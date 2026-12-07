@@ -153,13 +153,13 @@ function startSyncedBuffers(offset=0){
  if(!teamAudioContext||!teamTimeline.length)return;
  const output=teamMedley?teamAudioContext.destination:window.OuenkaPlaybackSpeed.mixOutput(teamAudioContext,teamTimeline);
  window.OuenkaPlaybackSpeed.prepare(teamAudioContext,teamTimeline);
- teamSources.forEach(src=>{try{src.stop()}catch(_){}});teamSources=[];
- const when=teamAudioContext.currentTime+.055;
+ const when=window.OuenkaPlaybackSpeed.startTime(teamAudioContext,.055);
+ window.OuenkaPlaybackSpeed.retire(teamSources,teamAudioContext,when);teamSources=[];
  for(const item of teamTimeline){
   const end=item.start+item.buffer.duration;if(offset>=end-.005)continue;
   const seek=Math.max(0,offset-item.start);
   const delay=Math.max(0,item.start-offset);
-  const src=window.OuenkaPlaybackSpeed.source(teamAudioContext,item.buffer);src.connect(output);
+  const src=window.OuenkaPlaybackSpeed.source(teamAudioContext,item.buffer);window.OuenkaPlaybackSpeed.connect(src,teamAudioContext,output,when+delay);
   src.start(when+delay,Math.min(seek,Math.max(0,item.buffer.duration-.01))*window.OuenkaPlaybackSpeed.bufferScale(teamAudioContext));teamSources.push(src);
  }
  teamStartedAt=when-offset;
@@ -249,7 +249,7 @@ function seekTeamPlayback(time){
  teamPauseOffset=time;startSyncedBuffers(time);
  if(paused&&teamEndTimer){clearTimeout(teamEndTimer);teamEndTimer=null}
 }
-function attachTeamTransport(song){const queue=()=>visibleSongs(),index=()=>queue().findIndex(s=>s.name===song.name&&s.productionNumber===song.productionNumber);window.OuenkaTransport?.mount({state:()=>({song:current||song,title:current?.name||song.name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamAudioContext?Math.min(teamTotalDuration,Math.max(0,teamElapsed())):teamStoppedPosition,playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:index()>0,hasNext:index()>=0&&index()<queue().length-1}),pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playSong(song);if(at>0){teamPauseOffset=at;startSyncedBuffers(at)}return}if(paused)return togglePause()},stop:()=>{const duration=teamTotalDuration;stopAudio();teamTotalDuration=duration;teamStoppedPosition=0},previous:()=>{const i=index();if(i>0)return playSong(queue()[i-1])},next:()=>{const i=index();if(i>=0&&i+1<queue().length)return playSong(queue()[i+1])},seek:position=>{if(!teamAudioContext){teamStoppedPosition=Math.min(teamTotalDuration||teamSavedDuration,Math.max(0,position));return}const time=Math.min(teamTotalDuration,Math.max(0,position));seekTeamPlayback(time)}})}
+function attachTeamTransport(song){const queue=()=>visibleSongs(),index=()=>queue().findIndex(s=>s.name===song.name&&s.productionNumber===song.productionNumber);window.OuenkaTransport?.mount({state:()=>({song:current||song,title:current?.name||song.name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamAudioContext?Math.min(teamTotalDuration,Math.max(0,teamElapsed())):teamStoppedPosition,playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:index()>0,hasNext:index()>=0&&index()<queue().length-1}),pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playSong(song);if(at>0){teamPauseOffset=at;startSyncedBuffers(at)}return}if(paused)return togglePause()},stop:()=>{const duration=teamTotalDuration;stopAudio();teamTotalDuration=duration;teamStoppedPosition=0},previous:()=>{const i=index();if(i>0)return playSong(queue()[i-1])},next:()=>{const i=index();if(i>=0&&i+1<queue().length)return playSong(queue()[i+1])},keyAudio:()=>teamAudioContext&&({context:teamAudioContext,entries:teamTimeline}),seek:position=>{if(!teamAudioContext){teamStoppedPosition=Math.min(teamTotalDuration||teamSavedDuration,Math.max(0,position));return}const time=Math.min(teamTotalDuration,Math.max(0,position));seekTeamPlayback(time)}})}
 
 $("teamPlayAll").addEventListener("click",()=>playTeamMedley());
 
@@ -293,5 +293,5 @@ function attachTeamMedleyTransport(queue,starts){
   if(teamPauseOffset>=teamTotalDuration){teamStoppedPosition=teamTotalDuration;stopAudio();return}
   startSyncedBuffers(teamPauseOffset);updateTeamMedley();
  }
- window.OuenkaTransport?.mount({state:()=>{updateTeamMedley();const i=index();return {song:queue[i],title:queue[i].name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamMedleyPosition(),playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:i>0,hasNext:i<queue.length-1}},pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playTeamMedley(queue);if(at>0)seek(at);return}if(paused)return togglePause()},stop:()=>{stopAudio();teamStoppedPosition=0},previous:()=>seek(starts[Math.max(0,index()-1)]),next:()=>seek(starts[Math.min(starts.length-1,index()+1)]),seek});
+ window.OuenkaTransport?.mount({state:()=>{updateTeamMedley();const i=index();return {song:queue[i],title:queue[i].name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamMedleyPosition(),playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:i>0,hasNext:i<queue.length-1}},pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playTeamMedley(queue);if(at>0)seek(at);return}if(paused)return togglePause()},stop:()=>{stopAudio();teamStoppedPosition=0},previous:()=>seek(starts[Math.max(0,index()-1)]),next:()=>seek(starts[Math.min(starts.length-1,index()+1)]),keyAudio:()=>teamAudioContext&&({context:teamAudioContext,entries:teamTimeline}),seek});
 }

@@ -37,14 +37,14 @@
   <button id="miniStop" type="button" aria-label="停止">■</button>
   <strong id="miniTitle" hidden></strong><small id="miniState" hidden>停止中</small>
 </div>
-<script src="./ouenka-transport.js?v=20261205-player-square-actions"></script>
+<script src="./ouenka-transport.js?v=20261207-key-pause"></script>
 <script src="./ouenka-favorites.js?v=20261203-number-swap-records"></script>
 <script src="audio-recovery.js?v=20261205-ui-mic"></script>
 <script src="pwa-diagnostic.js?v=20261103-r331"></script>
 <script src="ouenka-medley-core.js?v=20261112-r362"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="ouenka-catalog.js?v=20261103-r331"></script>
-<script src="playback-speed.js?v=20261206-pitch-quality"></script><script src="team.js?v=20261206-pitch-quality"></script>
+<script src="pitch-worker.js?v=20261207-key-switch"></script><script src="playback-speed.js?v=20261207-key-pause"></script><script src="team.js?v=20261207-key-switch"></script>
 <script>document.getElementById("lyricsCardLink").href="./lyrics-card.html?team="+encodeURIComponent(new URLSearchParams(location.search).get("team")||"北海道日本ハムファイターズ");</script>
 <script>
 if('serviceWorker' in navigator){navigator.serviceWorker.register('./service-worker.js?v=20261113-r366').catch(console.warn)}

@@ -5,16 +5,15 @@ const labels=[['previous','前の曲',svg('<path d="M5 4h3v16H5zm14 0v16L8 12z"/
 const format=n=>{n=Math.max(0,Number(n)||0);return Math.floor(n/60)+':'+String(Math.floor(n%60)).padStart(2,'0')};
 function state(){try{return adapter?.state?.()||{}}catch{return {}}}
 function update(){if(!root||!adapter)return;const currentAdapter=adapter,s=state();if(adapter!==currentAdapter)return;lastState=s;refreshSheet(s);const time=Math.max(0,Number(s.currentTime)||0),duration=Math.max(0,Number(s.duration)||0);if(s.playing&&time>lastPosition+.005)lastAdvance=performance.now();lastPosition=time;
- const speed=s.speed||1,loading=!!s.busy;if(!currentAdapter.keepVisible&&!loading&&!s.locked&&!s.paused&&(s.ended===true||(duration>0&&time>=duration))){
+ const speed=s.speed||1,loading=!!s.busy,pending=keyPending===currentAdapter;if(!currentAdapter.keepVisible&&!loading&&!s.locked&&!s.paused&&(s.ended===true||(duration>0&&time>=duration))){
   // Some adapters keep playing=true after the audio clock reaches its end.
   // Stop only that completed adapter; a callback may already mount the next one.
   if(s.playing){try{const result=currentAdapter.stop?.();Promise.resolve(result).catch(()=>{})}catch{}}
   if(adapter===currentAdapter)hide();return
- }root.classList.toggle('ot-loading',loading);root.querySelector('.ot-title').textContent=loading?'音源を検索中…':(s.title||'応援歌');root.querySelector('.ot-time').textContent=format(time/speed)+' / '+format(duration/speed);const range=root.querySelector('input');range.max=String(duration/speed);if(!scrubbing)range.value=String(Math.min(time,duration)/speed);range.disabled=!duration||!!s.locked||!adapter.seek;
- for(const [action]of labels){const b=root.querySelector('[data-action='+action+']');b.disabled=!!s.busy||(!!s.locked&&['previous','pause','play','next'].includes(action))||!adapter[action]||(action==='previous'&&s.hasPrevious===false)||(action==='next'&&s.hasNext===false);if(action==='play')b.classList.toggle('is-playing',!!s.playing)}
+ }root.classList.toggle('ot-loading',loading);root.querySelector('.ot-title').textContent=loading?'音源を検索中…':(s.title||'応援歌');root.querySelector('.ot-time').textContent=format(time/speed)+' / '+format(duration/speed);const range=root.querySelector('input');range.max=String(duration/speed);if(!scrubbing)range.value=String(Math.min(time,duration)/speed);range.disabled=!duration||!!s.locked||pending||!adapter.seek;
+ for(const [action]of labels){const b=root.querySelector('[data-action='+action+']');b.disabled=!!s.busy||(pending&&action!=='stop')||(!!s.locked&&['previous','pause','play','next'].includes(action))||!adapter[action]||(action==='previous'&&s.hasPrevious===false)||(action==='next'&&s.hasNext===false);if(action==='play')b.classList.toggle('is-playing',!!s.playing)}
  const engine=window.OuenkaPlaybackSpeed;
  const key=adapter.keyState?.() || (engine?.getKey && adapter.seek ? {steps:engine.getKey(),limit:6,available:true}:null);
- const pending=keyPending===adapter;
  const status=root.querySelector('.ot-key');
  status.hidden=!key;
  if(key)status.textContent=pending?'キー変更中…':'キー '+(key.steps>0?'+':'')+key.steps;
@@ -31,10 +30,46 @@ async function changeKey(button){
  keyPending=current;
  const errorMessage=root.querySelector('.ot-error');
  errorMessage.textContent='';
+ let resumeAudio=null;
  update();
- try{if(current.changeKey) await current.changeKey(Number(button.dataset.keyStep)); else {const engine=window.OuenkaPlaybackSpeed;const old=engine.getKey();const position=state().currentTime||0;engine.setKey(old+Number(button.dataset.keyStep));try{await current.seek(position)}catch(error){engine.setKey(old);throw error}}}
+ try {
+  if (current.changeKey) {
+   await current.changeKey(Number(button.dataset.keyStep));
+  } else {
+   const engine=window.OuenkaPlaybackSpeed;
+   const old=engine.getKey();
+   const target=old+Number(button.dataset.keyStep);
+   const audio=current.keyAudio?.();
+   if (audio && engine.needsKeyRender(audio.entries,target)) {
+    const playback=state();
+    if (playback.playing && !playback.paused) {
+     resumeAudio=audio;
+     await current.pause();
+     if (adapter!==current || current.keyAudio?.()?.context!==audio.context) return;
+     if (audio.context.state==='running') throw Error('再生を一時停止できませんでした。');
+    }
+    await engine.prepareKey(audio.context,audio.entries,target,audio.loopStart);
+   }
+   if (adapter!==current) return;
+   if (audio && current.keyAudio?.()?.entries!==audio.entries) return;
+   const playback=state();
+   const lead=playback.playing ? engine.switchLead : 0;
+   const position=Math.min(Math.max(0,(playback.duration||0)-.001),(playback.currentTime||0)+lead);
+   engine.setKey(target);
+   try { await engine.duringSwitch(()=>current.seek(position)); }
+   catch (error) { if (adapter===current) engine.setKey(old); throw error; }
+  }
+ }
  catch(error){if(adapter===current)errorMessage.textContent='キーを変更できませんでした。'}
- finally{if(keyPending===current)keyPending=null;update()}
+ finally {
+  if (resumeAudio && adapter===current && current.keyAudio?.()?.context===resumeAudio.context &&
+      current.keyAudio?.()?.entries===resumeAudio.entries && state().paused) {
+   try { await current.play(); }
+   catch { if (adapter===current) errorMessage.textContent='再生を再開できませんでした。'; }
+  }
+  if(keyPending===current)keyPending=null;
+  update();
+ }
 }
 function ensureSheet(){if(sheet)return;const style=document.createElement('style');style.textContent=`
 html body dialog.ot-sheet{position:fixed;inset:auto 0 0;margin:0 auto;width:min(760px,100%);max-width:100%;height:min(92dvh,1000px);max-height:92dvh;box-sizing:border-box;padding:0;border:0;border-radius:24px 24px 0 0;background:var(--site-bg,#f5f8fc);color:var(--site-text,#153451);overflow:hidden;box-shadow:0 -10px 50px #001a3333;z-index:12000}html body dialog.ot-sheet[open]{display:flex;flex-direction:column;animation:ot-sheet-in .32s cubic-bezier(.22,.7,.2,1)}.ot-sheet::backdrop{background:#00152688}.ot-sheet-head{display:flex;align-items:center;justify-content:flex-end;padding:14px 18px;gap:12px;background:var(--site-menu-background,#071d33);color:var(--site-menu-ink,#fff);flex-shrink:0}.ot-sheet-head h2{font-size:16px;margin:0;flex:1}.ot-sheet-head h2[hidden],.ot-sheet-playlist[hidden]{display:none!important}html body dialog.ot-sheet .ot-sheet-head :is(.ot-sheet-playlist > button,.ot-sheet-favorite > button,.ot-sheet-head > button){
@@ -99,7 +134,7 @@ html body .ouenka-transport.fixed{
   padding-bottom:calc(10px + env(safe-area-inset-bottom, 0px) + var(--ot-bottom-gap, 0px));
 }
 html body .ouenka-transport .ot-title{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:14px;line-height:28px;font-weight:750;margin:0 0 5px;text-align:center;cursor:pointer}html body .ouenka-transport .ot-buttons{display:flex;flex-wrap:nowrap;justify-content:center;align-items:center;gap:6px}html body .ouenka-transport .ot-buttons button{box-sizing:border-box;display:flex;flex-direction:column;flex:0 1 54px;gap:3px;align-items:center;justify-content:center;width:54px;min-width:0;max-width:62px;height:50px;min-height:50px;margin:0;padding:4px 2px;background:#153c5d;color:#fff;border:1px solid #396184;border-radius:9px;font:20px/1 system-ui;letter-spacing:normal;cursor:pointer;overflow:hidden}html body .ouenka-transport .ot-buttons button>span{display:flex;align-items:center;justify-content:center;line-height:1}html body .ouenka-transport .ot-buttons button svg{display:block;width:20px;height:20px;fill:currentColor}html body .ouenka-transport .ot-buttons button small{display:block;font:10px/1.2 system-ui;white-space:nowrap;word-break:normal;letter-spacing:normal}html body .ouenka-transport .ot-buttons button[data-action=play]{flex-basis:62px;background:#0877d6;width:62px;height:50px;min-height:50px}html body .ouenka-transport .ot-buttons button:disabled{opacity:.4;cursor:default}html body .ouenka-transport .ot-seek{display:flex;align-items:center;gap:10px;margin-top:6px}html body .ouenka-transport .ot-seek input{box-sizing:border-box;flex:1;min-width:0;width:auto;max-width:none;margin:0;padding:0;height:26px;min-height:26px;accent-color:#4baaff}html body .ouenka-transport [hidden]{display:none!important}html body .ouenka-transport .ot-key,html body .ouenka-transport .ot-time{white-space:nowrap;font-size:12px;line-height:1.4;font-variant-numeric:tabular-nums}@media(pointer:coarse){html body{--ot-bottom-gap:12px}}body:has(> .ouenka-transport.fixed:not([hidden])){padding-bottom:calc(165px + env(safe-area-inset-bottom, 0px) + var(--ot-bottom-gap, 0px))!important}body:has(.ouenka-transport) #homeMiniPlayer,body:has(.ouenka-transport) #miniPlayer{display:none!important}`;document.head.append(style);root=document.createElement('section');root.className='ouenka-transport';root.setAttribute('aria-label','共通プレイヤー');root.innerHTML='<span class="ot-title"></span><div class="ot-buttons"><button type="button" data-key-step="-1" aria-label="キーを半音下げる" hidden><span>♭</span><small>キー −</small></button>'+labels.map(([key,label,icon])=>'<button type="button" data-action="'+key+'" aria-label="'+label+'"><span>'+icon+'</span><small>'+label+'</small></button>').join('')+'<button type="button" data-key-step="1" aria-label="キーを半音上げる" hidden><span>♯</span><small>キー ＋</small></button></div><div class="ot-seek"><span class="ot-time"></span><span class="ot-key" role="status" hidden></span><input type="range" min="0" max="0" step="0.01" value="0" aria-label="再生位置（秒）"></div><div class="ot-error" role="status"></div>';
- const title=root.querySelector('.ot-title');title.tabIndex=0;title.setAttribute('role','button');title.setAttribute('aria-label','再生画面を開く');title.onclick=openSheet;title.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSheet()}};root.addEventListener('click',async e=>{const keyButton=e.target.closest('[data-key-step]');if(keyButton)return changeKey(keyButton);if(!e.target.closest('button,input,.ot-title'))openSheet();const action=e.target.closest('[data-action]')?.dataset.action;if(!action||!adapter?.[action])return;try{root.querySelector('.ot-error').textContent='';await adapter[action]();update()}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??(error.message||'操作できませんでした')}});const range=root.querySelector('input');range.addEventListener('input',()=>{scrubbing=true;root.querySelector('.ot-time').textContent=format(range.value)+' / '+format(range.max)});range.addEventListener('change',async()=>{try{await adapter?.seek?.(Number(range.value)*(lastState.speed||1))}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??error.message}finally{scrubbing=false;update()}});
+ const title=root.querySelector('.ot-title');title.tabIndex=0;title.setAttribute('role','button');title.setAttribute('aria-label','再生画面を開く');title.onclick=openSheet;title.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSheet()}};root.addEventListener('click',async e=>{const keyButton=e.target.closest('[data-key-step]');if(keyButton)return changeKey(keyButton);if(!e.target.closest('button,input,.ot-title'))openSheet();const action=e.target.closest('[data-action]')?.dataset.action;if(!action||!adapter?.[action]||(keyPending===adapter&&action!=='stop'))return;try{root.querySelector('.ot-error').textContent='';await adapter[action]();update()}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??(error.message||'操作できませんでした')}});const range=root.querySelector('input');range.addEventListener('input',()=>{scrubbing=true;root.querySelector('.ot-time').textContent=format(range.value)+' / '+format(range.max)});range.addEventListener('change',async()=>{try{if(keyPending!==adapter)await adapter?.seek?.(Number(range.value)*(lastState.speed||1))}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??error.message}finally{scrubbing=false;update()}});
  }root.querySelector('.ot-title').setAttribute('aria-label',adapter.getSheetPreview?'動画プレビューを開く':'再生画面を開く');if(sheet?.open)sheet.append(root);else document.body.append(root);root.classList.add('fixed');root.hidden=false;if(timer)clearInterval(timer);timer=setInterval(update,200);update();return root}
 function hide(){if(sheet?.open)sheet.close();for(const id of ['homeMiniPlayer','miniPlayer']){const legacy=document.getElementById(id);if(legacy)legacy.hidden=true}if(root)root.hidden=true;adapter=null;lastState={};lastPosition=0;lastAdvance=0;scrubbing=false;clearInterval(timer);timer=0}
 window.OuenkaTransport={mount,update,hide,state,openSheet,closeSheet,healthy:()=>!!lastState.playing&&(performance.now()-lastAdvance<1500)&&lastPosition>0,paused:()=>!!lastState.paused,format};

@@ -64,164 +64,112 @@
   }
 
   let semitones = 0;
-  const shifted = new WeakMap();
-  const tau = 2 * Math.PI;
-  const wrapPhase = phase => phase - tau * Math.round(phase / tau);
-  const plans = new Map();
+  const cache = new Map();
+  const loopStarts = new WeakMap();
+  const workerURL = new URL('pitch-worker.js?v=20261207-key-switch', document.currentScript.src);
+  let cacheBytes = 0;
+  let worker;
+  let requestId = 0;
+  const jobs = new Map();
 
-  function fftPlan(size) {
-    if (plans.has(size)) return plans.get(size);
-    const reverse = new Uint16Array(size);
-    const cos = new Float64Array(size / 2);
-    const sin = new Float64Array(size / 2);
-    const window = new Float64Array(size);
-    for (let i = 1; i < size; i++) reverse[i] = (reverse[i >> 1] >> 1) | ((i & 1) * (size / 2));
-    for (let i = 0; i < size; i++) {
-      window[i] = .5 - .5 * Math.cos(tau * i / size);
-      if (i < size / 2) {
-        cos[i] = Math.cos(tau * i / size);
-        sin[i] = Math.sin(tau * i / size);
-      }
+  function cached(buffer, steps) {
+    const record = cache.get(buffer);
+    const result = record?.get(steps);
+    if (result) {
+      record.delete(steps);
+      record.set(steps, result);
+      cache.delete(buffer);
+      cache.set(buffer, record);
     }
-    const plan = {reverse, cos, sin, window};
-    plans.set(size, plan);
-    return plan;
+    return result;
   }
 
-  function fft(real, imag, {reverse, cos, sin}, inverse = false) {
-    const size = real.length;
-    for (let i = 0; i < size; i++) {
-      const j = reverse[i];
-      if (j <= i) continue;
-      const r = real[i], q = imag[i];
-      real[i] = real[j]; imag[i] = imag[j];
-      real[j] = r; imag[j] = q;
+  function remember(buffer, steps, output) {
+    if (cached(buffer, steps)) return;
+    const record = cache.get(buffer) || new Map();
+    cache.delete(buffer);
+    cache.set(buffer, record);
+    record.set(steps, output);
+    const bytes = item => item.length * item.numberOfChannels * 4;
+    cacheBytes += bytes(output);
+    while (cacheBytes > 48 * 1024 * 1024 && cache.size > 1) {
+      const [oldBuffer, oldRecord] = cache.entries().next().value;
+      for (const item of oldRecord.values()) cacheBytes -= bytes(item);
+      cache.delete(oldBuffer);
     }
-    for (let length = 2; length <= size; length *= 2) {
-      const half = length / 2;
-      const step = size / length;
-      for (let start = 0; start < size; start += length) {
-        for (let i = 0; i < half; i++) {
-          const a = start + i, b = a + half;
-          const c = cos[i * step], s = sin[i * step] * (inverse ? 1 : -1);
-          const r = real[b] * c - imag[b] * s;
-          const q = imag[b] * c + real[b] * s;
-          real[b] = real[a] - r;
-          imag[b] = imag[a] - q;
-          real[a] += r;
-          imag[a] += q;
-        }
+    while (cacheBytes > 48 * 1024 * 1024 && record.size > 1) {
+      const [oldKey, oldOutput] = record.entries().next().value;
+      record.delete(oldKey);
+      cacheBytes -= bytes(oldOutput);
+    }
+  }
+
+  function channels(buffer, copy = false) {
+    return Array.from({length: buffer.numberOfChannels}, (_, index) => {
+      const data = buffer.getChannelData(index);
+      return copy ? data.slice() : data;
+    });
+  }
+
+  function makeBuffer(context, buffer, data) {
+    const result = context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
+    data.forEach((channel, index) => result.copyToChannel(channel, index));
+    return result;
+  }
+
+  function render(context, buffer, steps) {
+    if (!worker) {
+      worker = new Worker(workerURL);
+      worker.onmessage = ({data: {id, output, error}}) => {
+        const job = jobs.get(id);
+        jobs.delete(id);
+        if (error) job?.reject(Error(error));
+        else job?.resolve(output);
+      };
+      worker.onerror = error => {
+        for (const job of jobs.values()) job.reject(Error(error.message));
+        jobs.clear();
+        worker.terminate();
+        worker = null;
+      };
+    }
+    const id = ++requestId;
+    const input = channels(buffer, true);
+    return new Promise((resolve, reject) => {
+      jobs.set(id, {resolve, reject});
+      try {
+        worker.postMessage({id, input, rate: buffer.sampleRate, steps, loopStart: loopStarts.get(buffer)},
+          input.map(channel => channel.buffer));
+      } catch (error) {
+        jobs.delete(id);
+        reject(error);
       }
+    }).then(data => makeBuffer(context, buffer, data));
+  }
+
+  function needsKeyRender(entries, steps) {
+    return !!steps && !!entries?.some(({buffer}) => !cache.get(buffer)?.has(steps));
+  }
+
+  async function prepareKey(context, entries, steps, loopStart) {
+    if (!context || !entries?.length || !steps) return;
+    const buffers = [...new Set(entries.map(({buffer}) => buffer))];
+    if (loopStart > 0 && buffers.length === 1) loopStarts.set(buffers[0], loopStart);
+    for (const buffer of buffers) {
+      if (cached(buffer, steps)) continue;
+      const output = await render(context, buffer, steps);
+      remember(buffer, steps, output);
     }
   }
 
   function shift(context, buffer) {
     if (!semitones) return buffer;
-    const cached = shifted.get(buffer);
-    if (cached?.key === semitones) return cached.buffer;
-
-    const ratio = 2 ** (semitones / 12);
-    const size = buffer.sampleRate > 50000 ? 4096 : 2048;
-    const half = size / 2;
-    const hop = size / 4;
-    const plan = fftPlan(size);
-    const out = context.createBuffer(buffer.numberOfChannels, buffer.length, buffer.sampleRate);
-    const channels = Array.from({length:buffer.numberOfChannels}, (_, ch) => ({
-      input:buffer.getChannelData(ch), output:out.getChannelData(ch),
-      real:new Float64Array(size), imag:new Float64Array(size)
-    }));
-    const previous = new Float64Array(half + 1);
-    const synthesis = new Float64Array(half + 1);
-    const phaseOffset = new Float64Array(half + 1);
-    const magnitude = new Float64Array(half + 1);
-    const indices = [];
-    const blend = [];
-    const windowWeight = [];
-    const radius = Math.ceil(half / ratio) - 1;
-    const normalization = new Float64Array(hop);
-    for (let offset = -radius; offset <= radius; offset++) {
-      const position = half + offset * ratio;
-      const index = Math.floor(position);
-      const fraction = position - index;
-      const weight = plan.window[index] * (1 - fraction) + (plan.window[index + 1] ?? 0) * fraction;
-      indices.push(index);
-      blend.push(fraction);
-      windowWeight.push(weight);
-      normalization[(offset % hop + hop) % hop] += weight * weight;
-    }
-    const cutoff = Math.min(half, half / ratio);
-    const peaks = new Int32Array(half + 2);
-    const first = -Math.ceil(radius / hop) * hop;
-
-    // Stretch with a phase vocoder, then resample each synthesis window onto the
-    // original timeline. A shared phase correction keeps the stereo image aligned.
-    for (let center = first; center < buffer.length + radius; center += hop) {
-      const start = center - half;
-      for (const {input, real, imag} of channels) {
-        for (let i = 0; i < size; i++) {
-          real[i] = (input[start + i] ?? 0) * plan.window[i];
-          imag[i] = 0;
-        }
-        fft(real, imag, plan);
-      }
-      for (let bin = 0; bin <= half; bin++) {
-        let real = 0, imag = 0;
-        for (const channel of channels) {
-          real += channel.real[bin];
-          imag += channel.imag[bin];
-        }
-        const firstChannel = channels[0];
-        const firstPower = firstChannel.real[bin] ** 2 + firstChannel.imag[bin] ** 2;
-        if (real * real + imag * imag < .01 * firstPower) {
-          real = firstChannel.real[bin];
-          imag = firstChannel.imag[bin];
-        }
-        magnitude[bin] = real * real + imag * imag;
-        const phase = Math.atan2(imag, real);
-        const advance = tau * bin * hop / size;
-        const deviation = wrapPhase(phase - previous[bin] - advance);
-        synthesis[bin] = center === first ? phase : wrapPhase(synthesis[bin] + ratio * (advance + deviation));
-        previous[bin] = phase;
-        phaseOffset[bin] = synthesis[bin] - phase;
-      }
-      let count = 1;
-      peaks[0] = 0;
-      for (let bin = 1; bin < half; bin++) {
-        if (magnitude[bin] > magnitude[bin - 1] && magnitude[bin] >= magnitude[bin + 1]) peaks[count++] = bin;
-      }
-      peaks[count] = half;
-      let peak = 0;
-      for (let bin = 0; bin <= half; bin++) {
-        if (peak < count && 2 * bin > peaks[peak] + peaks[peak + 1]) peak++;
-        const correction = phaseOffset[peaks[peak]];
-        const gain = Math.max(0, Math.min(1, (cutoff - bin) / 8));
-        const c = Math.cos(correction) * gain, s = Math.sin(correction) * gain;
-        for (const {real, imag} of channels) {
-          const r = real[bin] * c - imag[bin] * s;
-          const q = real[bin] * s + imag[bin] * c;
-          real[bin] = r;
-          imag[bin] = bin === 0 || bin === half ? 0 : q;
-          if (bin > 0 && bin < half) {
-            real[size - bin] = r;
-            imag[size - bin] = -q;
-          }
-        }
-      }
-      for (const {real, imag, output} of channels) {
-        fft(real, imag, plan, true);
-        const low = Math.max(-radius, -center);
-        const high = Math.min(radius, output.length - 1 - center);
-        for (let offset = low; offset <= high; offset++) {
-          const i = offset + radius;
-          const from = indices[i], f = blend[i];
-          const interpolated = real[from] * (1 - f) + (real[from + 1] ?? 0) * f;
-          output[center + offset] += interpolated * windowWeight[i] /
-            (size * normalization[(offset % hop + hop) % hop]);
-        }
-      }
-    }
-    shifted.set(buffer, {key:semitones, buffer:out});
-    return out;
+    const ready = cached(buffer, semitones);
+    if (ready) return ready;
+    const data = ouenkaTranspose(channels(buffer), buffer.sampleRate, semitones, loopStarts.get(buffer));
+    const output = makeBuffer(context, buffer, data);
+    remember(buffer, semitones, output);
+    return output;
   }
 
   function prepare(context, entries) {
@@ -234,5 +182,48 @@
     return node;
   }
 
-  window.OuenkaPlaybackSpeed = {source, prepare, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
+  const switchLead = .04;
+  const fadeTime = .015;
+  const connections = new WeakMap();
+  let switching = false;
+
+  function duringSwitch(action) {
+    switching = true;
+    try { return action(); }
+    finally { switching = false; }
+  }
+
+  function startTime(context, delay) {
+    return context.currentTime + (switching ? switchLead : delay);
+  }
+
+  function connect(node, context, output, when) {
+    const gain = context.createGain();
+    connections.set(node, gain);
+    node.connect(gain);
+    gain.connect(output);
+    if (switching && context.state === 'running' && when !== undefined) {
+      gain.gain.setValueAtTime(0, when);
+      gain.gain.linearRampToValueAtTime(1, when + fadeTime);
+    }
+    node.addEventListener('ended', () => gain.disconnect(), {once: true});
+  }
+
+  function retire(sources, context, when) {
+    for (const node of sources) {
+      try {
+        const gain = connections.get(node)?.gain;
+        if (switching && gain && context.state === 'running') {
+          gain.setValueAtTime(1, when);
+          gain.linearRampToValueAtTime(0, when + fadeTime);
+          node.stop(when + fadeTime);
+        } else {
+          node.stop();
+          node.disconnect();
+        }
+      } catch {}
+    }
+  }
+
+  window.OuenkaPlaybackSpeed = {source, prepare, prepareKey, needsKeyRender, connect, retire, startTime, duringSwitch, switchLead, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
 })();
