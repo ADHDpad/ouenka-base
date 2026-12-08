@@ -66,7 +66,7 @@
   let semitones = 0;
   const cache = new Map();
   const loopStarts = new WeakMap();
-  const workerURL = new URL('pitch-worker.js?v=20261207-key-switch', document.currentScript.src);
+  const workerURL = new URL('pitch-worker.js?v=20261208-pitch-continuity', document.currentScript.src);
   let cacheBytes = 0;
   let worker;
   let requestId = 0;
