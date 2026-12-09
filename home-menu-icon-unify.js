@@ -28,7 +28,7 @@ const characterIcons={};
 paths.chart='<path d="M3 3v18h18M7 17v-5h3v5M12 17V8h3v9M17 17V4h3v13"/>'; 
 const pageIcons={
  'data-analysis.html':'chart','playlists.html':'playlist','index.html':'home','favorites.html':'star','stadium.html':'flag',
- 'requests.html':'mail','notices.html':'mail','play.html':'music','medley.html':'music',
+ 'requests.html':'mail','notices.html':'mail','play.html':'music','medley.html':'music','humming.html':'music',
  'popular.html':'crown','ranking.html':'crown','songbook.html':'book',
  'draft.html':'grid','save.html':'plus','settings.html':'settings','manual.html':'book'
 };

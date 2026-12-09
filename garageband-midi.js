@@ -62,12 +62,14 @@
       const clipEnd = Math.min(endTick, position + length + (length % 120 === 119 ? 1 : 0));
       const eventsEnd = Math.min(next, eventBlock + 28 + uint(eventBlock + 28));
       for (let event = eventBlock + 36; event + 32 <= eventsEnd; event++) {
-        if ((bytes[event] !== 0x90 && bytes[event] !== 0x91) || uint(event + 1) % 0x1000000 ||
+        if ((bytes[event] & 0xf0) !== 0x90 ||
+            (bytes[event + 1] !== 0 && bytes[event + 1] !== 0x40) ||
+            view.getUint16(event + 13, true) !== 0 || bytes[event + 15] !== 1 ||
             uint(event + 23) !== 0x89 || bytes[event + 27] !== 0) continue;
-        if (bytes[event + 10] !== 0x92 && bytes[event + 10] !== 0xff) continue;
         const pitch = bytes[event + 12], velocity = bytes[event + 11];
         if (pitch > 127 || velocity < 1 || velocity > 127) continue;
-        const start = position + uint(event + 4) - sourceStart;
+        const fraction = view.getUint16(event + 2, true) / 65536;
+        const start = Math.round(position + uint(event + 4) - sourceStart + fraction);
         const end = Math.min(clipEnd, start + uint(event + 28));
         const clippedStart = Math.max(position, start);
         if (end > clippedStart) result[part].push({pitch, velocity, start:clippedStart, end});
@@ -300,5 +302,18 @@
     });
   }
 
-  window.OuenkaGarageBandMidi = {mount, create};
+  async function readMelody(song) {
+    const {tracks}=await loadSong(song);
+    const origin=tracks[0][0].start;
+    const melody=[];
+    for (const note of tracks[0]) {
+      const time=Math.round((note.start-origin)/10);
+      const last=melody.at(-1);
+      if (last?.[1]===time) last[0]=Math.max(last[0],note.pitch);
+      else melody.push([note.pitch,time]);
+    }
+    return melody.slice(0,256);
+  }
+
+  window.OuenkaGarageBandMidi = {mount, create, readMelody};
 })();
