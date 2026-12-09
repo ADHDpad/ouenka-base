@@ -140,7 +140,7 @@
     status.textContent=ranked.length+'件の候補が見つかりました。';
   }
 
-  function analyze(buffer,songs) {
+  function analyze(samples,sampleRate,songs) {
     return new Promise((resolve,reject)=>{
       const worker=new Worker('./humming-worker.js?v=20261209');
       const timeout=setTimeout(()=>finish(Error('検索に時間がかかりすぎました。もう一度お試しください。')),15000);
@@ -152,22 +152,29 @@
       }
       worker.onmessage=({data})=>finish(data.error?Error(data.error):null,data);
       worker.onerror=()=>finish(Error('音程の解析を開始できませんでした。'));
-      const samples=buffer.getChannelData(0).slice();
-      worker.postMessage({samples,sampleRate:buffer.sampleRate,songs:songs.map(({id,notes})=>({id,notes}))},[samples.buffer]);
+      worker.postMessage({samples,sampleRate,songs:songs.map(({id,notes})=>({id,notes}))},[samples.buffer]);
     });
   }
 
-  function stopCapture(session) {
-    if (session.recorder.state!=='inactive') session.recorder.stop();
-    session.stream.getTracks().forEach(track=>track.stop());
+  function release(session) {
     clearInterval(session.timer);
+    session.processor.onaudioprocess=null;
+    session.source.disconnect();
+    session.processor.disconnect();
+    session.gain.disconnect();
+    session.stream.getTracks().forEach(track=>track.stop());
+    session.context.close().catch(()=>{});
+    restoreAudioSession(session.previousMode);
+  }
+
+  function restoreAudioSession(mode) {
+    try { if (mode) navigator.audioSession.type=mode; } catch {}
   }
 
   async function finishCapture(session, error) {
     if (recording!==session) return;
     recording=null;
-    session.stream.getTracks().forEach(track=>track.stop());
-    clearInterval(session.timer);
+    release(session);
     progress.hidden=true;
     button.disabled=true;
     button.dataset.recording='false';
@@ -175,52 +182,84 @@
     status.textContent='録音から音程を読み取り中…';
     try {
       if (error) throw error;
-      if (!session.chunks.length) throw Error('録音できませんでした。マイクを確認してください。');
+      if (!session.length) throw Error('マイクの音が届きませんでした。使用する入力機器を確認してください。');
+      const samples=new Float32Array(session.length);
+      let offset=0;
+      for (const chunk of session.chunks) {
+        samples.set(chunk,offset);
+        offset+=chunk.length;
+      }
       const index=await loadIndex();
-      const audio=new Blob(session.chunks,{type:session.recorder.mimeType});
-      const buffer=await session.context.decodeAudioData(await audio.arrayBuffer());
       const songs=index.songs.slice();
-      const {results,count}=await analyze(buffer,songs);
+      const {results,count}=await analyze(samples,session.sampleRate,songs);
       showResults(results,count,songs);
     } catch (failure) {
-      status.textContent=failure.name==='EncodingError'?'録音を読み取れませんでした。少し長めに歌ってみてください。':failure.message;
+      status.textContent=failure.message;
     } finally {
-      session.context.close().catch(()=>{});
       button.disabled=false;
     }
   }
 
+  function microphoneMessage(error) {
+    const messages={
+      NotAllowedError:'マイクの使用が許可されていません。ブラウザのサイト設定でマイクを許可してください。',
+      NotFoundError:'マイクが見つかりません。端末の入力機器を確認してください。',
+      NotReadableError:'マイクを起動できませんでした。通話や他の録音アプリを閉じてからお試しください。',
+      AbortError:'マイクの起動が中断されました。もう一度お試しください。',
+      SecurityError:'このブラウザではマイクの使用が制限されています。SafariやChromeで直接開いてください。'
+    };
+    return messages[error.name] || '録音を開始できませんでした。' + (error.name ? '（'+error.name+'）' : '');
+  }
+
+  let pageActive=true;
   button.addEventListener('click',async()=>{
-    if (recording) {
-      stopCapture(recording);
-      return;
-    }
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      status.textContent='マイク録音が使えるブラウザで開いてください。';
+    if (recording) { finishCapture(recording); return; }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      status.textContent='マイクを使えるHTTPSページをSafariやChromeで直接開いてください。';
       return;
     }
     clearPreview();
     results.hidden=true;
     button.disabled=true;
     status.textContent='マイクの許可を確認中…';
-    let context,stream;
+    let context,stream,previousMode;
     try {
+      try {
+        previousMode=navigator.audioSession?.type;
+        if (previousMode) navigator.audioSession.type='play-and-record';
+      } catch {}
       const AudioContextClass=window.AudioContext||window.webkitAudioContext;
       context=new AudioContextClass();
       context.resume().catch(()=>{});
-      stream=await navigator.mediaDevices.getUserMedia({audio:{channelCount:1}});
-      const recorder=new MediaRecorder(stream);
-      const session={context,stream,recorder,chunks:[],timer:null};
-      recorder.ondataavailable=event=>{if(event.data.size)session.chunks.push(event.data)};
-      recorder.onerror=()=>finishCapture(session,Error('録音中にエラーが発生しました。'));
-      recorder.onstop=()=>finishCapture(session);
-      recorder.start();
+      stream=await navigator.mediaDevices.getUserMedia({audio:true});
+      if (!pageActive) throw new DOMException('Page closed','AbortError');
+      const source=context.createMediaStreamSource(stream);
+      const processor=context.createScriptProcessor(2048,1,1);
+      const gain=context.createGain();
+      gain.gain.value=0;
+      const session={context,stream,source,processor,gain,previousMode,chunks:[],length:0,sampleRate:context.sampleRate};
+      processor.onaudioprocess=({inputBuffer})=>{
+        if (recording!==session) return;
+        const samples=inputBuffer.getChannelData(0);
+        const remaining=maxSeconds*session.sampleRate-session.length;
+        if (remaining<=0) return;
+        const chunk=samples.slice(0,remaining);
+        session.chunks.push(chunk);
+        session.length+=chunk.length;
+      };
+      source.connect(processor);
+      processor.connect(gain);
+      gain.connect(context.destination);
       recording=session;
+      context.resume().catch(()=>{});
+      stream.getAudioTracks().forEach(track=>track.addEventListener('ended',()=>{
+        finishCapture(session,Error('マイクの接続が切れました。もう一度お試しください。'));
+      },{once:true}));
       const start=performance.now();
       session.timer=setInterval(()=>{
         const elapsed=(performance.now()-start)/1000;
         progress.value=elapsed;
-        if (elapsed>=maxSeconds) stopCapture(session);
+        if (elapsed>=maxSeconds) finishCapture(session);
       },100);
       progress.value=0;
       progress.hidden=false;
@@ -231,20 +270,22 @@
     } catch (error) {
       stream?.getTracks().forEach(track=>track.stop());
       context?.close().catch(()=>{});
-      status.textContent=error.name==='NotAllowedError'?'ブラウザの設定でマイクを許可してください。':'マイクを開けませんでした。';
+      restoreAudioSession(previousMode);
+      status.textContent=microphoneMessage(error);
       button.disabled=false;
     }
   });
 
   preview.addEventListener('ended',clearPreview);
   window.addEventListener('pagehide',()=>{
+    pageActive=false;
     const session=recording;
     if (session) {
       recording=null;
-      stopCapture(session);
-      session.context.close().catch(()=>{});
+      release(session);
     }
     clearPreview();
   });
-  loadIndex().catch(error=>{status.textContent=error.message});
+  window.addEventListener('pageshow',()=>{pageActive=true});
+  loadIndex().catch(error=>{if (!recording && !button.disabled) status.textContent=error.message});
 })();

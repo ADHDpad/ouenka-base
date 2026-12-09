@@ -13,12 +13,23 @@
     $('status').textContent = message;
   }
 
+  function hasRegisteredKey(song) {
+    return Boolean(song.musical_key && song.musical_key !== 'unknown');
+  }
+
   function render() {
     const query = $('search').value.trim().toLowerCase();
+    const filter = $('keyFilter').value;
     const fragment = document.createDocumentFragment();
+    let shown = 0;
+    let registered = 0;
     for (const song of songs) {
+      const hasKey = hasRegisteredKey(song);
+      if (hasKey) registered++;
+      if (filter !== 'all' && (filter === 'registered') !== hasKey) continue;
       if (query && ![song.player_name, song.reading, song.team].join(' ').toLowerCase().includes(query)) continue;
 
+      shown++;
       const row = document.createElement('label');
       row.className = 'key-row';
       const name = document.createElement('span');
@@ -45,6 +56,7 @@
       fragment.append(row);
     }
     $('rows').replaceChildren(fragment);
+    $('keyCount').textContent = `表示 ${shown}曲 ／ 登録済み ${registered}曲 ／ 未登録 ${songs.length - registered}曲`;
   }
 
   async function load() {
@@ -98,6 +110,7 @@
     }
   };
   $('search').oninput = render;
+  $('keyFilter').onchange = render;
   $('stop').onclick = () => {
     stop = true;
     $('stop').disabled = true;
@@ -110,7 +123,7 @@
       status('作成者の認証期限が切れました。ページを開き直してください。');
       return;
     }
-    const pending = songs.filter(song => !song.musical_key && !dirty.has(song.id));
+    const pending = songs.filter(song => !hasRegisteredKey(song) && !dirty.has(song.id));
     if (!pending.length) {
       status('一括登録の対象曲はありません。');
       return;
@@ -127,7 +140,7 @@
 
     async function flush() {
       if (!batch.length) return;
-      const ids = await saveRows(batch.map(({song, key}) => ({id: song.id, key, previous: ''})));
+      const ids = await saveRows(batch.map(({song, key}) => ({id: song.id, key, previous: song.musical_key ?? ''})));
       for (const {song, key} of batch) {
         if (ids.has(song.id)) {
           song.musical_key = key;
