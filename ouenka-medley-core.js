@@ -4,7 +4,7 @@ const MEDLEY_BAR_SEC=(60/170)*4;
 function tempo(song){return Number(song?.tempo)===140?140:170}
 function barSecondsForSong(song){return 240/tempo(song)}
 function getSongJoinOffsetSec(song,openingExtraSec=0){
- const bar=barSecondsForSong(song),total=Math.max(song.melody.duration,song.accompaniment.duration),body=Number.isFinite(song.bodyDurationSec)?song.bodyDurationSec:Math.max(0,total-openingExtraSec);
+ const bar=barSecondsForSong(song),body=Number.isFinite(song.bodyDurationSec)?song.bodyDurationSec:Math.max(0,Math.max(song.melody.duration,song.accompaniment.duration)-openingExtraSec);
  // Body exports include the two-bar shared boundary. Preserve that overlap
  // for every length instead of coercing 9/12-bar tunes into 8/16.
  const bars=Math.max(1,Math.round(body/bar)),musicalBars=Math.max(1,bars-2);
@@ -47,7 +47,7 @@ function registeredAudioUrls(song,playerName,productionNumber){
  const medleyFile=String(song.medley_filename||song.medleyFilename||"medley.m4a").trim();
  if(!name||!no)return null;
  const base="https://adhdpad.github.io/ouenka-base/"+"%E3%83%87%E3%83%BC%E3%82%BF/"+encodeURIComponent(name)+"/"+encodeURIComponent(no)+"/";
- return{playerName:name,productionNumber:no,audioUrl:base+encodeURIComponent(audioFile),medleyUrl:base+encodeURIComponent(medleyFile),melodyUrl:base+"melody.m4a",accompanimentUrl:base+"accompaniment.m4a",introMelodyUrl:base+"intro_melody.m4a",introAccompanimentUrl:base+"intro_accompaniment.m4a"};
+ return{playerName:name,productionNumber:no,audioUrl:base+encodeURIComponent(audioFile),medleyUrl:base+encodeURIComponent(medleyFile),melodyUrl:base+"melody.m4a",accompanimentUrl:base+"accompaniment.m4a",introMelodyUrl:base+"intro_melody.m4a",introAccompanimentUrl:base+"intro_accompaniment.m4a",garageBandUrl:base+encodeURIComponent(song.garageband_filename||"garageband.zip")};
 }
 
 class PlaybackError extends Error {}
