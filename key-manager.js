@@ -36,7 +36,8 @@
       name.textContent = song.player_name;
       const detail = document.createElement('small');
       const candidate = candidates.get(song.id);
-      detail.textContent = [song.team, '#' + song.production_number, candidate && '候補 ' + candidate]
+      detail.textContent = [song.team, '#' + song.production_number, candidate && '要確認', candidate?.endingNote && '終音 ' + candidate.endingNote,
+        candidate?.candidate && '候補 ' + candidate.candidate]
         .filter(Boolean).join(' ／ ');
       name.append(detail);
 
@@ -160,7 +161,7 @@
         try {
           const result = await OuenkaKeys.analyze(song, context);
           if (result.key === 'unknown') {
-            candidates.set(song.id, result.candidate);
+            candidates.set(song.id, result);
             uncertain++;
           } else {
             candidates.delete(song.id);
