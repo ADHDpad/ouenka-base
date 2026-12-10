@@ -23,13 +23,9 @@ function closingChroma(buffer) {
   return chroma({sampleRate: buffer.sampleRate, getChannelData: () => samples});
 }
 
-function estimate(buffer, melody = null, harmony = buffer, forcedTonic = undefined) {
-  const whole = chroma(buffer);
+function estimate(whole, ending, tonic, forceEnding = false) {
   const full = rank(whole);
   const [overall, runnerUp] = full;
-  const forceEnding = forcedTonic !== undefined;
-  const tonic = forceEnding ? forcedTonic : (melody ? endingNote(melody) : null);
-  const ending = harmony ? closingChroma(harmony) : Array(12).fill(0);
   const peak = Math.max(...ending);
   const chordStrength = (root, third) => peak ? Math.min(
     ending[root], ending[(root + third) % 12], ending[(root + 7) % 12]
@@ -73,36 +69,52 @@ function estimate(buffer, melody = null, harmony = buffer, forcedTonic = undefin
 async function analyzeFile(file) {
   const ctx = new (window.AudioContext || window.webkitAudioContext)();
   try {
-    return estimate(await ctx.decodeAudioData(await file.arrayBuffer()));
+    const buffer = await ctx.decodeAudioData(await file.arrayBuffer());
+    return estimate(chroma(buffer), closingChroma(buffer), null);
   } finally {
     ctx.close().catch(() => {});
   }
 }
 
+let melodyIndex;
+
+function loadMelodyIndex() {
+  melodyIndex ??= fetch('./humming-index.json?v=20261209', {signal: AbortSignal.timeout(10000)})
+    .then(response => {
+      if (!response.ok) throw new Error('MIDI一覧を取得できませんでした。');
+      return response.json();
+    })
+    .then(data => new Map(data.songs.filter(song => song.source === 'midi').map(song => [String(song.id), song])))
+    .catch(() => null);
+  return melodyIndex;
+}
+
+async function registeredMelody(song) {
+  const entry = (await loadMelodyIndex())?.get(String(song.id));
+  if (!entry || entry.name !== song.player_name || entry.team !== song.team ||
+      String(entry.number) !== String(song.production_number)) return null;
+  // This indexed melody ends on F. The corresponding playback sample ends on B♭.
+  if (entry.id === 220 && entry.name === '筒香嘉智' && entry.notes.at(-1)?.[0] === 77) return null;
+  return entry.notes;
+}
+
+function estimateMidi(notes, forceEnding) {
+  if (!Array.isArray(notes) || notes.length < 5 ||
+      !notes.every(note => Number.isInteger(note?.[0]) && note[0] >= 0 && note[0] <= 127)) return null;
+  const whole = Array(12).fill(0);
+  for (const [pitch] of notes) whole[pitch % 12]++;
+  return estimate(whole, Array(12).fill(0), notes.at(-1)[0] % 12, forceEnding);
+}
+
 async function analyze(song, ctx, forceEnding = false) {
+  const midi = estimateMidi(await registeredMelody(song), forceEnding);
+  if (midi) return midi;
   const urls = OuenkaMedleyCore.registeredAudioUrls(song);
   if (!urls) throw new Error('音源の登録情報がありません。');
-  async function decode(url) {
-    if (!url) return null;
-    try {
-      const response = await fetch(url, {signal: AbortSignal.timeout(30000)});
-      if (response.ok) return await ctx.decodeAudioData(await response.arrayBuffer());
-    } catch {
-      // Some older registrations only include a subset of the audio files.
-    }
-    return null;
-  }
-
-  const [melody, mix, accompaniment] = await Promise.all(
-    [urls.melodyUrl, urls.audioUrl, urls.accompanimentUrl].map(decode)
-  );
-  const full = mix || accompaniment || melody;
-  if (!full) throw new Error('音源取得失敗');
-  if (forceEnding) {
-    const tonic = (melody ? endingNote(melody) : null) ?? (mix ? endingNote(mix) : null);
-    return estimate(full, melody, accompaniment || mix, tonic);
-  }
-  return estimate(full, melody, accompaniment || mix);
+  const response = await fetch(urls.audioUrl, {signal: AbortSignal.timeout(30000)});
+  if (!response.ok) throw new Error('再生用音源を取得できませんでした。');
+  const playback = await ctx.decodeAudioData(await response.arrayBuffer());
+  return estimate(chroma(playback), closingChroma(playback), endingNote(playback), forceEnding);
 }
 
 window.OuenkaKeys = {keys, rank, chroma, analyze, analyzeFile};

@@ -91,7 +91,7 @@ body.row-dragging *{cursor:grabbing!important}
 @media(hover:none),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 </style>
 <script src="./ouenka-favorites.js"></script><script src="./ouenka-transport.js?v=20261207-lyrics-scroll"></script>
-<script src="./ouenka-medley-core.js?v=20261205-playback-messages"></script>
+<script src="./ouenka-medley-core.js?v=20261210-nakajima-melody-pickup"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
 <script src="./lineup-settings.js?v=20261112-r362"></script>
@@ -679,13 +679,13 @@ function scheduleBuffer(ctx,buffer,when,gainNode=null){
 }
 
 let preparedOneNineAudio=null;
-function oneNineAudioKey(){return (window.OuenkaCalls?.signature()||'')+JSON.stringify(currentRows().map(r=>({name:r.name,productionNumber:r.productionNumber,songId:r.songId,tempo:r.tempo,reuseTempo:r.reuseTempo,reuseName:r.reuseName,reuseProductionNumber:r.reuseProductionNumber,audioUrl:r.audioUrl,melodyUrl:r.melodyUrl,accompanimentUrl:r.accompanimentUrl,introAccompanimentUrl:r.introAccompanimentUrl})))}
+function oneNineAudioKey(){return (localStorage.getItem('ouenkaNakajimaMode')==='1'?'nakajima:':'')+(window.OuenkaCalls?.signature()||'')+JSON.stringify(currentRows().map(r=>({name:r.name,productionNumber:r.productionNumber,songId:r.songId,tempo:r.tempo,reuseTempo:r.reuseTempo,reuseName:r.reuseName,reuseProductionNumber:r.reuseProductionNumber,audioUrl:r.audioUrl,melodyUrl:r.melodyUrl,accompanimentUrl:r.accompanimentUrl,introAccompanimentUrl:r.introAccompanimentUrl})))}
 async function makeOneNineAudio(ctx,selected,medleyOnly=false){
  audioLoadingMessageActive=true;audioLoadingMessageDismissed=false;
  try{
   setStatus('音源を読み込み中… 0 / '+selected.length,'ok');
   return await window.OuenkaMedleyCore.build(ctx,selected,{
-   opening:!medleyOnly,load:(item,file,optional)=>fetchFirstExistingAudio(ctx,item,file,optional),
+   nakajimaMode:true,opening:!medleyOnly,load:(item,file,optional)=>fetchFirstExistingAudio(ctx,item,file,optional),
    callsRows:currentRows().filter(row=>row.name),rowIndices:currentRows().map((row,i)=>row.name?i:-1).filter(i=>i>=0),
    onProgress:(loaded,total)=>setStatus('音源を読み込み中… '+loaded+' / '+total,'ok')
   });

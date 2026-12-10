@@ -11,7 +11,7 @@
 <script src="creator-password.js?v=20261203-shared-admin"></script>
 <script src="ouenka-medley-core.js"></script>
 <script src="humming-match.js?v=20261209"></script>
-<script src="key-analysis.js?v=20261209-all-ending-notes"></script>
+<script src="key-analysis.js?v=20261210-midi-first"></script>
 <style>
 [hidden]{display:none!important}
 .key-actions{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
@@ -36,7 +36,7 @@ input,select{font-size:16px}
 </section>
 <p id="status" role="status"></p>
 <section id="content" hidden>
-<p>一括登録は全曲の未登録・未確定のキーを対象にします。主旋律の最後の音を曲全体や終わりの和音と照合し、判定できたキーを保存します。判断が分かれた曲には「要確認」と候補を表示します。</p>
+<p>一括登録は全曲の未登録・未確定のキーを対象にします。抽出済みのMIDIが使える曲はメロディーからキーを判定します。それ以外の曲は再生用m4aを解析します。判断が分かれた曲には「要確認」と候補を表示します。</p>
 <div class="key-actions">
 <button id="scan" type="button">未登録を一括登録</button>
 <button id="scanAllEndings" type="button">全曲のキーを終音で一括設定（1回限り）</button>

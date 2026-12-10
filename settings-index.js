@@ -11,6 +11,14 @@ keys.id='musicalKeySettings';
 keys.className='card';
 keys.innerHTML='<h2>キー設定</h2><p>登録曲のキーを一括登録したり、曲ごとに編集したりできます。</p><a class="settings-data-link" href="key-manager.html">キー設定を開く ›</a>';
 admin.append(keys);
+const nakajima=document.createElement('section');
+nakajima.id='nakajimaModeSettings';
+nakajima.className='card';
+nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9やメドレーで、テンポ170の曲の最後の2小節を中島大輔の応援歌に差し替えます。</p><label><input type="checkbox"> 中島大輔モードを使う</label>';
+const nakajimaToggle=nakajima.querySelector('input');
+nakajimaToggle.checked=localStorage.getItem('ouenkaNakajimaMode')==='1';
+nakajimaToggle.onchange=()=>localStorage.setItem('ouenkaNakajimaMode',nakajimaToggle.checked?'1':'0');
+user.append(nakajima);
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
 const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
 function showIndex(){user.hidden=true;admin.hidden=true;index.hidden=false;toolbar.hidden=true;main.querySelector('h1').textContent='設定';if(dialog?.open)dialog.close();index.scrollIntoView({block:'start'});index.tabIndex=-1;index.focus({preventScroll:true})}

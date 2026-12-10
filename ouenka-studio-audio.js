@@ -100,6 +100,7 @@ async function build(ctx,rows,{onProgress,cancelled,onSongs}={}){
  const selected=registered.map(song=>({...window.OuenkaMedleyCore.registeredAudioUrls(song,song.name,song.productionNumber),name:song.name,tempo:song.tempo}));
  try{
   const {buffer,starts,rowIndices,barSeconds,barSecondsBySong,tempos,duration}=await window.OuenkaMedleyCore.build(ctx,selected,{
+   nakajimaMode:true,
    load:(item,file,optional)=>fetchFirstExistingAudio(ctx,item,file,optional),
    rowIndices:selected.map((_,index)=>index),callsRows:rows,onProgress,cancelled,concurrency:4
   });

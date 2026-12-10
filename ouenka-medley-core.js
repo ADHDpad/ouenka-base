@@ -29,6 +29,11 @@ function transitionSongBounds(song){
  return bounds.length?{start:Math.min(...bounds.map(b=>b.start)),end:Math.max(...bounds.map(b=>b.end))}:null;
 }
 function getTransitionOffsetSec(song,next,openingExtraSec=0){
+ if(song.nakajimaEndSec!==undefined){
+  if(tempo(song)===tempo(next))return song.nakajimaEndSec;
+  const following=transitionSongBounds(next);
+  return Math.max(song.nakajimaEndSec,song.nakajimaEndSec+barSecondsForSong(song)/2-(following?.start??0));
+ }
  if(tempo(song)!==tempo(next)){
   const current=transitionSongBounds(song),following=transitionSongBounds(next);
   if(current&&following)return Math.max(0,current.end+barSecondsForSong(song)/2-following.start);
@@ -73,6 +78,62 @@ async function resolveSongs(input,options={}){
   return {...original,...song,name:String(song.player_name??song.name),productionNumber:String(song.production_number??song.productionNumber),tempo:tempo(song)};
  });
 }
+// Locate the musical end on the 170 BPM grid, excluding whole bars of silence.
+function endingBoundary(song) {
+ const bounds=transitionSongBounds(song);
+ if(!bounds)return null;
+ const bars=Math.ceil(bounds.end/MEDLEY_BAR_SEC-.12);
+ return bars>=2?bars*MEDLEY_BAR_SEC:null;
+}
+
+function replaceEndingTrack(ctx,track,source,endSec,sourceEndSec,length,endingBars) {
+ const rate=track.sampleRate;
+ const end=Math.round(endSec*rate);
+ const start=Math.max(0,Math.round((endSec-endingBars*MEDLEY_BAR_SEC)*rate));
+ const sourceStart=Math.round(sourceEndSec*rate)-(end-start);
+ const fade=Math.max(1,Math.round(rate*.004));
+ const buffer=ctx.createBuffer(Math.max(track.numberOfChannels,source.numberOfChannels),length,rate);
+ for(let ch=0;ch<buffer.numberOfChannels;ch++){
+  const output=buffer.getChannelData(ch);
+  const original=track.getChannelData(Math.min(ch,track.numberOfChannels-1));
+  const ending=source.getChannelData(Math.min(ch,source.numberOfChannels-1));
+  output.set(original.subarray(0,start));
+  for(let frame=Math.max(0,start-fade);frame<start;frame++)output[frame]*=(start-frame)/fade;
+  for(let frame=start;frame<end;frame++){
+   const gain=Math.min(1,(frame-start)/fade,(end-frame)/fade);
+   output[frame]=(ending[sourceStart+frame-start]??0)*gain;
+  }
+ }
+ return buffer;
+}
+
+async function applyNakajimaMode(ctx,songs,items,optional) {
+ const donor={name:'中島大輔',player_name:'中島大輔',productionNumber:1,production_number:1,tempo:170};
+ const targets=songs.map((song,index)=>{
+  const item=items[index];
+  return song.tempo===170&&((item.name||item.player_name)!==donor.name||
+   String(item.productionNumber??item.production_number??1)!=='1')?endingBoundary(song):null;
+ });
+ if(targets.every(end=>end===null))return;
+ const [melody,accompaniment]=await Promise.all([
+  optional(donor,'melody.m4a'),optional(donor,'accompaniment.m4a')
+ ]);
+ if(!melody||!accompaniment)throw new PlaybackError('中島大輔モードの音源を読み込めませんでした。');
+ // The supplied stems have one lead-in bar, eight music bars, and a decay tail.
+ const sourceEnd=9*MEDLEY_BAR_SEC;
+ if(Math.min(melody.duration,accompaniment.duration)<sourceEnd-.02)throw new PlaybackError('中島大輔の末尾2小節を取得できませんでした。');
+ for(let index=0;index<songs.length;index++){
+  const end=targets[index];
+  if(end===null)continue;
+  const song=songs[index];
+  const length=Math.max(song.melody.length,song.accompaniment.length,Math.round(end*song.melody.sampleRate));
+  song.melody=replaceEndingTrack(ctx,song.melody,melody,end,sourceEnd,length,2.25);
+  song.accompaniment=replaceEndingTrack(ctx,song.accompaniment,accompaniment,end,sourceEnd,length,2);
+  song.timingAccompaniment=undefined;
+  song.nakajimaEndSec=end;
+ }
+}
+
 async function build(ctx,items,options={}){
  if(!items.length)throw Error('結合する音源がありません。');
  if(typeof options.load!=='function')throw Error('音源の読み込み処理が設定されていません。');
@@ -106,6 +167,9 @@ async function build(ctx,items,options={}){
   // Classify the body as 8/16 bars from body files, not intro-included length.
   // Keep the legacy classification when no separate body melody is available.
   if(normalMelody&&openingExtraSec>0)first.bodyDurationSec=Math.max(normalMelody.duration,first.normalAccompaniment.duration);
+ }
+ if(options.nakajimaMode&&localStorage.getItem('ouenkaNakajimaMode')==='1'){
+  await applyNakajimaMode(ctx,separated,items,optional);cancelled();
  }
  const originalStarts=buildDynamicSongStarts(separated,openingExtraSec);
  const callPlan=options.callsRows&&window.OuenkaCalls?await window.OuenkaCalls.plan(ctx,separated,originalStarts,options.callsRows):{starts:originalStarts,events:[]};cancelled();

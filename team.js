@@ -265,6 +265,7 @@ async function playTeamMedley(queue=visibleSongs()){
   if(token!==teamPlayToken){ctx.close().catch(()=>{});return}teamAudioContext=ctx;
   const cancelled=()=>{if(token!==teamPlayToken)throw Error('cancelled')};
   const timeline=await window.OuenkaMedleyCore.build(ctx,queue,{
+   nakajimaMode:true,
    load:async(song,file,optional)=>{try{return await fetchDecoded(ctx,song,file)}catch(error){if(optional)return null;throw error}},
    cancelled,onProgress:(loaded,total)=>{$('teamStatus').textContent='メドレー用音源を読み込み中… '+loaded+' / '+total}
   });cancelled();

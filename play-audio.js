@@ -82,6 +82,7 @@ async function playMedley(input,options={}){
   const cancelled=()=>{if(signal.aborted||token!==epoch)throw new DOMException('中止','AbortError')};
   songs=await window.OuenkaMedleyCore.resolveSongs(songs,{signal});cancelled();
   const built=await window.OuenkaMedleyCore.build(context,songs,{
+   nakajimaMode:true,
    load:async(song,file,optional)=>{try{return await decode(context,song,file,signal)}catch(error){cancelled();if(optional)return null;throw error}},
    cancelled,callsRows:songs
   });cancelled();
