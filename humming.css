@@ -1,18 +1,18 @@
-body{margin:0;background:#edf3f8;color:#102c45;font-family:system-ui,-apple-system,sans-serif}
-body>header{padding:10px 16px;background:#0b2f55;color:#fff}
-body>header a{color:inherit}
-main{width:min(630px,calc(100% - 30px));margin:24px auto 48px}
-[hidden]{display:none!important}
+.humming-page{margin:0;background:#edf3f8;color:#102c45;font-family:system-ui,-apple-system,sans-serif}
+.humming-page>header{padding:10px 16px;background:#0b2f55;color:#fff}
+.humming-page>header a{color:inherit}
+.humming-page main{width:min(630px,calc(100% - 30px));margin:24px auto 48px}
+ :is(.humming-page,#homeHummingDialog) [hidden]{display:none!important}
 .humming-recorder,#humming-results{border:1px solid #c4d6e5;border-radius:18px;background:#fff;padding:clamp(18px,5vw,32px)}
-h1,h2{margin:0;font-weight:850}
-h1{font-size:clamp(27px,7vw,38px)}
-h2{font-size:20px}
-p{line-height:1.6}
-button{font:inherit;cursor:pointer}
+.humming-recorder h1,#humming-results h2{margin:0;font-weight:850}
+.humming-recorder h1{font-size:clamp(27px,7vw,38px)}
+#humming-results h2{font-size:20px}
+.humming-recorder p{line-height:1.6}
+:is(.humming-page,#homeHummingDialog) button{font:inherit;cursor:pointer}
 #humming-record{min-height:54px;display:inline-flex;gap:10px;align-items:center;justify-content:center;border:0;border-radius:12px;padding:10px 20px;background:#0b4777;color:#fff;font-weight:800}
 #humming-record[data-recording="true"]{background:#9b1837}
 #humming-record:disabled{opacity:.65;cursor:wait}
-progress{width:100%;height:10px;margin-top:14px;accent-color:#9b1837}
+#humming-progress{width:100%;height:10px;margin-top:14px;accent-color:#9b1837}
 #humming-status{margin:12px 0 0}
 .humming-coverage{color:#49657c;font-size:13px;margin:8px 0 0}
 #humming-results{margin-top:14px}
@@ -22,3 +22,26 @@ progress{width:100%;height:10px;margin-top:14px;accent-color:#9b1837}
 #humming-list strong,#humming-list small{display:block;overflow-wrap:anywhere}
 #humming-list small{margin-top:3px;color:#49657c}
 .humming-play{flex:none;border:1px solid #9ab8ce;border-radius:10px;background:#eaf4fc;color:#123b5b;min-height:44px;padding:5px 12px;font-weight:750}
+
+#homeHummingDialog {
+  width: min(630px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  box-sizing: border-box;
+  border: 1px solid #c4d6e5;
+  border-radius: 18px;
+  padding: 12px;
+  background: #edf3f8;
+  color: #102c45;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#homeHummingDialog::backdrop { background: #071d33aa; }
+#humming-close { display: block; margin: 0 0 8px auto; min-height: 44px; padding: 8px 16px; }
+html body #humming-list li {
+  background: var(--humming-team-gradient,#254b70) !important;
+  color: #fff !important;
+  padding: 10px 12px;
+  border-radius: 10px;
+  margin-block: 6px;
+}
+html body #humming-list :is(strong,small) { color: #fff !important; text-shadow: 0 1px 4px #000,0 0 3px #000; }

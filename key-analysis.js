@@ -23,11 +23,12 @@ function closingChroma(buffer) {
   return chroma({sampleRate: buffer.sampleRate, getChannelData: () => samples});
 }
 
-function estimate(buffer, melody = null, harmony = buffer) {
+function estimate(buffer, melody = null, harmony = buffer, forcedTonic = undefined) {
   const whole = chroma(buffer);
   const full = rank(whole);
   const [overall, runnerUp] = full;
-  const tonic = melody ? endingNote(melody) : null;
+  const forceEnding = forcedTonic !== undefined;
+  const tonic = forceEnding ? forcedTonic : (melody ? endingNote(melody) : null);
   const ending = harmony ? closingChroma(harmony) : Array(12).fill(0);
   const peak = Math.max(...ending);
   const chordStrength = (root, third) => peak ? Math.min(
@@ -35,6 +36,7 @@ function estimate(buffer, melody = null, harmony = buffer) {
   ) / peak : 0;
 
   if (tonic === null) {
+    if (forceEnding) return {key: 'unknown', candidate: null, endingNote: null};
     // Older songs may only have a mix. Use harmony without inferring a melody note.
     const [best, next] = full.map(({key, score}) => {
       const index = keys.indexOf(key);
@@ -65,7 +67,7 @@ function estimate(buffer, melody = null, harmony = buffer) {
     overall.score - best.wholeScore >= .22) ||
     next.wholeScore - best.wholeScore >= .13 || next.chord - best.chord >= .16;
   const confirmed = !conflict && (wholeAgrees || chordAgrees) && best.score - next.score >= .065;
-  return {key: confirmed ? best.key : 'unknown', candidate: best.key, score: best.score, endingNote: names[tonic]};
+  return {key: forceEnding || confirmed ? best.key : 'unknown', candidate: best.key, score: best.score, endingNote: names[tonic]};
 }
 
 async function analyzeFile(file) {
@@ -77,7 +79,7 @@ async function analyzeFile(file) {
   }
 }
 
-async function analyze(song, ctx) {
+async function analyze(song, ctx, forceEnding = false) {
   const urls = OuenkaMedleyCore.registeredAudioUrls(song);
   if (!urls) throw new Error('音源の登録情報がありません。');
   async function decode(url) {
@@ -96,6 +98,10 @@ async function analyze(song, ctx) {
   );
   const full = mix || accompaniment || melody;
   if (!full) throw new Error('音源取得失敗');
+  if (forceEnding) {
+    const tonic = (melody ? endingNote(melody) : null) ?? (mix ? endingNote(mix) : null);
+    return estimate(full, melody, accompaniment || mix, tonic);
+  }
   return estimate(full, melody, accompaniment || mix);
 }
 

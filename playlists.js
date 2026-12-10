@@ -30,6 +30,17 @@
     return list;
   }
 
+  function applyColor(element, value) {
+    const color = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#254b70';
+    const [red, green, blue] = [1, 3, 5].map(index => {
+      const channel = parseInt(color.slice(index, index + 2), 16) / 255;
+      return channel <= .04045 ? channel / 12.92 : ((channel + .055) / 1.055) ** 2.4;
+    });
+    const luminance = .2126 * red + .7152 * green + .0722 * blue;
+    element.style.setProperty('--list-color', color);
+    element.style.setProperty('--list-ink', luminance > .179 ? '#000' : '#fff');
+  }
+
   let dialog;
   function makeDialog() {
     const style = document.createElement('style');
@@ -42,16 +53,16 @@
       .op-add h2,.op-add p{margin:0;color:inherit!important}
       .op-add h2{font-size:19px;line-height:1.4}
       .op-add .op-song{margin-top:5px;font-size:14px;overflow-wrap:anywhere;color:#405973!important}
-      .op-add .op-scroll{padding:14px 16px;overflow:auto;overscroll-behavior:contain;min-height:0}
+      .op-add .op-scroll{flex:1 1 auto;padding:14px 16px;overflow:auto;overscroll-behavior:contain;min-height:0}
       .op-add fieldset{margin:0;padding:0;border:0;min-width:0}
       .op-add legend{padding:0 0 8px;font-weight:700}
-      .op-add .op-list{display:grid;gap:7px}
-      html body .op-add label.op-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 11px;margin:0;box-sizing:border-box;border:1px solid #cbdbe8;border-radius:10px;background:#f5f9fd;color:#142d43;cursor:pointer}
-      .op-add .op-row:has(:checked){border-color:#0b62ac;background:#e3f2ff}
+      .op-add .op-list{display:grid;grid-auto-rows:max-content;gap:7px}
+      html body .op-add label.op-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 11px;margin:0;box-sizing:border-box;border:1px solid #cbdbe8;border-radius:10px;background:var(--list-color,#254b70);color:var(--list-ink,#fff);cursor:pointer}
+      .op-add .op-row:has(:checked){outline:2px solid #0b62ac;outline-offset:1px}
       .op-add .op-row:has(:disabled){cursor:default}
       html body .op-add .op-row input{margin:0;width:20px;height:20px;min-height:0;accent-color:#0b62ac}
       .op-add .op-name{overflow-wrap:anywhere;font-weight:650}
-      .op-add small{color:#405973}
+      .op-add .op-row small{color:inherit}
       .op-add details{margin-top:12px}
       .op-add summary{cursor:pointer;font-weight:700;line-height:44px;color:#145588}
       .op-add .op-create{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}
@@ -117,6 +128,7 @@
       for (const list of lists) {
         const label = document.createElement('label');
         label.className = 'op-row';
+        applyColor(label, list.color);
         const checkbox = document.createElement('input');
         checkbox.type = 'checkbox';
         checkbox.value = list.id;
@@ -188,5 +200,5 @@
     return control;
   }
 
-  window.OuenkaPlaylists = {read, write, id, clean, create, add, promptAdd, button};
+  window.OuenkaPlaylists = {read, write, id, clean, create, add, promptAdd, button, applyColor};
 })();

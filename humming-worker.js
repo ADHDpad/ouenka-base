@@ -1,11 +1,10 @@
 'use strict';
-importScripts('humming-match.js?v=20261209');
+importScripts('humming-match.js?v=20261210');
 self.onmessage=({data})=>{
   const {samples,sampleRate,songs}=data;
   try {
-    const query=OuenkaHummingMatch.extract(samples,sampleRate);
-    const results=OuenkaHummingMatch.rank(query,songs).map(({song,distance})=>({id:song.id,distance}));
-    self.postMessage({count:query.length,results});
+    const {count,results}=OuenkaHummingMatch.search(samples,sampleRate,songs);
+    self.postMessage({count,results:results.map(({song,distance})=>({id:song.id,distance}))});
   } catch (error) {
     self.postMessage({error:error.message});
   }

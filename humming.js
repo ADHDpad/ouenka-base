@@ -1,5 +1,6 @@
 (() => {
   'use strict';
+  const dialog=document.getElementById('homeHummingDialog');
   const button=document.getElementById('humming-record');
   const label=button.querySelector('span');
   const status=document.getElementById('humming-status');
@@ -8,10 +9,11 @@
   const results=document.getElementById('humming-results');
   const list=document.getElementById('humming-list');
   const preview=document.getElementById('humming-preview');
-  const maxSeconds=12;
+  const maxSeconds=16;
   let recording=null;
   let indexPromise=null;
   let playing=null;
+  let sessionGeneration=0;
 
   function showCoverage(index) {
     coverage.textContent='検索対象 '+index.songs.length+'曲 ／ 登録 '+index.total+'曲';
@@ -106,6 +108,8 @@
       const song=byId.get(id);
       if (!song) continue;
       const row=document.createElement('li');
+      const colors=window.OuenkaTeamColors;
+      if (colors) row.style.setProperty('--humming-team-gradient',colors.css(colors.get(song.team),colors.getWidth(song.team)));
       const info=document.createElement('div');
       const title=document.createElement('strong');
       const team=document.createElement('small');
@@ -142,8 +146,8 @@
 
   function analyze(samples,sampleRate,songs) {
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('./humming-worker.js?v=20261209');
-      const timeout=setTimeout(()=>finish(Error('検索に時間がかかりすぎました。もう一度お試しください。')),15000);
+      const worker=new Worker('./humming-worker.js?v=20261210');
+      const timeout=setTimeout(()=>finish(Error('検索に時間がかかりすぎました。もう一度お試しください。')),22000);
       function finish(error,value) {
         clearTimeout(timeout);
         worker.terminate();
@@ -173,6 +177,7 @@
 
   async function finishCapture(session, error) {
     if (recording!==session) return;
+    const generation=sessionGeneration;
     recording=null;
     release(session);
     progress.hidden=true;
@@ -192,9 +197,9 @@
       const index=await loadIndex();
       const songs=index.songs.slice();
       const {results,count}=await analyze(samples,session.sampleRate,songs);
-      showResults(results,count,songs);
+      if (generation===sessionGeneration) showResults(results,count,songs);
     } catch (failure) {
-      status.textContent=failure.message;
+      if (generation===sessionGeneration) status.textContent=failure.message;
     } finally {
       button.disabled=false;
     }
@@ -222,6 +227,7 @@
     results.hidden=true;
     button.disabled=true;
     status.textContent='マイクの許可を確認中…';
+    const generation=sessionGeneration;
     let context,stream,previousMode;
     try {
       try {
@@ -232,7 +238,7 @@
       context=new AudioContextClass();
       context.resume().catch(()=>{});
       stream=await navigator.mediaDevices.getUserMedia({audio:true});
-      if (!pageActive) throw new DOMException('Page closed','AbortError');
+      if (!pageActive || generation!==sessionGeneration) throw new DOMException('Page closed','AbortError');
       const source=context.createMediaStreamSource(stream);
       const processor=context.createScriptProcessor(2048,1,1);
       const gain=context.createGain();
@@ -266,26 +272,52 @@
       button.disabled=false;
       button.dataset.recording='true';
       label.textContent='録音を止めて検索';
-      status.textContent='録音中です。最長12秒で検索を始めます。';
+      status.textContent='録音中です。最長16秒で検索を始めます。';
     } catch (error) {
       stream?.getTracks().forEach(track=>track.stop());
       context?.close().catch(()=>{});
       restoreAudioSession(previousMode);
-      status.textContent=microphoneMessage(error);
+      if (generation===sessionGeneration) status.textContent=microphoneMessage(error);
       button.disabled=false;
     }
   });
 
   preview.addEventListener('ended',clearPreview);
-  window.addEventListener('pagehide',()=>{
-    pageActive=false;
-    const session=recording;
-    if (session) {
+  function closeSearch() {
+    sessionGeneration++;
+    if (recording) {
+      const session=recording;
       recording=null;
       release(session);
+      button.disabled=false;
     }
+    progress.hidden=true;
+    button.dataset.recording='false';
+    label.textContent='録音を始める';
+    status.textContent='';
     clearPreview();
+  }
+  function prepare() {
+    loadIndex().catch(error=>{if (!recording && !button.disabled) status.textContent=error.message;});
+  }
+  if (dialog) {
+    document.getElementById('humming-close').onclick=()=>dialog.close();
+    dialog.addEventListener('close',closeSearch);
+    document.addEventListener('click',event=>{
+      const link=event.target.closest('a[href="humming.html"]');
+      if (!link || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      const menu=link.closest('dialog');
+      if (menu?.open) menu.close();
+      if (!dialog.open) dialog.showModal();
+      prepare();
+    });
+  } else {
+    prepare();
+  }
+  window.addEventListener('pagehide',()=>{
+    pageActive=false;
+    closeSearch();
   });
-  window.addEventListener('pageshow',()=>{pageActive=true});
-  loadIndex().catch(error=>{if (!recording && !button.disabled) status.textContent=error.message});
+  window.addEventListener('pageshow',()=>{pageActive=true;});
 })();

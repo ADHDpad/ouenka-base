@@ -4,7 +4,6 @@
  if(className)node.className=className;
  return node;
 }
-function ink(color){const c=/^#[0-9a-f]{6}$/i.test(color||'')?color:'#254b70';const a=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*a[0]+.7152*a[1]+.0722*a[2]>.179?'#111827':'#fff';}
 let playbackRequest=0;
 async function playIndividual(song){
  const player={...song,...P.clean(song)};
@@ -100,6 +99,7 @@ function render(){
  const lists=P.read();
  if(!lists.some(list=>list.id===active))active=lists[0]?.id??null;
  const listArea=$('lists');
+ const scrollTop=listArea.scrollTop;
  listArea.replaceChildren(...lists.map(list=>{
   const choice=btn('',()=>{
    active=list.id;
@@ -109,8 +109,7 @@ function render(){
   });
   choice.className='playlist-choice';
   choice.setAttribute('aria-pressed',String(list.id===active));
-  choice.style.setProperty('--list-color',list.color||'#254b70');
-  choice.style.setProperty('--list-ink',ink(list.color));
+  P.applyColor(choice,list.color);
   choice.append(element('strong',list.name),element('small',list.songs.length+'曲'));
   return swipeRow(list,choice,row=>{
    for(const other of listArea.querySelectorAll('.playlist-swipe-row.is-open')){
@@ -118,6 +117,7 @@ function render(){
    }
   });
  }));
+ listArea.scrollTop=scrollTop;
  if(!lists.length)listArea.append(element('p','プレイリストはありません。','muted'));
 
  const list=current();
@@ -180,4 +180,4 @@ function move(i,d){mutate(p=>{if(i+d>=0&&i+d<p.songs.length)[p.songs[i],p.songs[
  }));
  if(query&&!matches.length)result.append(element('p','該当する選手はいません','muted'));
 }
-function openMedley(songs,title){if(!songs.length)return status('曲を追加してください。');if(!confirm('現在のメドレー編集内容を入れ替えますか？'))return;sessionStorage.setItem('ouenkaPlaylistImportV1',JSON.stringify({title,rows:songs.map(s=>({name:s.player_name??s.name,productionNumber:String(s.production_number??s.productionNumber),team:s.team,lyrics:s.lyrics,songId:String(s.id??'')}))}));location.href='medley.html?from=playlist'}$('new').onclick=()=>{const n=prompt('プレイリスト名');if(n?.trim()){active=P.create(n.trim()).id;render()}};$('rename').onclick=()=>{const n=prompt('名前',current().name);if(n?.trim())mutate(p=>p.name=n.trim())};$('color').oninput=()=>{const a=P.read(),p=a.find(p=>p.id===active);if(!p)return;p.color=$('color').value;P.write(a);document.querySelectorAll('.playlist-choice[aria-pressed=true]').forEach(el=>{el.style.setProperty('--list-color',p.color);el.style.setProperty('--list-ink',ink(p.color));});};$('color').onchange=()=>mutate(p=>p.color=$('color').value);$('delete').onclick=()=>deletePlaylist(active);$('query').oninput=search;$('clearQuery').onclick=()=>{$('query').value='';search();$('query').focus()};$('play').onclick=()=>openMedley(current().songs.map(resolve),current().name);$('shuffle').onclick=()=>{const a=current().songs.map(resolve);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}openMedley(a,current().name)};$('share').onclick=async()=>{try{const p=current(),code=await OuenkaPlaylistShare.encode(OuenkaPlaylistShare.fromSongs(p.songs.map(s=>P.clean(resolve(s))),p.name));prompt('共有コード',code)}catch(e){status(e.message)}};$('import').onclick=async()=>{const code=prompt('共有コード');if(!code)return;try{const p=await OuenkaPlaylistShare.decode(code);active=P.create(p.title,p.rows.filter(r=>r.name)).id;render()}catch(e){status(e.message)}};render();fetch(api,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{catalog=d.songs||[];render()}).catch(()=>status('曲一覧の取得に失敗しました。再読み込みしてください。'));})();
+function openMedley(songs,title){if(!songs.length)return status('曲を追加してください。');if(!confirm('現在のメドレー編集内容を入れ替えますか？'))return;sessionStorage.setItem('ouenkaPlaylistImportV1',JSON.stringify({title,rows:songs.map(s=>({name:s.player_name??s.name,productionNumber:String(s.production_number??s.productionNumber),team:s.team,lyrics:s.lyrics,songId:String(s.id??'')}))}));location.href='medley.html?from=playlist'}$('new').onclick=()=>{const n=prompt('プレイリスト名');if(n?.trim()){active=P.create(n.trim()).id;render()}};$('rename').onclick=()=>{const n=prompt('名前',current().name);if(n?.trim())mutate(p=>p.name=n.trim())};$('color').oninput=()=>{const a=P.read(),p=a.find(p=>p.id===active);if(!p)return;p.color=$('color').value;P.write(a);document.querySelectorAll('.playlist-choice[aria-pressed=true]').forEach(el=>{P.applyColor(el,p.color);});};$('color').onchange=()=>mutate(p=>p.color=$('color').value);$('delete').onclick=()=>deletePlaylist(active);$('query').oninput=search;$('clearQuery').onclick=()=>{$('query').value='';search();$('query').focus()};$('play').onclick=()=>openMedley(current().songs.map(resolve),current().name);$('shuffle').onclick=()=>{const a=current().songs.map(resolve);for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}openMedley(a,current().name)};$('share').onclick=async()=>{try{const p=current(),code=await OuenkaPlaylistShare.encode(OuenkaPlaylistShare.fromSongs(p.songs.map(s=>P.clean(resolve(s))),p.name));prompt('共有コード',code)}catch(e){status(e.message)}};$('import').onclick=async()=>{const code=prompt('共有コード');if(!code)return;try{const p=await OuenkaPlaylistShare.decode(code);active=P.create(p.title,p.rows.filter(r=>r.name)).id;render()}catch(e){status(e.message)}};render();fetch(api,{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json()}).then(d=>{catalog=d.songs||[];render()}).catch(()=>status('曲一覧の取得に失敗しました。再読み込みしてください。'));})();

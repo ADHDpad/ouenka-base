@@ -122,3 +122,12 @@ html body #songs .info > .song-key-badge {
   font-weight: 800;
   line-height: 1;
 }
+
+.team-achievements > summary {
+  font-size: 19px;
+  min-height: 44px;
+  padding-block: 7px;
+}
+.team-achievements:not([open]) {
+  padding-block: 0;
+}
