@@ -16,13 +16,11 @@ a, button, select { font: inherit; }
 .filters label { display: grid; gap: 3px; font-size: .85rem; min-width: 0; }
 .filters select { max-width: min(260px, 80vw); background: #fff; color: #18344e; font-size: 1rem; }
 #analysisStatus { margin: 8px 0; font-size: .9rem; }
-.totals { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 8px; margin: 12px 0 0; }
+.totals { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 12px 0 0; }
 .totals > div { background: #edf3f8; color: #153654; border-radius: 10px; padding: 12px; }
 .totals > div:first-child { color: #fff; background: #173e64; }
 .totals dt { font-size: .82rem; font-weight: 650; }
 .totals dd { margin: 2px 0 0; font-size: clamp(1.2rem,4vw,1.85rem); font-weight: 750; font-variant-numeric: tabular-nums; }
-.breakdowns { display: grid; grid-template-columns: minmax(0,1.35fr) minmax(0,1fr); gap: 14px; align-items: start; }
-.side { display: grid; gap: 14px; }
 table { width: 100%; border-collapse: collapse; }
 th, td { padding: 8px 4px; border-bottom: 1px solid #e0e8ef; font-size: .88rem; }
 th { text-align: left; }
@@ -31,14 +29,44 @@ progress { display: block; width: 100%; min-width: 36px; height: 9px; accent-col
 .analysis-links a { background: #fff; color: #17466c; }
 :focus-visible { outline: 3px solid #2785ca; outline-offset: 2px; }
 @media (max-width: 660px) {
-  .breakdowns { grid-template-columns: minmax(0,1fr); }
-  .totals { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .totals > div { padding: 9px 6px; }
 }
 
- .totals>div:nth-child(2){background:#d1fae5;color:#065f46}.totals>div:nth-child(3){background:#ffedd5;color:#9a3412}.totals>div:nth-child(4){background:#ede9fe;color:#5b21b6}.panel[aria-labelledby=teamTitle]{border-top:5px solid #2563eb}.panel[aria-labelledby=tempoTitle]{border-top:5px solid #0891b2}.panel[aria-labelledby=yearTitle]{border-top:5px solid #7c3aed}#analysisTempos progress{accent-color:#0891b2}#analysisYears progress{accent-color:#16a34a}#analysisYears tr:nth-child(3) progress{accent-color:#ea580c}#analysisTeams tr:nth-child(3n) progress{accent-color:#7c3aed}#analysisTeams tr:nth-child(3n+1) progress{accent-color:#0284c7}
 
 .analysis-extra { display: grid; gap: 10px; }
 .analysis-extra summary { padding: 9px 0; min-height: 44px; font-weight: 750; cursor: pointer; }
 .analysis-extra .panel { padding-block: 6px; }
 .analysis-extra .panel[open] { padding-bottom: 14px; }
 .analysis-scroll { max-height: 26rem; overflow: auto; }
+
+main { gap: 18px; padding-top: clamp(18px, 4vw, 34px); }
+main > h1 { font-size: clamp(1.55rem, 4.8vw, 2.15rem); letter-spacing: .015em; }
+main .panel { min-width: 0; box-shadow: 0 4px 14px #1234530d; }
+[data-accent="blue"], #analysisBreakdowns { --accent: #1d4ed8; --tint: #eff6ff; }
+[data-accent="teal"] { --accent: #0f766e; --tint: #ecfdf5; }
+[data-accent="purple"] { --accent: #6d28d9; --tint: #f5f3ff; }
+[data-accent="rose"] { --accent: #a21d59; --tint: #fdf2f8; }
+[data-accent="amber"] { --accent: #92400e; --tint: #fffbeb; }
+main .panel { border-top: 4px solid var(--accent,#2563eb); }
+.analysis-controls .filters { gap: 10px; }
+.analysis-controls select { width: 100%; }
+.analysis-extra { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; align-items: start; }
+.analysis-extra .panel { padding: 0 clamp(12px,2vw,20px); }
+.analysis-extra summary { min-height: 50px; color: var(--accent); padding-block: 13px; }
+.analysis-extra details:has(#analysisLyrics) { grid-column: 1 / -1; }
+.analysis-extra p { margin: 3px 0 10px; font-size: .88rem; }
+.analysis-extra a { color: var(--accent); }
+.analysis-scroll thead th { position: sticky; top: 0; }
+main table { margin-top: 10px; }
+main th, main td { padding: 9px 8px; overflow-wrap: anywhere; }
+main thead th { background: var(--tint,#eff6ff); color: var(--accent,#1d4ed8); }
+main tbody tr:nth-child(even) { background: #f6f9fc; }
+#analysisLyrics tbody tr:nth-child(-n+3) th { color: var(--accent); font-weight: 800; }
+@media (max-width: 660px) {
+  .analysis-extra { grid-template-columns: minmax(0,1fr); }
+  .analysis-controls .filters { width: 100%; }
+  .analysis-controls .filters label { flex: 1; }
+}
+
+.totals > div:nth-child(2) { background: #d1fae5; color: #065f46; }
+.totals > div:nth-child(3) { background: #ffedd5; color: #9a3412; }

@@ -7,7 +7,7 @@
   const maximumLag = 106;
   const median = values => values.slice().sort((a,b) => a-b)[Math.floor(values.length/2)];
 
-  function estimatePitch(samples, offset, difference, energyFloor, threshold) {
+  function estimatePitch(samples, offset, difference, energyFloor) {
     let energy = 0;
     for (let i=0; i<frameLength; i++) energy += samples[offset+i] ** 2;
     const amplitude = Math.sqrt(energy/frameLength);
@@ -21,7 +21,7 @@
     }
     let selected = 0;
     for (let lag=minimumLag; lag<maximumLag; lag++) {
-      if (difference[lag] < threshold) {
+      if (difference[lag] < .19) {
         while (lag+1<maximumLag && difference[lag+1]<difference[lag]) lag++;
         selected = lag;
         break;
@@ -34,7 +34,7 @@
     return {pitch:69+12*Math.log2(rate/period/440), amplitude};
   }
 
-  function extract(samples, sampleRate, {threshold=.19, minFrames=5}={}) {
+  function extract(samples, sampleRate) {
     const length=Math.floor(samples.length*rate/sampleRate);
     const signal=new Float32Array(length);
     let mean=0;
@@ -51,7 +51,7 @@
     let peak=0;
     for (const sample of signal) peak=Math.max(peak,Math.abs(sample));
     for (let offset=0; offset+frameLength+maximumLag<length; offset+=hop) {
-      frames.push(estimatePitch(signal,offset,difference,Math.max(.0025,peak*.012),threshold));
+      frames.push(estimatePitch(signal,offset,difference,Math.max(.0025,peak*.012)));
     }
     const smoothed=frames.map(({pitch,amplitude},i) => {
       if (pitch===undefined) return {amplitude};
@@ -75,7 +75,7 @@
       group.peak=Math.max(amplitude,group.peak);
       group.lastAmplitude=amplitude;
     }
-    return groups.filter(group=>group.values.length>=minFrames && group.last-group.start>=minFrames-1)
+    return groups.filter(group=>group.values.length>=5 && group.last-group.start>=4)
       .map(group=>[median(group.values),group.start*hop/rate]).slice(0,32);
   }
 
@@ -147,30 +147,5 @@
       .slice(0,6);
   }
 
-  function search(samples, sampleRate, songs) {
-    const clear = extract(samples,sampleRate);
-    const soft = extract(samples,sampleRate,{threshold:.25,minFrames:4});
-    function tune(notes) {
-      const drift = median(notes.map(([pitch])=>pitch-Math.round(pitch))) || 0;
-      return notes.map(([pitch,time])=>[pitch-drift,time]);
-    }
-    const main = tune(clear), alternate = tune(soft);
-    const same = main.length===alternate.length && main.every(([pitch,time],i)=>
-      Math.abs(pitch-alternate[i][0])<.18 && Math.abs(time-alternate[i][1])<.04);
-    const rankings = rank(main,songs);
-    if (!same) {
-      const candidates = new Map(rankings.map(result=>[result.song.id,result]));
-      for (const result of rank(alternate,songs)) {
-        const existing = candidates.get(result.song.id);
-        const distance = existing ? Math.min(existing.distance,result.distance) - .035 :
-          result.distance + (main.length>=5 ? .08 : 0);
-        candidates.set(result.song.id,{...result,distance});
-      }
-      return {count:Math.max(clear.length,soft.length),results:[...candidates.values()]
-        .sort((a,b)=>a.distance-b.distance).slice(0,6)};
-    }
-    return {count:clear.length,results:rankings};
-  }
-
-  globalThis.OuenkaHummingMatch={extract,rank,search};
+  globalThis.OuenkaHummingMatch={extract,rank};
 })();

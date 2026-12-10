@@ -13,20 +13,44 @@
   const favorites = window.OuenkaFavorites;
   const stats = window.OuenkaStats;
   let songs = [];
-  let statsState = 'idle';
+  const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ja',{granularity:'word'}) : null;
+  const wordCache = new Map();
+  const commonWords = new Set('この その あの どの これ それ あれ こと もの ため よう ここ そこ いる ある なる する できる です ます ない たい そして から まで でも'.split(' '));
+
+  function lyricWords(lyrics) {
+    if (wordCache.has(lyrics)) return wordCache.get(lyrics);
+    const text = String(lyrics ?? '').normalize('NFKC').toLowerCase()
+      .replace(/<[^>]*>|&(?:#\d+|#x[0-9a-f]+|[a-z]+);/gi,' ');
+    const tokens = segmenter
+      ? [...segmenter.segment(text)].filter(item => item.isWordLike).map(item => item.segment)
+      : text.match(/[\p{Script=Han}]{1,}|[\p{Script=Katakana}ー]{2,}|[a-z]+/gu) || [];
+    const words = tokens.filter(word => !commonWords.has(word) &&
+      (/\p{Script=Han}/u.test(word) || (/^[\p{L}ー]+$/u.test(word) && word.length >= 2)));
+    wordCache.set(lyrics,words);
+    return words;
+  }
+
+  function renderLyrics(filtered) {
+    const counts = new Map();
+    for (const song of filtered) {
+      const words = lyricWords(song.lyrics);
+      for (const word of words) {
+        if (!counts.has(word)) counts.set(word,{occurrences:0,songs:0});
+        counts.get(word).occurrences++;
+      }
+      for (const word of new Set(words)) counts.get(word).songs++;
+    }
+    const ranked = [...counts].sort(([a,x],[b,y]) =>
+      y.occurrences-x.occurrences || y.songs-x.songs || a.localeCompare(b,'ja'));
+    showRows('analysisLyrics',['単語','使用曲数','登場回数'],ranked.slice(0,30).map(([word,count]) =>
+      [word,countLabel.format(count.songs)+'曲',countLabel.format(count.occurrences)+'回']),
+      '対象曲に集計できる歌詞がありません。');
+  }
 
   function element(tag, text) {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
     return node;
-  }
-
-  function hasYear(song) {
-    let years = song.usage_years;
-    if (typeof years === 'string') {
-      try { years = JSON.parse(years); } catch { return false; }
-    }
-    return Array.isArray(years) && years.some(year => Number.isInteger(year) && year >= 1936);
   }
 
   function group(rows, label) {
@@ -116,43 +140,22 @@
 
     showTable('analysisKeys','キー',group(filtered,song =>
       song.musical_key === 'unknown' ? '未確定' : song.musical_key || '未登録'),filtered.length);
-    const prefecture = /北海道|東京都|京都府|大阪府|[\p{Script=Han}]{2,3}県/u;
-    const birthplaces = group(filtered,song => {
-      const place = song.birth_prefecture || song.birthplace || song.birth_place || song.prefecture || song.出身地;
-      return String(place ?? '').trim().match(prefecture)?.[0] ?? '出身都道府県未登録';
-    });
-    showTable('analysisBirthplaces','出身都道府県',birthplaces,filtered.length);
-
     const names = new Set(filtered.map(song => song.name.normalize('NFKC').trim()));
     const plays = group(playEvents().map(event => event.name.normalize('NFKC').trim())
       .filter(name => names.has(name)),name => name);
     showRows('analysisPlays',['選手','再生回数'],plays.map(([name,count]) => [name,countLabel.format(count)+'回']),
       '対象曲の再生履歴はありません。');
 
-    const lyrics = statsState === 'loaded' ? filtered.map(song => ({song,record:stats.get(song).lyrics}))
-      .filter(({record}) => record?.total > 0)
-      .sort((a,b) => b.record.correct/b.record.total - a.record.correct/a.record.total ||
-        b.record.total-a.record.total || a.song.name.localeCompare(b.song.name,'ja')) : [];
-    const lyricsStatus = {
-      idle:'集計を開くと歌詞クイズの成績を読み込みます。',
-      loading:'歌詞クイズ成績を読み込み中…',
-      failed:'歌詞クイズ成績を取得できませんでした。一覧を開き直すと再試行します。',
-      loaded:'対象曲の歌詞クイズ成績はありません。'
-    };
-    showRows('analysisLyrics',['応援歌','正解 / 出題','正答率'],lyrics.map(({song,record}) => [
-      `${song.name}（${teamName(song)} #${song.productionNumber}）`,
-      `${record.correct} / ${record.total}問`,`${(record.correct/record.total*100).toFixed(1)}%`
-    ]),lyricsStatus[statsState]);
+    renderLyrics(filtered);
   }
 
   function render() {
     const filtered = songs.filter(song => (!team.value || song.team === team.value) &&
       (usage.value === 'all' || inUse(song) === (usage.value === 'active')));
     const active = filtered.filter(inUse).length;
-    const dated = filtered.filter(hasYear).length;
     const total = filtered.length;
     const metrics = [
-      ['登録曲数',total], ['使用中',active], ['現在未使用',total-active], ['使用年度登録済み',dated]
+      ['登録曲数',total], ['使用中',active], ['現在未使用',total-active]
     ];
     totals.replaceChildren(...metrics.map(([label,count]) => {
       const metric = element('div');
@@ -160,8 +163,6 @@
       return metric;
     }));
     showTable('analysisTeams','球団',group(filtered,song => song.team || '球団未設定'),total);
-    showTable('analysisTempos','テンポ',group(filtered,song => Number(song.tempo)>0 ? Number(song.tempo)+' BPM' : '未設定'),total);
-    showTable('analysisYears','登録状況',total ? [['登録済み',dated],['未登録',total-dated]] : [],total);
     renderExtra(filtered);
     totals.hidden = breakdowns.hidden = $('analysisExtra').hidden = false;
     status.textContent = total ? '' : '絞り込み条件に合う応援歌はありません。';
@@ -172,6 +173,7 @@
     retry.hidden = true;
     try {
       songs = await window.OuenkaCatalog.load();
+      wordCache.clear();
       const teams = [...new Set(songs.map(song => song.team).filter(Boolean))].sort((a,b) => a.localeCompare(b,'ja'));
       team.replaceChildren(new Option('全球団',''), ...teams.map(name => new Option(name,name)));
       team.disabled = usage.disabled = false;
@@ -182,14 +184,6 @@
     }
   }
 
-  const lyricsPanel = $('analysisLyrics').closest('details');
-  lyricsPanel.addEventListener('toggle',async () => {
-    if (!lyricsPanel.open || !['idle','failed'].includes(statsState)) return;
-    statsState = 'loading';
-    render();
-    statsState = await stats.load() ? 'loaded' : 'failed';
-    render();
-  });
   window.addEventListener('ouenka-favorites-change',render);
   window.addEventListener('pageshow',event => { if (event.persisted) render(); });
   team.addEventListener('change',render);

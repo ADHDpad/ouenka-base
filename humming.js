@@ -9,7 +9,7 @@
   const results=document.getElementById('humming-results');
   const list=document.getElementById('humming-list');
   const preview=document.getElementById('humming-preview');
-  const maxSeconds=16;
+  const maxSeconds=12;
   let recording=null;
   let indexPromise=null;
   let playing=null;
@@ -146,7 +146,7 @@
 
   function analyze(samples,sampleRate,songs) {
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('./humming-worker.js?v=20261210');
+      const worker=new Worker('./humming-worker.js?v=20261210-stable');
       const timeout=setTimeout(()=>finish(Error('検索に時間がかかりすぎました。もう一度お試しください。')),22000);
       function finish(error,value) {
         clearTimeout(timeout);
@@ -272,7 +272,7 @@
       button.disabled=false;
       button.dataset.recording='true';
       label.textContent='録音を止めて検索';
-      status.textContent='録音中です。最長16秒で検索を始めます。';
+      status.textContent='録音中です。最長12秒で検索を始めます。';
     } catch (error) {
       stream?.getTracks().forEach(track=>track.stop());
       context?.close().catch(()=>{});
