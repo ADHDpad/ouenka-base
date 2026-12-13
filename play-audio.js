@@ -49,13 +49,18 @@ async function play(song,options={}){
  try{
   context=await window.ouenkaAudioRecovery.consumeGestureContext();if(token!==epoch){context.close().catch(()=>{});return null}ctx=context;
   song=window.OuenkaQuizMetadata?.merge(song)||song;const normal=!!options.mask;
-  const buffers=options.registeredSingle?await playlistBuffers(context,song,signal):options.chordOnly?[await decode(context,song,'accompaniment.m4a',signal)]:await Promise.all([
+  let buffers=options.registeredSingle?await playlistBuffers(context,song,signal):options.chordOnly?[await decode(context,song,'accompaniment.m4a',signal)]:await Promise.all([
    decode(context,song,normal?'melody.m4a':'audio.m4a',signal),
    normal?decode(context,song,'accompaniment.m4a',signal):decode(context,song,'intro_accompaniment.m4a',signal).catch(()=>decode(context,song,'accompaniment.m4a',signal))
   ]);
   if(token!==epoch)return null;
   const accompanimentIndex=buffers.length-1;
   if(!options.registeredSingle)buffers[accompanimentIndex]=window.OuenkaPlaybackSpeed.tuneAccompaniment(context,song,buffers[accompanimentIndex]);
+  if(options.full&&!options.mask&&!options.chordOnly&&window.OuenkaMedleyCore?.applyNakajimaSingle){
+   buffers=await window.OuenkaMedleyCore.applyNakajimaSingle(context,song,buffers,
+    (item,file)=>decode(context,item,file,signal).catch(()=>null));
+   if(token!==epoch)return null;
+  }
   const barSeconds=60/(Number(song.tempo||song.bpm)||170)*4;
   const bodyOffset=normal&&!options.chordOnly?Math.max(0,(Number(song.mainStartBar||song.main_start_bar||1)-1)*barSeconds):0;
   const duration=Math.max(...buffers.map(b=>b.duration))-bodyOffset;

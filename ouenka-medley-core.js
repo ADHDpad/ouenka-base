@@ -30,8 +30,12 @@ function transitionSongBounds(song){
 }
 function getTransitionOffsetSec(song,next,openingExtraSec=0){
  if(song.nakajimaEndSec!==undefined){
-  if(tempo(song)===tempo(next))return song.nakajimaEndSec;
   const following=transitionSongBounds(next);
+  if(tempo(song)===tempo(next)){
+   const bar=barSecondsForSong(next);
+   const leadBars=Math.floor((following?.start??0)/bar+.02);
+   return Math.max(0,song.nakajimaEndSec-leadBars*bar);
+  }
   return Math.max(song.nakajimaEndSec,song.nakajimaEndSec+barSecondsForSong(song)/2-(following?.start??0));
  }
  if(tempo(song)!==tempo(next)){
@@ -82,29 +86,46 @@ async function resolveSongs(input,options={}){
 function endingBoundary(song) {
  const bounds=transitionSongBounds(song);
  if(!bounds)return null;
- const bars=Math.ceil(bounds.end/MEDLEY_BAR_SEC-.12);
- return bars>=2?bars*MEDLEY_BAR_SEC:null;
+ const bars=Math.floor(bounds.end/MEDLEY_BAR_SEC+.12);
+ return bars>=3?bars*MEDLEY_BAR_SEC:null;
 }
 
-function replaceEndingTrack(ctx,track,source,endSec,sourceEndSec,length,endingBars) {
+function replaceEndingTrack(ctx,track,source,endSec,sourceEndSec,length,melodyTrack) {
  const rate=track.sampleRate;
  const end=Math.round(endSec*rate);
- const start=Math.max(0,Math.round((endSec-endingBars*MEDLEY_BAR_SEC)*rate));
+ const start=Math.max(0,end-Math.round((melodyTrack?2.25:2)*MEDLEY_BAR_SEC*rate));
  const sourceStart=Math.round(sourceEndSec*rate)-(end-start);
- const fade=Math.max(1,Math.round(rate*.004));
+ const tailEnd=Math.min(length,start+source.length-sourceStart);
+ const outgoingFade=Math.max(1,Math.round(rate*.024));
+ const chordFade=Math.max(1,Math.round(rate*.032));
+ const tailFade=Math.max(1,Math.round(rate*.004));
  const buffer=ctx.createBuffer(Math.max(track.numberOfChannels,source.numberOfChannels),length,rate);
  for(let ch=0;ch<buffer.numberOfChannels;ch++){
   const output=buffer.getChannelData(ch);
   const original=track.getChannelData(Math.min(ch,track.numberOfChannels-1));
   const ending=source.getChannelData(Math.min(ch,source.numberOfChannels-1));
   output.set(original.subarray(0,start));
-  for(let frame=Math.max(0,start-fade);frame<start;frame++)output[frame]*=(start-frame)/fade;
-  for(let frame=start;frame<end;frame++){
-   const gain=Math.min(1,(frame-start)/fade,(end-frame)/fade);
-   output[frame]=(ending[sourceStart+frame-start]??0)*gain;
+  if(melodyTrack){
+   for(let frame=Math.max(0,start-outgoingFade);frame<start;frame++){
+    output[frame]*=Math.sin((start-frame)/outgoingFade*Math.PI/2);
+   }
+  }
+  for(let frame=start;frame<tailEnd;frame++){
+   const replacementGain=melodyTrack?1:Math.min(1,(frame-start)/chordFade);
+   const tailGain=Math.min(1,(tailEnd-frame)/tailFade);
+   output[frame]=(ending[sourceStart+frame-start]??0)*tailGain*replacementGain
+    +(original[frame]??0)*(1-replacementGain);
   }
  }
  return buffer;
+}
+
+async function loadNakajimaStem(ctx,optional,donor,file) {
+ try{
+  const response=await fetch('./nakajima-ending/'+file,{signal:AbortSignal.timeout(10000)});
+  if(response.ok)return await ctx.decodeAudioData(await response.arrayBuffer());
+ }catch{}
+ return optional(donor,file);
 }
 
 async function applyNakajimaMode(ctx,songs,items,optional) {
@@ -116,7 +137,8 @@ async function applyNakajimaMode(ctx,songs,items,optional) {
  });
  if(targets.every(end=>end===null))return;
  const [melody,accompaniment]=await Promise.all([
-  optional(donor,'melody.m4a'),optional(donor,'accompaniment.m4a')
+  loadNakajimaStem(ctx,optional,donor,'melody.m4a'),
+  loadNakajimaStem(ctx,optional,donor,'accompaniment.m4a')
  ]);
  if(!melody||!accompaniment)throw new PlaybackError('中島大輔モードの音源を読み込めませんでした。');
  // The supplied stems have one lead-in bar, eight music bars, and a decay tail.
@@ -126,12 +148,30 @@ async function applyNakajimaMode(ctx,songs,items,optional) {
   const end=targets[index];
   if(end===null)continue;
   const song=songs[index];
-  const length=Math.max(song.melody.length,song.accompaniment.length,Math.round(end*song.melody.sampleRate));
-  song.melody=replaceEndingTrack(ctx,song.melody,melody,end,sourceEnd,length,2.25);
-  song.accompaniment=replaceEndingTrack(ctx,song.accompaniment,accompaniment,end,sourceEnd,length,2);
+  const rate=song.melody.sampleRate;
+  const releaseFrames=Math.max(0,Math.max(melody.length,accompaniment.length)-Math.round(sourceEnd*rate));
+  const length=Math.max(song.melody.length,song.accompaniment.length,Math.round(end*rate)+releaseFrames);
+  song.melody=replaceEndingTrack(ctx,song.melody,melody,end,sourceEnd,length,true);
+  song.accompaniment=replaceEndingTrack(ctx,song.accompaniment,accompaniment,end,sourceEnd,length,false);
   song.timingAccompaniment=undefined;
   song.nakajimaEndSec=end;
  }
+}
+
+function nakajimaModeEnabled() {
+ return localStorage.getItem('ouenkaNakajimaMode')==='1';
+}
+
+async function applyNakajimaSingle(ctx,item,buffers,load) {
+ if(!nakajimaModeEnabled()||tempo(item)!==170)return buffers;
+ const [melody,accompaniment]=buffers;
+ const song={tempo:tempo(item),melody,accompaniment:accompaniment||melody};
+ if(!accompaniment){
+  song.timingAccompaniment=melody;
+  song.accompaniment=ctx.createBuffer(1,melody.length,melody.sampleRate);
+ }
+ await applyNakajimaMode(ctx,[song],[item],load);
+ return song.nakajimaEndSec===undefined?buffers:[song.melody,song.accompaniment];
 }
 
 async function build(ctx,items,options={}){
@@ -168,7 +208,7 @@ async function build(ctx,items,options={}){
   // Keep the legacy classification when no separate body melody is available.
   if(normalMelody&&openingExtraSec>0)first.bodyDurationSec=Math.max(normalMelody.duration,first.normalAccompaniment.duration);
  }
- if(options.nakajimaMode&&localStorage.getItem('ouenkaNakajimaMode')==='1'){
+ if(options.nakajimaMode&&nakajimaModeEnabled()){
   await applyNakajimaMode(ctx,separated,items,optional);cancelled();
  }
  const originalStarts=buildDynamicSongStarts(separated,openingExtraSec);
@@ -222,13 +262,13 @@ function mixSmoothIndependent(ctx,songs,intro,starts,range=null,destination=null
   return active;
  }
 
- function addIndependentTrack(out,cur,curStart,next,nextStart,ch,chunkStart){
+ function addIndependentTrack(out,cur,curStart,next,nextStart,ch,chunkStart,fadeSec=.003){
   const src=cur.getChannelData(Math.min(ch,cur.numberOfChannels-1));
   const from=Math.max(0,chunkStart-curStart),to=Math.min(src.length,chunkStart+out.length-curStart);
   if(from>=to)return;
   const overlapStart=next?Math.max(0,nextStart-curStart):src.length;
   const overlapEnd=next?Math.min(src.length,nextStart+next.length-curStart):0;
-  const fadeFrames=Math.max(1,Math.round(sampleRate*0.003)),gainStep=1/fadeFrames;
+  const fadeFrames=Math.max(1,Math.round(sampleRate*fadeSec)),gainStep=1/fadeFrames;
   const offset=curStart-chunkStart;
   // Non-overlapping audio can be added without measuring activity or updating gain.
   if(overlapEnd<=overlapStart||to<=overlapStart||from>overlapEnd+fadeFrames){
@@ -263,8 +303,9 @@ function mixSmoothIndependent(ctx,songs,intro,starts,range=null,destination=null
    }
    for(let i=0;i<songs.length;i++){
     const next=songs[i+1],nextStart=startFrames[i+1]??0;
-    addIndependentTrack(melody,songs[i].melody,startFrames[i],next?.melody,nextStart,ch,chunkStart);
-    addIndependentTrack(chords,songs[i].accompaniment,startFrames[i],next?.accompaniment,nextStart,ch,chunkStart);
+    const fadeSec=songs[i].nakajimaEndSec===undefined?.003:.028;
+    addIndependentTrack(melody,songs[i].melody,startFrames[i],next?.melody,nextStart,ch,chunkStart,fadeSec);
+    addIndependentTrack(chords,songs[i].accompaniment,startFrames[i],next?.accompaniment,nextStart,ch,chunkStart,fadeSec);
    }
    let peak=levels.peak;
    for(let i=0;i<length;i++){
@@ -338,7 +379,7 @@ function seamless(ctx,first,normal,decorate=(buffer)=>buffer){
  starts.push(...normal.starts.map(v=>loopStart+v));indices.push(...normal.rowIndices);
  return {buffer,starts,rowIndices:indices,duration:buffer.duration,loopStart,loopEnd:buffer.duration,isSeamlessLoop:true,prefixDuration:prefixLength,normalStarts:normal.starts,normalDuration,normalRowIndices:normal.rowIndices,firstTimeline:{starts:first.starts,rowIndices:first.rowIndices},barSeconds:first.barSeconds||barSecondsForSong(initial[0]),barSecondsBySong:[...(first.barSecondsBySong||initial.map(barSecondsForSong)),...(n===1?[barSecondsForSong(body[0])]:[]),...body.map(barSecondsForSong)],tempos:[...initial.map(tempo),...(n===1?[tempo(body[0])]:[]),...body.map(tempo)],normalBarSecondsBySong:body.map(barSecondsForSong)};
 }
-window.OuenkaMedleyCore={PlaybackError,getTransitionOffsetSec,build,resolveSongs,registeredAudioUrls,tempo,barSecondsForSong,seamless,barSeconds:MEDLEY_BAR_SEC,buildDynamicSongStarts,getSongJoinOffsetSec,mix(ctx,songs,intro,starts,range=null,destination=null){
+window.OuenkaMedleyCore={PlaybackError,applyNakajimaSingle,getTransitionOffsetSec,build,resolveSongs,registeredAudioUrls,tempo,barSecondsForSong,seamless,barSeconds:MEDLEY_BAR_SEC,buildDynamicSongStarts,getSongJoinOffsetSec,mix(ctx,songs,intro,starts,range=null,destination=null){
  const levels={peak:0};
  const buffer=mixSmoothIndependent(ctx,songs,intro,starts,range,destination,levels);
  applyHeadroom(buffer,destination?undefined:levels.peak);

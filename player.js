@@ -221,31 +221,34 @@ async function playSongData(player, gestureCtx=null) {
                 return await fetchFirst("special_audio.m4a",specialUrl,true);
             }catch(e){console.warn('特別版の確認:',e);return null;}
         })();
+        let buffers;
         if(special){
-            if(attemptId!==playAttemptId){try{await ctx.close()}catch(_){}return;}
-            const timeline=[{buffer:special,start:0}];
-            const src=window.OuenkaPlaybackSpeed.source(ctx,special);window.OuenkaPlaybackSpeed.connect(src,ctx,window.OuenkaPlaybackSpeed.mixOutput(ctx,timeline));
-            homeAudioSources.push(src);const specialStart=ctx.currentTime+.04;src.start(specialStart);
-            attachHomeTransport(ctx,timeline,specialStart,player);
-            if(ctx.state==="running") setNowPlaying("♪ 特別版再生中："+label);
-            else {setNowPlaying("音声エンジンの起動待ち…");ctx.addEventListener("statechange",()=>{if(ctx.state==="running"&&attemptId===playAttemptId)setNowPlaying("♪ 特別版再生中："+label)})}
-            src.addEventListener("ended",()=>{if(attemptId===playAttemptId&&homeAudioSources.includes(src)){homeTransportOffset=homeTotalDuration;homePlaybackActive=false;homeAudioSources=[];homeAudioContext=null;setNowPlaying("");ctx.close().catch(()=>{});}}, {once:true});
-            return;
+            buffers=[special];
+        }else{
+            // 前奏あり伴奏があれば再生用音源と同期。なければ通常伴奏。
+            const [audio,normalAccompaniment,openingAccompaniment]=await Promise.all([
+                fetchFirst("audio.m4a",player.audio||""),
+                fetchFirst("accompaniment.m4a",player.accompaniment||""),
+                fetchFirst("intro_accompaniment.m4a",player.introAccompaniment||"",true)
+            ]);
+            buffers=[audio,window.OuenkaPlaybackSpeed.tuneAccompaniment(ctx,player,openingAccompaniment||normalAccompaniment)];
         }
-        // 前奏あり伴奏があれば再生用音源と同期。なければ通常伴奏。
-        const [audio,normalAccompaniment,openingAccompaniment]=await Promise.all([
-            fetchFirst("audio.m4a",player.audio||""),
-            fetchFirst("accompaniment.m4a",player.accompaniment||""),
-            fetchFirst("intro_accompaniment.m4a",player.introAccompaniment||"",true)
-        ]);
-        const accompaniment=window.OuenkaPlaybackSpeed.tuneAccompaniment(ctx,player,openingAccompaniment||normalAccompaniment);
+        const core=window.OuenkaMedleyCore;
+        if(attemptId===playAttemptId&&core?.applyNakajimaSingle){
+            buffers=await core.applyNakajimaSingle(ctx,player,buffers,async (item,file)=>{
+                const urls=core.registeredAudioUrls(item);
+                const url=file==="melody.m4a"?urls.melodyUrl:urls.accompanimentUrl;
+                const response=await ouenkaTimedFetch(url,{credentials:"omit",cache:"no-store"},6500).catch(()=>null);
+                return response?.ok?ctx.decodeAudioData(await response.arrayBuffer()).catch(()=>null):null;
+            });
+        }
 
         if(attemptId!==playAttemptId){
             try{await ctx.close()}catch(e){}
             return;
         }
 
-        const timeline=[{buffer:audio,start:0},{buffer:accompaniment,start:0}];
+        const timeline=buffers.map(buffer=>({buffer,start:0}));
         const output=window.OuenkaPlaybackSpeed.mixOutput(ctx,timeline);
         const sources=[];
         function schedule(buffer,when){
@@ -267,8 +270,9 @@ async function playSongData(player, gestureCtx=null) {
         window.OuenkaPlaybackSpeed.prepare(ctx,timeline);const base=ctx.currentTime+.04;
         for(const {buffer} of timeline)schedule(buffer,base);
         attachHomeTransport(ctx,timeline,base,player);
-        if(ctx.state==="running") setNowPlaying("♪ 再生中："+label);
-        else {setNowPlaying("音声エンジンの起動待ち…");ctx.addEventListener("statechange",()=>{if(ctx.state==="running"&&attemptId===playAttemptId)setNowPlaying("♪ 再生中："+label)})}
+        const playingLabel=(special?"♪ 特別版再生中：":"♪ 再生中：")+label;
+        if(ctx.state==="running")setNowPlaying(playingLabel);
+        else {setNowPlaying("音声エンジンの起動待ち…");ctx.addEventListener("statechange",()=>{if(ctx.state==="running"&&attemptId===playAttemptId)setNowPlaying(playingLabel)})}
         let unfinished=sources.length;
         for(const source of sources)source.addEventListener('ended',()=>{
             if(!homeAudioSources.includes(source)||attemptId!==playAttemptId||--unfinished>0)return;homeTransportOffset=homeTotalDuration;

@@ -196,6 +196,12 @@ async function playSong(s,fromQueue=false){
    ]);
    timeline=[{buffer:audio,start:0},{buffer:window.OuenkaPlaybackSpeed.tuneAccompaniment(ctx,s,openingAccompaniment||normalAccompaniment),start:0}];
   }
+  if(token===teamPlayToken&&window.OuenkaMedleyCore?.applyNakajimaSingle){
+   const buffers=timeline.map(entry=>entry.buffer);
+   const updated=await window.OuenkaMedleyCore.applyNakajimaSingle(ctx,s,buffers,
+    (item,file)=>fetchDecoded(ctx,item,file).catch(()=>null));
+   if(updated!==buffers)timeline=updated.map(buffer=>({buffer,start:0}));
+  }
   if(token!==teamPlayToken){try{await ctx.close()}catch(_){};return}
   teamTimeline=timeline;teamBuffers=timeline.map(x=>x.buffer);
   teamTotalDuration=Math.max(...teamTimeline.map(x=>x.start+x.buffer.duration));

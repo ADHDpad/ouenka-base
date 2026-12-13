@@ -14,7 +14,7 @@ admin.append(keys);
 const nakajima=document.createElement('section');
 nakajima.id='nakajimaModeSettings';
 nakajima.className='card';
-nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9やメドレーで、テンポ170の曲の最後の2小節を中島大輔の応援歌に差し替えます。</p><label><input type="checkbox"> 中島大輔モードを使う</label>';
+nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9・メドレー・個人再生で、テンポ170の曲の最後の2小節と弱起を中島大輔の応援歌に差し替えます。</p><label><input type="checkbox"> 中島大輔モードを使う</label>';
 const nakajimaToggle=nakajima.querySelector('input');
 nakajimaToggle.checked=localStorage.getItem('ouenkaNakajimaMode')==='1';
 nakajimaToggle.onchange=()=>localStorage.setItem('ouenkaNakajimaMode',nakajimaToggle.checked?'1':'0');
