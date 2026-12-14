@@ -257,6 +257,7 @@ async function searchPlayers() {
 
                         productionNumber:
                             song.production_number,
+                        tempo: Number(song.tempo)||170,
 
                         lyrics:
                             song.lyrics || "",
@@ -550,6 +551,7 @@ function showPlayerActions(
 
 
 
+    const midiButton=document.createElement("button");midiButton.textContent="MIDI出力";midiButton.onclick=async()=>{midiButton.disabled=true;try{await window.OuenkaGarageBandMidi.exportSong(player)}catch(e){alert(e.message)}finally{midiButton.disabled=false}};menu.append(midiButton);
     if(window.OuenkaFavorites)menu.appendChild(window.OuenkaFavorites.button(player));
     resultArea.appendChild(
         menu

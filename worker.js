@@ -95,14 +95,15 @@ export default {
         if (!Array.isArray(body.rows) || !body.rows.length || body.rows.length > 100 || body.rows.some(r=>!r || !Number.isSafeInteger(r.id) || r.id<1 || (r.years === undefined && r.completed === undefined) ||
           (r.years !== undefined && (!Array.isArray(r.years) || r.years.some(y=>!Number.isInteger(y)||y<1936||y>max))) ||
           (r.completed !== undefined && typeof r.completed !== 'boolean'))) return json({ok:false,error:'年度データが無効です。'},400);
-        await env.DB.batch(body.rows.map(r=>env.DB.prepare(
-          'UPDATE songs SET usage_years=COALESCE(?,usage_years), usage_years_completed=COALESCE(?,usage_years_completed) WHERE id=?'
+        if (body.rows.some(r => r.research !== undefined && (typeof r.research !== 'object' || !r.research || JSON.stringify(r.research).length > 20000 || !Array.isArray(r.years) || r.completed !== false))) return json({ok:false,error:'調査情報が無効です。'},400);
+        const results = await env.DB.batch(body.rows.map(r=>env.DB.prepare(
+          `UPDATE songs SET usage_years=COALESCE(?,usage_years), usage_years_completed=COALESCE(?,usage_years_completed), usage_years_research=COALESCE(?,usage_years_research) WHERE id=? AND (?=0 OR usage_years_completed=0)`
         ).bind(
           r.years === undefined ? null : JSON.stringify([...new Set(r.years)].sort((a,b)=>b-a)),
-          r.completed === undefined ? null : Number(r.completed),
-          r.id
+          r.completed === undefined ? (r.years === undefined ? null : 0) : Number(r.completed),
+          r.research === undefined ? null : JSON.stringify(r.research), r.id, Number(r.research !== undefined)
         )));
-        return json({ok:true});
+        return json({ok:true,saved:body.rows.filter((r,i)=>results[i].meta.changes>0).map(r=>r.id)});
       }
       if (pathname === '/songs/swap-production-numbers'  && method === 'POST') {
         return await swapProductionNumbers(request, env.DB);
@@ -159,11 +160,13 @@ export default {
               lyric_review,
               usage_years,
               usage_years_completed,
+              usage_years_research,
               musical_key,
               tempo,
               is_generic,
               is_pitcher_song,
               random_excluded,
+              intro_bars, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -213,6 +216,7 @@ export default {
               is_generic,
               is_pitcher_song,
               random_excluded,
+              intro_bars, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -276,6 +280,7 @@ export default {
               is_generic,
               is_pitcher_song,
               random_excluded,
+              intro_bars, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -466,10 +471,10 @@ export default {
               tempo,
               is_generic,
               is_pitcher_song,
-              random_excluded
+              random_excluded, intro_bars, is_chance_theme, is_other_theme
             )
             VALUES (
-              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
+              ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?
             )
           `)
           .bind(
@@ -488,7 +493,10 @@ export default {
             body.tempo===140?140:170,
             body.is_generic===true||body.is_generic===1?1:0,
             body.is_pitcher_song===true||body.is_pitcher_song===1?1:0,
-            body.random_excluded===true||body.random_excluded===1?1:0
+            body.random_excluded===true||body.random_excluded===1?1:0,
+Math.max(0,Math.min(128,Math.floor(Number(body.intro_bars)||0))),
+Number(body.is_chance_theme===true||body.is_chance_theme===1),
+Number(body.is_other_theme===true||body.is_other_theme===1)
           )
           .run();
         return json(
@@ -718,7 +726,7 @@ export default {
             tempo = ?,
             is_generic = ?,
             is_pitcher_song = ?,
-            random_excluded = ?
+            random_excluded = ?, intro_bars = ?, is_chance_theme = ?, is_other_theme = ?
           WHERE id = ?
             AND (? = 0 OR NOT EXISTS (
               SELECT 1 FROM songs WHERE player_name = ? AND production_number = ? AND id <> ?
@@ -741,6 +749,7 @@ export default {
           hasOwn(body,"is_generic")?(body.is_generic===true||body.is_generic===1?1:0):(current.is_generic||0),
           hasOwn(body,"is_pitcher_song")?(body.is_pitcher_song===true||body.is_pitcher_song===1?1:0):(current.is_pitcher_song||0),
           hasOwn(body,"random_excluded")?(body.random_excluded===true||body.random_excluded===1?1:0):(current.random_excluded||0),
+          hasOwn(body,"intro_bars")?Math.max(0,Math.min(128,Math.floor(Number(body.intro_bars)||0))):(current.intro_bars||0), hasOwn(body,"is_chance_theme")?Number(body.is_chance_theme===true||body.is_chance_theme===1):(current.is_chance_theme||0), hasOwn(body,"is_other_theme")?Number(body.is_other_theme===true||body.is_other_theme===1):(current.is_other_theme||0),
           id, Number(identityChanged), playerName, productionNumber, id
         )
         .run();
@@ -760,6 +769,7 @@ export default {
               is_generic,
               is_pitcher_song,
               random_excluded,
+              intro_bars, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -1392,7 +1402,7 @@ let songSettingsReady;
 async function ensureSongSettings(env){
  if(!songSettingsReady)songSettingsReady=(async()=>{
   const columns=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;
-  for(const [name,definition] of [['musical_key','TEXT'],['usage_years','TEXT'],['usage_years_completed','INTEGER NOT NULL DEFAULT 0'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
+  for(const [name,definition] of [['intro_bars','INTEGER NOT NULL DEFAULT 0'],['is_chance_theme','INTEGER NOT NULL DEFAULT 0'],['is_other_theme','INTEGER NOT NULL DEFAULT 0'],['musical_key','TEXT'],['usage_years','TEXT'],['usage_years_research','TEXT'],['usage_years_completed','INTEGER NOT NULL DEFAULT 0'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
    if(!columns.some(c=>c.name===name))try{await env.DB.prepare('ALTER TABLE songs ADD COLUMN '+name+' '+definition).run()}catch(e){const now=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;if(!now.some(c=>c.name===name))throw e}
   }
   await env.DB.prepare('UPDATE songs SET tempo = 140 WHERE tempo = 150').run();

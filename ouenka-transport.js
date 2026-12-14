@@ -87,7 +87,7 @@ function refreshSheet(s){if(!sheet||sheetPreview)return;const song=s.song||{},fa
   add.setAttribute('aria-label','プレイリストに追加');
   add.title='プレイリストに追加';
   playlist.append(add);
- }sheet.querySelector('.ot-song-card h3').textContent=song.name||s.title||'応援歌';sheet.querySelector('.ot-song-team').textContent=song.team||song.team_name||'';sheet.querySelector('.ot-song-lyrics').textContent=String(song.lyrics||song.lyric||s.lyrics||'歌詞は登録されていません。').replace(/<br\s*\/?\s*>/gi,'\n').replace(/\\n/g,'\n');sheetContent.scrollTop=0}
+ }const palette=window.OuenkaTeamColors;const teamName=song.team||song.team_name;sheet.querySelector('.ot-song-card').style.background=teamName&&palette?palette.css(palette.get(teamName),palette.getWidth(teamName)):'';sheet.querySelector('.ot-song-card').style.color=teamName?'#fff':'';sheet.querySelector('.ot-song-card h3').textContent=song.name||s.title||'応援歌';sheet.querySelector('.ot-song-team').textContent=song.team||song.team_name||'';sheet.querySelector('.ot-song-lyrics').textContent=String(song.lyrics||song.lyric||s.lyrics||'歌詞は登録されていません。').replace(/<br\s*\/?\s*>/gi,'\n').replace(/\\n/g,'\n');sheetContent.scrollTop=0}
 function restoreSheet(){
  document.body.classList.remove('ot-sheet-open');
  if(sheetPreview){

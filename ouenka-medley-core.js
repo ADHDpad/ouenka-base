@@ -33,8 +33,7 @@ function getTransitionOffsetSec(song,next,openingExtraSec=0){
   const following=transitionSongBounds(next);
   if(tempo(song)===tempo(next)){
    const bar=barSecondsForSong(next);
-   const leadBars=Math.floor((following?.start??0)/bar+.02);
-   return Math.max(0,song.nakajimaEndSec-leadBars*bar);
+   return Math.max(0,song.nakajimaEndSec-(following?.start??0));
   }
   return Math.max(song.nakajimaEndSec,song.nakajimaEndSec+barSecondsForSong(song)/2-(following?.start??0));
  }
@@ -192,7 +191,7 @@ async function build(ctx,items,options={}){
   const accompaniment=window.OuenkaPlaybackSpeed?.tuneAccompaniment?.(ctx,item,source)??source;
   separated[i]={tempo:tempo(item),melody,accompaniment,timingAccompaniment:accompaniment===source?undefined:source,normalAccompaniment,usedOpeningMelody,hasOpeningAccompaniment:!!openingAccompaniment};
   options.onProgress?.(++loaded,items.length);
- }catch(error){failed=true;throw new PlaybackError(`${item.name||item.player_name||'応援歌'}の音源を読み込めませんでした。`,{cause:error})}}}
+ }catch(error){failed=true;if(error.name==='AbortError')throw error;throw new PlaybackError(`${item.name||item.player_name||'応援歌'}の音源を読み込めませんでした。`,{cause:error})}}}
  await Promise.all(Array.from({length:Math.min(Math.max(1,options.concurrency||3),items.length)},worker));cancelled();
  let openingExtraSec=0;
  // audio.m4a may include an introduction even when intro_accompaniment.m4a

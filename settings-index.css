@@ -11,3 +11,7 @@ html[data-site-theme] body #user-settings>section>h2,html[data-site-theme] body 
 #bulkShareSettings :is([data-output],[data-preview],h3){margin-top:16px}
 
 .number-history-candidates:not([hidden]){display:grid;gap:4px;max-height:240px;overflow:auto}.number-history-candidates button{text-align:left;min-height:44px;white-space:normal}
+
+html body :is(.settings-index,.settings-index-dialog) nav button{height:64px!important;min-height:64px!important}
+
+#settingsIndex nav button,#settingsIndex > a.settings-data-link{box-sizing:border-box;width:100%;height:64px!important;min-height:64px!important;display:flex;align-items:center;justify-content:space-between;margin:0;border-radius:10px;padding:12px;font-size:16px}

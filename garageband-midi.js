@@ -137,5 +137,16 @@
     return melody.slice(0,256);
   }
 
-  window.OuenkaGarageBandMidi = {readMelody};
+  async function exportSong(song){
+    const response=await fetch(song.garageBand||window.OuenkaMedleyCore.registeredAudioUrls(song).garageBandUrl);if(!response.ok)throw Error('GarageBand ZIPを取得できませんでした。');
+    const tracks=await readTracks(await response.arrayBuffer(),0x0fffffff);if(!tracks.some(t=>t.length))throw Error('MIDIノートを抽出できませんでした。');
+    const vlq=n=>{const a=[n&127];while(n>127){n>>>=7;a.unshift((n&127)|128)}return a};
+    const be=n=>[n>>>24&255,n>>>16&255,n>>>8&255,n&255];
+    const chunk=(tag,data)=>[...Array.from(tag,c=>c.charCodeAt(0)),...be(data.length),...data];
+    const us=Math.round(60000000/(Number(song.tempo)===140?140:170));
+    const zip=new JSZip();const name=(song.name||'応援歌').replace(/[\\/:*?"<>|]/g,'_');
+    tracks.forEach((notes,i)=>{if(!notes.length)return;const events=[];notes.forEach(n=>{events.push([n.start,0x90,n.pitch,n.velocity],[n.end,0x80,n.pitch,0])});events.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let last=0;const data=[0,255,81,3,us>>16&255,us>>8&255,us&255];for(const [t,status,p,v] of events){data.push(...vlq(t-last),status,p,v);last=t}data.push(0,255,47,0);zip.file(name+'_'+parts[i].label+'.mid',Uint8Array.from([...chunk('MThd',[0,0,0,1,3,192]),...chunk('MTrk',data)]))});
+    const blob=await zip.generateAsync({type:'blob'});const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name+'_MIDI.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  }
+  window.OuenkaGarageBandMidi = {readMelody,exportSong};
 })();

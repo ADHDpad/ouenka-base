@@ -107,21 +107,21 @@
     for (const {id} of ranked) {
       const song=byId.get(id);
       if (!song) continue;
-      const row=document.createElement('li');
+      const row=document.createElement('li');row.className='search-candidate lyric-search-candidate';row.style.listStyle='none';row.onclick=()=>{if(typeof selectSearchCandidate==='function'){const id='d1_'+song.id;const player=typeof d1Players!=='undefined'?d1Players[id]:null;if(player)selectSearchCandidate(id,player);else selectSearchCandidate(id,{name:song.name,team:song.team,productionNumber:song.number});}};
       const colors=window.OuenkaTeamColors;
-      if (colors) row.style.setProperty('--humming-team-gradient',colors.css(colors.get(song.team),colors.getWidth(song.team)));
+      if(colors){row.style.setProperty('background',colors.css(colors.get(song.team),colors.getWidth(song.team)),'important');}
       const info=document.createElement('div');
       const title=document.createElement('strong');
       const team=document.createElement('small');
       const play=document.createElement('button');
-      title.textContent=song.name;
+      title.className="candidate-name";team.className="candidate-team";title.textContent=song.name;
       team.textContent=song.team+(Number(song.number)>1?' ・ 制作番号 '+song.number:'');
       play.type='button';
       play.className='humming-play';
       play.textContent='▶ 試聴';
       play.setAttribute('aria-pressed','false');
       play.setAttribute('aria-label',song.name+'の試聴');
-      play.addEventListener('click',async()=>{
+      play.addEventListener('click',async(event)=>{event.stopPropagation();
         const wasPlaying=playing===play;
         clearPreview();
         if (wasPlaying) return;
@@ -141,6 +141,7 @@
       list.append(row);
     }
     results.hidden=false;
+    const shared=document.getElementById("searchSuggestions");if(shared){shared.replaceChildren(...Array.from(list.children));shared.style.display="block";shared.scrollIntoView({block:"center"});}
     status.textContent=ranked.length+'件の候補が見つかりました。';
   }
 
@@ -301,7 +302,7 @@
     loadIndex().catch(error=>{if (!recording && !button.disabled) status.textContent=error.message;});
   }
   if (dialog) {
-    document.getElementById('humming-close').onclick=()=>dialog.close();
+    document.getElementById('humming-close').onclick=()=>{dialog.hidden=true;closeSearch()};
     dialog.addEventListener('close',closeSearch);
     document.addEventListener('click',event=>{
       const link=event.target.closest('a[href="humming.html"]');
@@ -309,7 +310,7 @@
       event.preventDefault();
       const menu=link.closest('dialog');
       if (menu?.open) menu.close();
-      if (!dialog.open) dialog.showModal();
+      dialog.hidden=false;dialog.scrollIntoView({block:"center"});
       prepare();
     });
   } else {

@@ -30,7 +30,6 @@ if(t.menuButton==='white'||(['transparent','bar'].includes(t.menuButton)?lightMe
 if(lightMenu)values['--site-blended-button-ink']='#000000';
 if(valid(t.titleText))root.dataset.customTitleText='true';else delete root.dataset.customTitleText;for(const [k,v]of Object.entries(values))root.style.setProperty(k,v);const meta=document.querySelector('meta[name="theme-color"]');if(meta){meta.dataset.original ||=meta.content;meta.content=t.main}}
 const randomPresets=[
-  {main:'#183dff',end:'#35fcff',gradientTail:null,gradient:true,angle:110,gradientWidth:56},
   {"main": "#00c5ef", "end": "#ffee00", "gradientTail": null, "gradient": true, "angle": 90, "gradientWidth": 55},
   {"main": "#ff0600", "end": "#00c5ef", "gradientTail": null, "gradient": true, "angle": 90, "gradientWidth": 100},
   {"main": "#fb00ff", "end": "#08c9ef", "gradientTail": null, "gradient": true, "angle": 110, "gradientWidth": 34},
@@ -51,50 +50,7 @@ const randomPresets=[
   {"main": "#38bdf8", "end": "#ffb0d5", "gradientTail": null, "gradient": true, "angle": 135}
 ];
 const STARTED_KEY='ouenkaThemeSessionStartedV1';
-const FAVORITES_KEY='ouenkaThemeFavoritesV1';
-const SOURCE_KEY='ouenkaThemeRandomSourceV1';
-function paletteSnapshot(value){
-  const t=textDefaults(value);
-  const gradient=!!t.gradient&&valid(t.end);
-  return {
-    main:t.main.toLowerCase(),background:t.background.toLowerCase(),gradient,
-    end:gradient?t.end.toLowerCase():null,
-    gradientTail:gradient&&valid(t.gradientTail)?t.gradientTail.toLowerCase():null,
-    angle:gradient&&[90,110,135,180].includes(Number(t.angle))?Number(t.angle):135,
-    gradientWidth:gradient?Math.max(5,Math.min(100,Number(t.gradientWidth)||100)):100,
-  };
-}
-const paletteKey=palette=>JSON.stringify(paletteSnapshot(palette));
-function readFavorites(){
-  try{
-    const saved=JSON.parse(localStorage.getItem(FAVORITES_KEY));
-    return Array.isArray(saved)?saved.filter(item=>valid(item?.palette?.main)&&valid(item.palette.background))
-      .map(item=>({name:typeof item.name==='string'?item.name:'カスタム配色',palette:paletteSnapshot(item.palette)})):[];
-  }catch{return []}
-}
-function randomSource(){
-  try{return localStorage.getItem(SOURCE_KEY)==='favorites'?'favorites':'all'}catch{return 'all'}
-}
-function applyOpeningTheme(){
-  let t=read();
-  let firstOpen=false;
-  try{
-    firstOpen=sessionStorage.getItem(STARTED_KEY)!=='1';
-    sessionStorage.setItem(STARTED_KEY,'1');
-  }catch{}
-  if(firstOpen&&t?.randomOnOpen){
-    const pool=randomSource()==='favorites'?readFavorites().map(item=>item.palette):randomPresets;
-    const currentKey=paletteKey(t);
-    const different=pool.filter(palette=>paletteKey({...t,...palette,gradientWidth:palette.gradientWidth??100})!==currentKey);
-    const choices=different.length?different:pool;
-    const palette=choices[Math.floor(Math.random()*choices.length)];
-    if(palette){
-      t={...t,gradientWidth:100,...palette};
-      try{localStorage.setItem(KEY,JSON.stringify(t))}catch{}
-    }
-  }
-  apply(t);
-}
+function applyOpeningTheme(){let t=read(),firstOpen=false;try{firstOpen=sessionStorage.getItem(STARTED_KEY)!=='1';sessionStorage.setItem(STARTED_KEY,'1')}catch{}if(firstOpen&&t?.randomOnOpen){const choices=randomPresets.filter(p=>p.main!==t.main||p.end!==t.end);const palette=choices[Math.floor(Math.random()*choices.length)]||randomPresets[0];t={...t,...palette};try{localStorage.setItem(KEY,JSON.stringify(t))}catch{}}apply(t)}
 window.OuenkaSiteTheme={apply,read,defaults,ink,contrast,gradientCSS,gradientInk};applyOpeningTheme();
 window.addEventListener('pageshow',e=>{if(e.persisted)apply(read())});
 window.addEventListener('storage',e=>{if(e.key===KEY)apply(read())});
@@ -103,127 +59,15 @@ const main=document.getElementById('siteThemeMain'),bg=document.getElementById('
 const status=document.getElementById('siteThemeStatus'),toggle=document.getElementById('siteThemeGradientToggle'),fields=document.getElementById('siteThemeGradientFields'),end=document.getElementById('siteThemeEnd'),angle=document.getElementById('siteThemeAngle'),swatch=document.getElementById('siteThemePreview');const menuBar=document.getElementById('siteThemeMenuBar'),menuButton=document.getElementById('siteThemeMenuButton');const buttonBackground=document.getElementById('siteThemeButtonBackground');const border=document.getElementById('siteThemeButtonBorder');let gradient=false,gradientTail=null;const tail=document.getElementById('siteThemeTail'),tailField=document.getElementById('siteThemeTailField');
 const widthLabel=document.createElement('label');widthLabel.innerHTML='グラデーションの太さ <input id="siteThemeWidth" type="range" min="5" max="100" value="100"><output id="siteThemeWidthValue">100%</output><small> 狭いほどくっきり、広いほどなめらか</small>';fields.append(widthLabel);const width=widthLabel.querySelector('input');
 const randomOnOpen=document.getElementById('siteThemeRandomOnOpen');
-const source=document.getElementById('siteThemeRandomSource');
-const allGrid=document.getElementById('siteThemePalettes');
-const favoritesGrid=document.getElementById('siteThemeFavorites');
-const empty=document.getElementById('siteThemeFavoritesEmpty');
-const hint=document.getElementById('siteThemeRandomHint');
-const showAll=document.getElementById('siteThemeShowAll');
-const showFavorites=document.getElementById('siteThemeShowFavorites');
-const saveFavorite=document.getElementById('siteThemeSaveFavorite');
-let favorites=readFavorites();
-let favoritesOnly=false;
-let presetCards=[];
-let favoriteCards=[];
-
-function selectPalette(palette){
-  main.value=palette.main;
-  bg.value=palette.background;
-  gradient=palette.gradient;
-  gradientTail=palette.gradientTail;
-  if(gradient){
-    end.value=palette.end;
-    angle.value=palette.angle;
-    width.value=palette.gradientWidth;
-  }
-  preview();
-}
-function makeCard(button,name,palette){
-  const item=document.createElement('div');
-  item.className='palette-item';
-  const star=document.createElement('button');
-  star.type='button';
-  star.className='palette-star';
-  item.append(button,star);
-  const key=paletteKey(palette);
-  star.onclick=()=>toggleFavorite(name,palette,star);
-  button.onclick=()=>selectPalette(palette);
-  return {item,button,star,name,key};
-}
-function renderFavorites(){
-  favoriteCards=favorites.map(({name,palette})=>{
-    const button=document.createElement('button');
-    button.type='button';
-    button.className='palette-choice';
-    button.innerHTML='<span class="palette-swatch" aria-hidden="true"><span class="palette-check">✓</span></span><span class="palette-label"></span>';
-    button.querySelector('.palette-swatch').style.background=palette.gradient?gradientCSS(palette):palette.main;
-    button.querySelector('.palette-label').textContent=name;
-    return makeCard(button,name,palette);
-  });
-  favoritesGrid.replaceChildren(...favoriteCards.map(card=>card.item));
-}
-function toggleFavorite(name,palette,trigger){
-  const key=paletteKey(palette);
-  const exists=favorites.some(item=>paletteKey(item.palette)===key);
-  const updated=exists?favorites.filter(item=>paletteKey(item.palette)!==key):[...favorites,{name,palette}];
-  try{localStorage.setItem(FAVORITES_KEY,JSON.stringify(updated))}
-  catch{status.textContent='お気に入りを保存できませんでした。';return}
-  const restoreFocus=favoritesGrid.contains(trigger);
-  favorites=updated;
-  renderFavorites();
-  draw();
-  if(restoreFocus)(favoriteCards[0]?.star||showFavorites).focus();
-  status.textContent=exists?'お気に入りから外しました。':'お気に入りに登録しました。';
-}
-function drawFavorites(palette){
-  const key=paletteKey(palette);
-  const keys=new Set(favorites.map(item=>paletteKey(item.palette)));
-  for(const card of [...presetCards,...favoriteCards]){
-    const saved=keys.has(card.key);
-    card.button.setAttribute('aria-pressed',String(card.key===key));
-    card.star.setAttribute('aria-pressed',String(saved));
-    card.star.setAttribute('aria-label',card.name+(saved?'をお気に入りから外す':'をお気に入りに登録'));
-    card.star.textContent=saved?'★':'☆';
-  }
-  const saved=keys.has(key);
-  saveFavorite.setAttribute('aria-pressed',String(saved));
-  saveFavorite.textContent=saved?'★ 登録済み・解除':'☆ 現在の配色を登録';
-  showFavorites.textContent='★ お気に入り ('+favorites.length+')';
-  showAll.setAttribute('aria-pressed',String(!favoritesOnly));
-  showFavorites.setAttribute('aria-pressed',String(favoritesOnly));
-  allGrid.hidden=favoritesOnly;
-  favoritesGrid.hidden=!favoritesOnly||!favorites.length;
-  empty.hidden=!favoritesOnly||!!favorites.length;
-  source.disabled=!randomOnOpen.checked;
-  hint.hidden=!(randomOnOpen.checked&&source.value==='favorites'&&!favorites.length);
-}
 const current=()=>({gradientWidth:Number(width.value),randomOnOpen:randomOnOpen.checked,textDefaultsVersion:227,buttonText:'#ffffff',barText:'#ffffff',titleText:'#ffffff',main:main.value,background:bg.value,gradient,gradientTail,end:end.value,angle:Number(angle.value),menuBar:menuBar.value,menuButton:menuButton.value,buttonBorder:border.checked,buttonBackground:buttonBackground.value});
-function draw(){document.getElementById('siteThemeWidthValue').textContent=width.value+'%';drawFavorites(current());if(tailField)tailField.hidden=!valid(gradientTail);if(tail&&valid(gradientTail))tail.value=gradientTail;fields.hidden=!gradient&&buttonBackground.value!=='gradient'&&menuButton.value!=='gradient';toggle.textContent=gradient?'− グラデーションを解除':'＋ グラデーションを追加';toggle.setAttribute('aria-expanded',String(gradient));swatch.style.background=gradient?gradientCSS(textDefaults(current())):main.value;swatch.style.color=current().titleText||current().barText||(gradient?gradientInk(current()):ink(main.value))}
-function load(){const t=read()||defaults;source.value=randomSource();width.value=t.gradientWidth||100;randomOnOpen.checked=!!t.randomOnOpen;main.value=t.main;bg.value=t.background;end.value=valid(t.end)?t.end:'#168ac0';angle.value=String([90,110,135,180].includes(Number(t.angle))?t.angle:135);gradient=!!t.gradient;gradientTail=valid(t.gradientTail)?t.gradientTail:null;menuBar.value=t.menuBar==='white'?'white':'main';menuButton.value=t.menuButton==='bar'?'transparent':['white','gradient','transparent'].includes(t.menuButton)?t.menuButton:'main';border.checked=t.buttonBorder!==false;buttonBackground.value=['gradient','titlebar'].includes(t.buttonBackground)?t.buttonBackground:'solid';draw()}
+function draw(){document.getElementById('siteThemeWidthValue').textContent=width.value+'%';document.querySelectorAll('.palette-choice').forEach(b=>b.setAttribute('aria-pressed',String(gradient&&b.dataset.themeMain.toLowerCase()===main.value.toLowerCase()&&b.dataset.themeEnd.toLowerCase()===end.value.toLowerCase())));if(tailField)tailField.hidden=!valid(gradientTail);if(tail&&valid(gradientTail))tail.value=gradientTail;fields.hidden=!gradient&&buttonBackground.value!=='gradient'&&menuButton.value!=='gradient';toggle.textContent=gradient?'− グラデーションを解除':'＋ グラデーションを追加';toggle.setAttribute('aria-expanded',String(gradient));swatch.style.background=gradient?gradientCSS(current()):main.value;swatch.style.color=current().titleText||current().barText||(gradient?gradientInk(current()):ink(main.value))}
+function load(){const t=read()||defaults;width.value=t.gradientWidth||100;randomOnOpen.checked=!!t.randomOnOpen;main.value=t.main;bg.value=t.background;end.value=valid(t.end)?t.end:'#168ac0';angle.value=String([90,110,135,180].includes(Number(t.angle))?t.angle:135);gradient=!!t.gradient;gradientTail=valid(t.gradientTail)?t.gradientTail:null;menuBar.value=t.menuBar==='white'?'white':'main';menuButton.value=t.menuButton==='bar'?'transparent':['white','gradient','transparent'].includes(t.menuButton)?t.menuButton:'main';border.checked=t.buttonBorder!==false;buttonBackground.value=['gradient','titlebar'].includes(t.buttonBackground)?t.buttonBackground:'solid';draw()}
 const preview=()=>{const t=current();apply(t);draw();try{localStorage.setItem(KEY,JSON.stringify(t));status.textContent='配色を自動保存しました。この端末の各画面に反映します。'}catch{status.textContent='配色を反映しましたが、保存できませんでした。'}};
 width.oninput=preview;randomOnOpen.onchange=preview;
-source.onchange=()=>{
-  try{localStorage.setItem(SOURCE_KEY,source.value);status.textContent='起動時の設定を保存しました。'}
-  catch{source.value=randomSource();status.textContent='起動時の設定を保存できませんでした。'}
-  draw();
-};
-showAll.onclick=()=>{favoritesOnly=false;draw()};
-showFavorites.onclick=()=>{favoritesOnly=true;draw()};
-saveFavorite.onclick=()=>{
-  const palette=paletteSnapshot(current());
-  const preset=presetCards.find(card=>card.key===paletteKey(palette));
-  toggleFavorite(preset?.name||'カスタム配色',palette,saveFavorite);
-};
-window.addEventListener('storage',event=>{
-  if(event.key===FAVORITES_KEY){favorites=readFavorites();renderFavorites();draw()}
-  if(event.key===SOURCE_KEY){source.value=randomSource();draw()}
-});
 if(tail)tail.oninput=()=>{gradientTail=tail.value;preview()};
 main.oninput=bg.oninput=end.oninput=angle.onchange=menuBar.onchange=menuButton.onchange=preview;toggle.onclick=()=>{gradient=!gradient;preview()};
 buttonBackground.onchange=preview;document.getElementById('siteThemeMatchAll').onclick=()=>{buttonBackground.value='titlebar';menuButton.value='transparent';preview();status.textContent='タイトルバーとボタンの背景を揃えて自動保存しました。'};border.onchange=preview;
-presetCards=Array.from(allGrid.querySelectorAll('button.palette-choice'),button=>{
-  const {themeMain,themeBackground,themeTail,themeEnd,themeAngle,themeWidth}=button.dataset;
-  const palette=paletteSnapshot({
-    main:themeMain,background:themeBackground||'#ffffff',gradient:valid(themeEnd),end:themeEnd,
-    gradientTail:themeTail,angle:Number(themeAngle)||(themeTail?110:135),gradientWidth:Number(themeWidth)||100,
-  });
-  const name=button.querySelector('.palette-label').textContent;
-  const card=makeCard(button,name,palette);
-  button.querySelector('.palette-swatch').style.background=gradientCSS(palette);
-  allGrid.append(card.item);
-  return card;
-});
-renderFavorites();
+document.querySelectorAll('[data-theme-main]').forEach(b=>b.onclick=()=>{main.value=b.dataset.themeMain;bg.value=b.dataset.themeBackground||'#ffffff';gradientTail=valid(b.dataset.themeTail)?b.dataset.themeTail:null;gradient=valid(b.dataset.themeEnd);if(gradient){end.value=b.dataset.themeEnd;angle.value=b.dataset.themeAngle||(b.dataset.themeTail?'110':'135');if(b.dataset.themeWidth)width.value=b.dataset.themeWidth}preview()});
 document.getElementById('siteThemeReset').onclick=()=>{try{localStorage.removeItem(KEY);apply(null);load();status.textContent='標準の配色に戻しました。'}catch{status.textContent='配色を戻せませんでした。'}};load();
 });
 })();

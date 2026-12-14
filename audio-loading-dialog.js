@@ -13,13 +13,13 @@ function openLoading(total){
  const cancel=()=>{dismissed=true};dialog.addEventListener('cancel',cancel);
  function update(loaded,count){if(token!==serial||dismissed)return;dialog.querySelector('p').textContent='音源を読み込み中… '+loaded+' / '+count;if(!dialog.open)dialog.showModal()}
  update(0,total);
- return {update,close(){dialog.removeEventListener('cancel',cancel);if(token===serial)dialog.close()}};
+ return {update,check(){if(dismissed||token!==serial)throw new DOMException('読み込みを中止しました。','AbortError')},close(){dialog.removeEventListener('cancel',cancel);if(token===serial)dialog.close()}};
 }
 const original=core.build;
 core.build=async function(ctx,items,options={}){
  if(!items.length)return original.call(this,ctx,items,options);
  const loading=openLoading(items.length);
- try{return await original.call(this,ctx,items,{...options,onProgress(loaded,total){loading.update(loaded,total);options.onProgress?.(loaded,total)}})}
+ try{return await original.call(this,ctx,items,{...options,cancelled(){loading.check();options.cancelled?.()},onProgress(loaded,total){loading.update(loaded,total);options.onProgress?.(loaded,total)}})}
  finally{loading.close()}
 };
 })();

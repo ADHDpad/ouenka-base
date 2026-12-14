@@ -659,7 +659,7 @@ main{max-width:760px}
 input,textarea,select{scroll-margin-top:90px}
 @media(max-width:700px){input,textarea,select{font-size:16px!important}}
 </style>
-<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261213-color-favorites"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261205-menu-choices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261205-menu-choices"></script><script defer src="shared-navigation.js?v=20261204-analysis-menu"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261103-r331"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"></head>
+<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261205-menu-choices"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261205-menu-choices"></script><script defer src="shared-navigation.js?v=20261204-analysis-menu"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"></head>
 
 <body>
 
@@ -730,7 +730,7 @@ GarageBand ZIPと応援歌音源を選択して、選手情報を共通データ
 
 
 <div id="registerArea">
-<section class="card"><div class="card-title">応援歌の設定</div><label for="songTempo">テンポ</label><select id="songTempo" style="font-size:16px;min-height:44px"><option value="170" selected>170</option><option value="140">140</option></select><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="songGeneric" style="width:20px;height:20px">汎用応援歌として使用する</label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="songRandomExcluded" style="width:20px;height:20px">ランダム再生の対象外にする</label><p style="font-size:14px">チェックした曲はメドレーのランダム抽選に出ません。</p><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="songPitcher" style="width:20px;height:20px">投手応援歌</label></section>
+<section class="card"><div class="card-title">応援歌の設定</div><label for="songTempo">テンポ</label><select id="songTempo" style="font-size:16px;min-height:44px"><option value="170" selected>170</option><option value="140">140</option></select><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="songGeneric" style="width:20px;height:20px">汎用応援歌として使用する</label><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="songRandomExcluded" style="width:20px;height:20px">ランダム再生の対象外にする</label><p style="font-size:14px">チェックした曲はメドレーのランダム抽選に出ません。</p><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" id="songPitcher" style="width:20px;height:20px">投手応援歌</label><label>前奏は何小節目まで（0＝なし）<input id="introBars" type="number" min="0" max="128" step="1" value="0"></label><label><input id="chanceTheme" type="checkbox"> チャンステーマ</label><label><input id="otherTheme" type="checkbox"> その他テーマ</label></section>
 
 <section class="card card-garage">
 
@@ -1227,7 +1227,7 @@ function showExistingEditMode(){
 }
 
 function clearNewRegisterForm(){
- $("songTempo").value="170";$("songGeneric").checked=false;$("songPitcher").checked=false;$("songRandomExcluded").checked=false;
+ $("introBars").value=0;$("chanceTheme").checked=false;$("otherTheme").checked=false;$("songTempo").value="170";$("songGeneric").checked=false;$("songPitcher").checked=false;$("songRandomExcluded").checked=false;
  const ids=["playerName","reading","team","number","lyrics"];
  ids.forEach(id=>{if($(id))$(id).value=""});
  $("playerType").value="現在使用";
@@ -2120,7 +2120,7 @@ if(!name){
 
   try{
 
-        const draft={key:crypto.randomUUID(),createdAt:Date.now(),checks:[false,false,false,false,false],meta:{player_name:name,reading,team,player_type:type,tempo:Number($("songTempo").value),is_generic:$("songGeneric").checked,is_pitcher_song:$("songPitcher").checked,random_excluded:$("songRandomExcluded").checked,uniform_number:number===""?null:Number(number),lyrics,production_number:requestedProductionNumber,audio_filename:"audio.m4a",garageband_filename:"garageband.zip"},files:{"audio.m4a":selectedAudioFile,"melody.m4a":selectedMelodyAudioFile,"accompaniment.m4a":selectedAccompanimentAudioFile,"intro_melody.m4a":selectedIntroMelodyAudioFile,"intro_accompaniment.m4a":selectedIntroAccompanimentAudioFile,"special_audio.m4a":selectedSpecialAudioFile,"garageband.zip":selectedZipFile}};
+        const draft={key:crypto.randomUUID(),createdAt:Date.now(),checks:[false,false,false,false,false],meta:{player_name:name,reading,team,player_type:type,tempo:Number($("songTempo").value),intro_bars:Number($("introBars").value)||0,is_chance_theme:$("chanceTheme").checked,is_other_theme:$("otherTheme").checked,is_generic:$("songGeneric").checked,is_pitcher_song:$("songPitcher").checked,random_excluded:$("songRandomExcluded").checked,uniform_number:number===""?null:Number(number),lyrics,production_number:requestedProductionNumber,audio_filename:"audio.m4a",garageband_filename:"garageband.zip"},files:{"audio.m4a":selectedAudioFile,"melody.m4a":selectedMelodyAudioFile,"accompaniment.m4a":selectedAccompanimentAudioFile,"intro_melody.m4a":selectedIntroMelodyAudioFile,"intro_accompaniment.m4a":selectedIntroAccompanimentAudioFile,"special_audio.m4a":selectedSpecialAudioFile,"garageband.zip":selectedZipFile}};
     await OuenkaReview.put(draft);
     clearNewRegisterForm();
     if($("specialAudioFile")) $("specialAudioFile").value="";
@@ -2204,7 +2204,7 @@ function startEditSong(song){
 
     
     $("songTempo").value=String([140,150].includes(Number(song.tempo))?140:170);
-    $("songGeneric").checked=!!Number(song.is_generic||0);
+    $("introBars").value=song.intro_bars||0;$("chanceTheme").checked=!!Number(song.is_chance_theme);$("otherTheme").checked=!!Number(song.is_other_theme);$("songGeneric").checked=!!Number(song.is_generic||0);
     $("songPitcher").checked=!!Number(song.is_pitcher_song||0);
     $("songRandomExcluded").checked=window.OuenkaRandomSettings.excluded(song);
     $("playerName").value =
@@ -2460,7 +2460,7 @@ async function updateExistingSong(){
             player_type:type,
             
             tempo:Number($("songTempo").value),
-            is_generic:$("songGeneric").checked,
+            intro_bars:Number($("introBars").value)||0,is_chance_theme:$("chanceTheme").checked,is_other_theme:$("otherTheme").checked,is_generic:$("songGeneric").checked,
             is_pitcher_song:$("songPitcher").checked,
             random_excluded:$("songRandomExcluded").checked,
             uniform_number:
@@ -2523,7 +2523,7 @@ async function updateExistingSong(){
 
       if(local){
 
-        local.tempo=[140,150].includes(updated.tempo)?140:170;
+        Object.assign(local,{intro_bars:Number($("introBars").value)||0,is_chance_theme:$("chanceTheme").checked,is_other_theme:$("otherTheme").checked});local.tempo=[140,150].includes(updated.tempo)?140:170;
         local.is_generic=!!Number(updated.is_generic||0);
         local.is_pitcher_song=!!Number(updated.is_pitcher_song||0);
         local.random_excluded=$("songRandomExcluded").checked;
@@ -3320,5 +3320,5 @@ document.addEventListener('DOMContentLoaded',()=>{
 </script>
 <style>.clear-audio-file{display:inline-flex;align-items:center;justify-content:center;margin:8px 0;padding:8px 12px;min-height:40px;border:1px solid #a6bfd7;border-radius:6px;font:700 14px system-ui;cursor:pointer}</style>
 
-<script defer src="access-counts.js?v=20261126"></script><script src="register-lyric-search.js?v=20261203-lyrics-web-retry"></script></body>
+<script defer src="access-counts.js?v=20261126"></script><script src="register-lyric-search.js?v=20261215-full"></script></body>
 </html>

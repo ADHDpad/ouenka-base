@@ -50,12 +50,14 @@ function choose(i){
  $('draftOrder').replaceChildren(...availableSlots(song).map(index=>new Option(rosterLabels(game)[index],String(index))));
  updatePositions();
 }
-function updatePositions(){
+function updatePositions(event){
+ const previous=event?$('draftPosition').value:null;
  const song=game?.choices[selected];
  if(!song)return;
  const used=new Set(game.roster.filter(Boolean).map(s=>s.position));
  const options=song.pitcher?[rosterLabels(game)[Number($('draftOrder').value)]]:positions.filter(p=>!used.has(p));
  $('draftPosition').replaceChildren(...options.map(p=>new Option(song.pitcher?p:p.slice(0,1),p)));
+ if(options.includes(previous))$('draftPosition').value=previous;
 }
 $('draftOrder').onchange=updatePositions;
 async function hear(song){stop();const t=token;status(song.name+'：音源を検索中…');try{const result=await audio.play(song,{onStop:()=>{},onEnded:()=>{if(t===token)status('聴き終わりました。')}});if(t===token&&result)status('再生中：'+song.name)}catch(e){if(t===token)status('音源を読み込めませんでした。もう一度お試しください。')}}

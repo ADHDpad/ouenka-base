@@ -7,3 +7,5 @@
 @media(max-width:650px){.lyric-search-candidate{padding-left:14px!important}.lyric-search-candidate .candidate-name{font-size:17px}}
 
 .search-candidate.lyric-search-candidate{padding-right:94px!important}
+
+html body :is(.search-candidate,.lyric-search-candidate) .candidate-name{font:800 18px/1.4 system-ui!important}html body :is(.search-candidate,.lyric-search-candidate) :is(.candidate-team,.candidate-lyric){font:500 12px/1.6 system-ui!important}
