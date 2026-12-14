@@ -15,7 +15,7 @@
       if(!proxy||loading)return;
       loading=true;
       const script=document.createElement('script');
-      script.src=new URL('ouenka-transport.js?v=20261216-r6',document.baseURI).href;
+      script.src=new URL('ouenka-transport.js?v=20261215-unified-controls',document.baseURI).href;
       script.onload=()=>{loading=false;reflect(desired)};
       script.onerror=()=>{loading=false};
       document.head.append(script);

@@ -85,7 +85,7 @@ body.row-dragging *{cursor:grabbing!important}
 @media(max-width:760px){.filters .chat{font-size:12px;padding:0 3px}}
 @media(hover:none),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 </style>
-<script src="./ouenka-transport.js?v=20261215-merged"></script>
+<script src="./ouenka-transport.js?v=20261215-unified-controls"></script>
 <script src="./ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
@@ -147,7 +147,7 @@ body.row-dragging *{cursor:grabbing!important}
    <button id="resetButton" class="action reset" type="button">↻ リセット</button>
    <button id="medleyPlayButton" class="action create" type="button">▶ メドレーを作成・再生</button>
   </div>
-  <label style="display:flex;align-items:center;gap:8px;margin-top:14px;font-weight:700"><input id="medleyLoop" type="checkbox" style="width:22px;height:22px">ループ再生</label><p style="font-size:13px;color:#526d87">最後の曲と先頭曲もメドレー形式でつなげて繰り返します。</p>
+  <label hidden style="display:none;align-items:center;gap:8px;margin-top:14px;font-weight:700"><input id="medleyLoop" type="checkbox" disabled style="width:22px;height:22px">ループ再生</label>
   <div id="status" class="status"></div>
   <section id="previewCard" class="preview-card">
    <div class="preview-head">1-9 プレビュー</div><div id="previewMeta" class="preview-meta"></div><ol id="previewList" class="preview-list"></ol>
@@ -728,7 +728,7 @@ async function buildAndPlayOneNineMedley(){
   const selected=await getSelectedMedleyPlayers();
   if(!selected.length)throw new window.OuenkaMedleyCore.PlaybackError('選手を1人以上選択してください。');
   const key=oneNineAudioKey();
-  const loop=document.getElementById('medleyLoop').checked;
+  const loop=false;
   let timeline=await makeOneNineAudio(ctx,selected,false,!loop);
   let playbackTimeline;
   if(loop){
@@ -1063,7 +1063,7 @@ window.addEventListener("ouenka-team-order-change",renderTeamSelect);
 fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();queueMedleyPrefetch();
 </script>
 <script src="./active-roster.js?v=20261205-team-year"></script>
-<script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261216-r6"></script><script src="./lineup-controls.js?v=20261215-merged"></script>
+<script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261216-r6"></script><script src="./lineup-controls.js?v=20261215-unified-controls"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
 <script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261127-favorites-star"></script><script src="ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="medley-random.js?v=20261205-playback-messages"></script><script defer src="access-counts.js?v=20261126"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><script>const playlistSave=document.createElement("button");playlistSave.type="button";playlistSave.id="playlistSaveButton";playlistSave.className="chat top-menu-button";playlistSave.textContent="プレイリストに保存";playlistSave.onclick=()=>{const rows=currentRows().filter(r=>r.name&&r.productionNumber);if(rows.length)OuenkaPlaylists.promptAdd(rows);else alert("曲を追加してください")};document.getElementById("loadLineupButton").after(playlistSave);</script><script src="update-20261215.js?v=20261216-team-picker"></script></body>
 </html>
