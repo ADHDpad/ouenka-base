@@ -129,8 +129,7 @@ function render(){
  $('playlistColorTeam').value=teamColor?color:'custom';
  $('playlistCustomColor').hidden=teamColor;
  if(!teamColor)$('color').value=/^#[0-9a-f]{6}$/i.test(color)?color:'#254b70';
- const preview=$('playlistColorPreview');preview.textContent=teamColor?color:'その他の色';
- OuenkaSavedSongColors.paint(preview,color);
+ OuenkaSavedSongColors.paint($('playlistColorPreview'),color);
  $('play').disabled=$('shuffle').disabled=!list.songs.length;
  const tracks=$('tracks');
  tracks.replaceChildren(...list.songs.map((raw,i)=>{

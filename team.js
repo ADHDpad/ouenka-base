@@ -78,7 +78,8 @@ function render(){
  const list=$("songList"),status=$("teamStatus"),query=searchText(playerSearch.value);
  const arr=visibleSongs(query),showNumbers=filter==="active";
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
- $("teamFavoritesButton").textContent="★ お気に入り（"+favoriteCount+"）";
+ $("teamFavoriteCount").textContent=String(favoriteCount);
+ $("teamFavoritesButton").setAttribute("aria-label","お気に入り（"+favoriteCount+"件）");
  $("teamFavoritesButton").setAttribute("aria-pressed",String(favoritesOnly));
  list.innerHTML="";
  status.style.display=arr.length?"none":"block";
