@@ -19,7 +19,10 @@ const nakajimaToggle=nakajima.querySelector('input');
 nakajimaToggle.checked=localStorage.getItem('ouenkaNakajimaMode')==='1';
 nakajimaToggle.onchange=()=>localStorage.setItem('ouenkaNakajimaMode',nakajimaToggle.checked?'1':'0');
 user.append(nakajima);
+admin.querySelector(':scope > a.settings-data-link[href="save.html"]')?.remove();
+admin.prepend(garageBandSection());
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
+groups[1].items.unshift({id:'dataRegistration',title:'データ登録・編集を開く',panel:admin});
 const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
 function showIndex(){user.hidden=true;admin.hidden=true;index.hidden=false;toolbar.hidden=true;main.querySelector('h1').textContent='設定';if(dialog?.open)dialog.close();index.scrollIntoView({block:'start'});index.tabIndex=-1;index.focus({preventScroll:true})}
 const gate=document.createElement('dialog');
@@ -55,7 +58,9 @@ function jump(item){
  pendingItem=item;
  if(!gate.open){password.value='';error.textContent='';gate.showModal();password.focus()}
 }
-function openItem(item){index.hidden=true;toolbar.hidden=false;main.querySelector('h1').textContent=item.title;for(const panel of [user,admin]){panel.hidden=panel!==item.panel;for(const node of panel.children){if(node.tagName==='SCRIPT')continue;node.hidden=node!==document.getElementById(item.id)}}
+function openItem(item){
+if(item.id==='dataRegistration'){location.assign('save.html');return}
+index.hidden=true;toolbar.hidden=false;main.querySelector('h1').textContent=item.title;for(const panel of [user,admin]){panel.hidden=panel!==item.panel;for(const node of panel.children){if(node.tagName==='SCRIPT')continue;node.hidden=node!==document.getElementById(item.id)}}
 // The team-order save actions are siblings of its card in the original page.
 if(document.getElementById(item.id).contains(document.getElementById('teamList')))for(const id of ['reset','save'])document.getElementById(id).hidden=false;
 document.getElementById(item.id).dispatchEvent(new Event('settings-open'));
@@ -63,12 +68,12 @@ if(dialog?.open)dialog.close();requestAnimationFrame(()=>{toolbar.scrollIntoView
 back.onclick=showIndex;
 const hiddenFromSettings=new Set(['uniformNumberHistory']);
 function list(destination){for(const group of groups){const h=document.createElement('h3');h.textContent=group.label;destination.append(h);const nav=document.createElement('nav');nav.setAttribute('aria-label',group.label+'の項目');for(const item of group.items){if(hiddenFromSettings.has(item.id))continue;const b=document.createElement('button');b.type='button';const title=document.createElement('span');title.textContent=item.title;const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(title,arrow);b.onclick=()=>jump(item);nav.append(b)}destination.append(nav)}}
-list(index);const data=document.createElement('a');data.className='settings-data-link';data.href='save.html';data.textContent='データ登録・編集を開く ›';index.append(data);
+list(index);
 if(dialog&&general){const specific=document.createElement('section');specific.id='sharedSpecificMenu';specific.setAttribute('role','tabpanel');specific.setAttribute('aria-labelledby','settingsMenuTab1');const all=document.createElement('button');all.type='button';all.className='settings-index-all';all.textContent='設定項目一覧';all.onclick=showIndex;specific.append(all);list(specific);dialog.append(specific);general.setAttribute('role','tabpanel');general.setAttribute('aria-labelledby','settingsMenuTab0');const menuTabs=document.createElement('div');menuTabs.className='shared-menu-tabs';menuTabs.setAttribute('role','tablist');menuTabs.setAttribute('aria-label','メニューの種類');function select(n){[general,specific].forEach((panel,i)=>{panel.hidden=i!==n;menuTabs.children[i].setAttribute('aria-selected',String(i===n));menuTabs.children[i].tabIndex=i===n?0:-1})}for(const [n,label]of [[0,'通常メニュー'],[1,'設定メニュー']]){const b=document.createElement('button');b.type='button';b.id='settingsMenuTab'+n;b.textContent=label;b.setAttribute('role','tab');b.setAttribute('aria-controls',n?specific.id:general.id);b.onclick=()=>select(n);menuTabs.append(b)}menuTabs.onkeydown=e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const n=e.key==='Home'?0:e.key==='End'?1:general.hidden?0:1;select(n);menuTabs.children[n].focus()};dialog.querySelector('.lineup-menu-heading').after(menuTabs);select(1)}
 // Existing category tabs still drive internal panel setup, but are replaced by the item index.
 function hashItem(){
  const id=location.hash.slice(1);
- return id==='admin'?groups[1].items[0]:groups.flatMap(g=>g.items).find(x=>x.id===id);
+ return id==='admin'?groups[1].items[2]:groups.flatMap(g=>g.items).find(x=>x.id===id);
 }
 window.addEventListener('hashchange',()=>{
  if(gate.open)gate.close();

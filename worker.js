@@ -26,6 +26,9 @@ export default {
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
       const method = request.method;
+      if (pathname === "/favorites/sync" && method === "POST") {
+        return await handleFavoriteSync(request, env.DB);
+      }
       if (pathname === '/lyric-review/auth' && method === 'POST') {
         const secret = env.LYRIC_REVIEW_PASSWORD;
         if (!secret) return creatorPasswordMissing();
@@ -1662,4 +1665,64 @@ async function handleNumberHistory(request, db, publicTeam = null) {
  }
  const {results}=await db.prepare('SELECT team,player,year,previous,next FROM uniform_number_changes ORDER BY team,player,year DESC').all();
  return json({ok:true,history:results});
+}
+
+async function handleFavoriteSync(request, db) {
+  const token = (request.headers.get('Authorization') || '').match(/^Bearer ([a-f0-9]{32})$/)?.[1];
+  if (!token) return json({error:'共有IDを確認してください。'}, 400);
+
+  const raw = await request.text();
+  if (raw.length > 300000) return json({error:'一度に送信できる件数を超えました。'}, 413);
+  const body = JSON.parse(raw);
+  const {action, device, sequence, operations} = body || {};
+  if (!['create', 'read', 'update'].includes(action)) return json({error:'操作を確認してください。'}, 400);
+  if (action === 'update' && (
+    !/^[a-f0-9]{32}$/.test(device) || !Number.isSafeInteger(sequence) || sequence < 1 ||
+    !Array.isArray(operations) || operations.length > 200 ||
+    operations.some(op => !op || typeof op.key !== 'string' || op.key.length > 180 ||
+      (op.song !== null && !validFavoriteSyncSong(op.song, op.key)))
+  )) return json({error:'同期データの形式を確認してください。'}, 400);
+
+  const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(token));
+  const id = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+  await db.prepare(`CREATE TABLE IF NOT EXISTS favorite_sync_groups (
+    id TEXT PRIMARY KEY, revision INTEGER NOT NULL, data TEXT NOT NULL
+  )`).run();
+  if (action === 'create') {
+    await db.prepare('INSERT OR IGNORE INTO favorite_sync_groups VALUES (?, 0, ?)')
+      .bind(id, JSON.stringify({songs:[], devices:{}})).run();
+  }
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const row = await db.prepare('SELECT revision, data FROM favorite_sync_groups WHERE id = ?').bind(id).first();
+    if (!row) return json({error:'共有IDが見つかりません。'}, 404);
+    const state = JSON.parse(row.data);
+    if (action !== 'update' || (state.devices[device] || 0) >= sequence) {
+      return json({songs:state.songs});
+    }
+
+    const songs = new Map(state.songs.map(song => [favoriteSyncKey(song), song]));
+    for (const {key, song, seed} of operations) {
+      if (song === null) songs.delete(key);
+      else if (!seed || !songs.has(key)) songs.set(key, song);
+    }
+    state.devices[device] = sequence;
+    state.songs = [...songs.values()];
+    const result = await db.prepare('UPDATE favorite_sync_groups SET revision = revision + 1, data = ? WHERE id = ? AND revision = ?')
+      .bind(JSON.stringify(state), id, row.revision).run();
+    if (result.meta.changes === 1) return json({songs:state.songs});
+  }
+  return json({error:'別の端末が同期中です。自動で再試行します。'}, 409);
+}
+
+function favoriteSyncKey(song) {
+  return song.name.normalize('NFKC').trim() + '#' + song.productionNumber;
+}
+
+function validFavoriteSyncSong(song, key) {
+  return song && typeof song.name === 'string' && !!song.name.trim() && song.name.length <= 140 &&
+    typeof song.productionNumber === 'string' && /^\d{1,10}$/.test(song.productionNumber) &&
+    typeof song.team === 'string' && song.team.length <= 100 &&
+    typeof song.reading === 'string' && song.reading.length <= 140 &&
+    (song.id === null || Number.isSafeInteger(song.id)) && favoriteSyncKey(song) === key;
 }
