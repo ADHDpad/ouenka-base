@@ -117,7 +117,8 @@
     return result;
   }
 
-  function render(context, buffer, steps) {
+  function render(context, buffer, steps, signal) {
+    signal?.throwIfAborted();
     if (!worker) {
       worker = new Worker(workerURL);
       worker.onmessage = ({data: {id, output, error}}) => {
@@ -136,28 +137,48 @@
     const id = ++requestId;
     const input = channels(buffer, true);
     return new Promise((resolve, reject) => {
-      jobs.set(id, {resolve, reject});
+      const abort = () => {
+        // A synchronous worker transform cannot process cancellation messages.
+        // Terminate it so CPU work stops immediately, then recreate on demand.
+        const previous = worker;
+        worker = null;
+        previous?.terminate();
+        for (const job of jobs.values()) job.reject(signal.reason);
+        jobs.clear();
+      };
+      const finish = callback => value => {
+        signal?.removeEventListener('abort', abort);
+        callback(value);
+      };
+      jobs.set(id, {resolve:finish(resolve), reject:finish(reject)});
+      signal?.addEventListener('abort', abort, {once:true});
       try {
         worker.postMessage({id, input, rate: buffer.sampleRate, steps, loopStart: loopStarts.get(buffer)},
           input.map(channel => channel.buffer));
       } catch (error) {
+        const job = jobs.get(id);
         jobs.delete(id);
-        reject(error);
+        job?.reject(error);
       }
-    }).then(data => makeBuffer(context, buffer, data));
+    }).then(data => {
+      signal?.throwIfAborted();
+      return makeBuffer(context, buffer, data);
+    });
   }
 
   function needsKeyRender(entries, steps) {
     return !!steps && !!entries?.some(({buffer}) => !cache.get(buffer)?.has(steps));
   }
 
-  async function prepareKey(context, entries, steps, loopStart) {
+  async function prepareKey(context, entries, steps, loopStart, signal) {
+    signal?.throwIfAborted();
     if (!context || !entries?.length || !steps) return;
     const buffers = [...new Set(entries.map(({buffer}) => buffer))];
     if (loopStart > 0 && buffers.length === 1) loopStarts.set(buffers[0], loopStart);
     for (const buffer of buffers) {
       if (cached(buffer, steps)) continue;
-      const output = await render(context, buffer, steps);
+      const output = await render(context, buffer, steps, signal);
+      signal?.throwIfAborted();
       remember(buffer, steps, output);
     }
   }

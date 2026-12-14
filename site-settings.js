@@ -23,8 +23,8 @@ const items=[
  ['update','サイトを更新',null,'↻','reset']
 ];
 const actions={
- audioReset:button=>{if(window.OuenkaMenuReset)window.OuenkaMenuReset(button);else location.href='audio-diagnostic.html'},
- update:()=>{if(window.updateApp)window.updateApp();else location.reload()}
+ audioReset:button=>{if(window.OuenkaMenuReset)window.OuenkaMenuReset(button);else window.OuenkaNavigation.href='audio-diagnostic.html'},
+ update:()=>{if(window.updateApp)window.updateApp();else window.OuenkaNavigation.reload()}
 };
 const defaults=['favorites','notices','medley','lineup','popular','playlists','quiz','songbook','stadium','settings'];
 const defaultOrder=()=>[...defaults,'home',...items.map(i=>i[0]).filter(id=>id!=='home'&&!defaults.includes(id))];

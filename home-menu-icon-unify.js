@@ -24,7 +24,7 @@ paths.baseball='<circle cx="12" cy="12" r="10"/><path d="M5 5q8 7 0 14M19 5q-8 7
 paths.stadium='<ellipse cx="12" cy="10" rx="10" ry="5"/><path d="M2 10v6c0 7 20 7 20 0v-6M6 14v5m4-4v5m4-5v5m4-6v5M7 10l5-3 5 3-5 3zM5 5V2m14 3V2"/>';
 paths.medley='<path d="M5 15V5l10-2v10M5 8l10-2M19 19V9l3 2"/><ellipse cx="3" cy="16" rx="2" ry="1.5" fill="currentColor"/><ellipse cx="13" cy="14" rx="2" ry="1.5" fill="currentColor"/><ellipse cx="17" cy="20" rx="2" ry="1.5" fill="currentColor"/>';
 paths.quiz='<path d="M5 6a10 10 0 0 0 10 16M19 6a10 10 0 0 1 2 12"/><text x="12" y="5" font-size="4.5" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">QUIZ</text><text x="12" y="18" font-size="16" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none">Q</text>';
-paths.medal='<path d="M5 2h5l2 7-4 2zM14 2h5l-3 9-4-2z" fill="#e6ad32" stroke="#b77b16"/><circle cx="12" cy="15" r="7" fill="#ffd45b" stroke="#b77b16"/><path d="m10 13 2-2v8m-2 0h4" stroke="#80500c"/>';
+paths.medal='<path d="M5 2h5l2 7-4 2zM14 2h5l-3 9-4-2z"/><circle cx="12" cy="15" r="7"/><path d="m10 13 2-2v8m-2 0h4"/>';
 const solid={
 settings:'<path d="M9.5 2h5l.6 2.5 1.5.9 2.5-.7 2.5 4.3-1.9 1.8v2.4l1.9 1.8-2.5 4.3-2.5-.7-1.5.9-.6 2.5h-5l-.6-2.5-1.5-.9-2.5.7-2.5-4.3 1.9-1.8v-2.4L2.4 9l2.5-4.3 2.5.7 1.5-.9zM12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z" fill-rule="evenodd"/>',
 star:'<path d="m12 2 3.1 6.5 7.2 1-5.2 5.1 1.2 7.2L12 18.4l-6.3 3.4 1.2-7.2-5.2-5.1 7.2-1z"/>',

@@ -9,7 +9,7 @@
   const pageSize = 20;
   let entries = [];
   let shown = 0;
-  const continuous=document.createElement('button');continuous.type='button';continuous.textContent='新規登録曲を連続再生';continuous.onclick=()=>{if(!entries.length)return;const raw=prompt('連続再生する曲数（1〜'+entries.length+'）',String(Math.min(10,entries.length)));if(raw===null)return;const count=Number(raw);if(!Number.isInteger(count)||count<1||count>entries.length)return alert('曲数を確認してください');sessionStorage.setItem('ouenkaPlaylistImportV1',JSON.stringify({title:'新規登録応援歌',rows:entries.slice(0,count).map(({song})=>({...song,productionNumber:String(song.productionNumber??1)}))}));location.href='medley.html?from=playlist'};list.before(continuous);
+  const continuous=document.getElementById('noticeContinuous');continuous.onclick=()=>{if(!entries.length)return;const raw=prompt('連続再生する曲数（1〜'+entries.length+'）',String(Math.min(10,entries.length)));if(raw===null)return;const count=Number(raw);if(!Number.isInteger(count)||count<1||count>entries.length)return alert('曲数を確認してください');sessionStorage.setItem('ouenkaPlaylistImportV1',JSON.stringify({title:'新規登録応援歌',rows:entries.slice(0,count).map(({song})=>({...song,productionNumber:String(song.productionNumber??1)}))}));window.OuenkaNavigation.href='medley.html?from=playlist'};
 
   function songCard({ song, timestamp }) {
     const row = document.createElement('article');
@@ -65,6 +65,7 @@
     status.textContent = 'お知らせを読み込み中…';
     try {
       entries = await window.OuenkaNoticeFeed.load(force);
+      continuous.disabled = !entries.length;
       shown = 0;
       list.replaceChildren();
       window.ouenkaHomeQueue = entries.map(entry => entry.song);

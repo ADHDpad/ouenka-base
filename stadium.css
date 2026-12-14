@@ -50,3 +50,12 @@ html body[data-page=stadium]>header.stadium-header>.top-menu-button small{color:
 /* r369: allow the stadium title bar to scroll with the page, as on other pages. */
 html body[data-page=stadium]>header.stadium-header{position:relative!important;top:auto!important;overflow-x:auto!important;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;touch-action:pan-x pan-y!important;}
 html body[data-page=stadium]>header.stadium-header>*{flex-shrink:0!important;}
+
+#stadiumRosterDialog{overflow:auto}
+.stadium-roster-body{padding:16px}.stadium-roster-body h2{margin:0 0 12px;color:inherit}
+#stadiumRosterForm{display:flex;gap:8px;align-items:end;margin-bottom:8px}
+.stadium-roster-body label{display:grid;gap:3px}
+.stadium-roster-body :is(input,select,button){min-height:44px;font:inherit;padding:6px 10px}
+#stadiumRosterList{list-style:none;display:grid;gap:8px;padding:0}
+#stadiumRosterList li{border:1px solid #b9cede;padding:9px;border-radius:8px}
+#stadiumRosterList small{display:block}

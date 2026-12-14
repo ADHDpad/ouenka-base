@@ -5,7 +5,7 @@ const API=root+'/stats',QUEUE='ouenkaStatsQueueV1',FAVORITES='ouenkaFavoritesV1'
 const BOOK='ouenkaSongbookV1',CHORDS='ouenkaChordStatsV1';
 const STATE='ouenkaNumberSwapsV1',JOURNAL='ouenkaNumberSwapsPendingV1';
 const key=s=>String(s.player_name??s.name??'').normalize('NFKC').trim()+'#'+String(s.production_number??s.productionNumber??'');
-let running=false,stats=null,syncing=null,flushing=null;
+let running=false,stats=null,syncing=null;
 function read(storageKey,fallback){
  try{return JSON.parse(localStorage.getItem(storageKey))??fallback}catch{return fallback}
 }
@@ -110,11 +110,7 @@ function client(){
  if(!id){id=crypto.randomUUID();localStorage.setItem('ouenkaStatsClientV1',id)}
  return id;
 }
-function flush(){
- if(flushing)return flushing;
- flushing=flushImpl().finally(()=>{flushing=null});return flushing;
-}
-async function flushImpl(){
+async function flush(){
  if(running)return;
  running=true;
  try{
@@ -159,7 +155,7 @@ window.OuenkaStats={
   localStorage.setItem('ouenkaStatsSeqV1',seq);
   send(s,'favorite',{active,seq,generation:'favorites-r296'});
  },
- quiz(s,kind,correct,event,options){
+ quiz(s,kind,correct,event){
   if(kind==='chord'){
    try{
     const all=read(CHORDS,{}),k=key(currentSong(s)),old=all[k]||{total:0,correct:0};
@@ -173,12 +169,11 @@ window.OuenkaStats={
    seen.push(event);
    put('ouenkaStatsRoomSeenV1',seen.slice(-2000));
   }
-  try{if(!options?.localRecorded)window.OuenkaSongbook?.recordQuiz(s,kind,correct)}catch(e){console.warn(e)}
+  try{window.OuenkaSongbook?.recordQuiz(s,kind,correct)}catch(e){console.warn(e)}
   send(s,'quiz',{kind,correct:!!correct,...(event?{event}:{})});
  },
  async load(){
   try{
-   await flush();
    await syncNumberSwaps().catch(()=>{});
    const r=await fetch(API,{cache:'no-store',signal:AbortSignal.timeout(15000)});
    if(!r.ok)throw Error();

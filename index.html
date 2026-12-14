@@ -3,7 +3,7 @@
 
 <head>
 
-    <meta charset="UTF-8">
+    <meta charset="UTF-8"><script src="site-navigation.js?v=20261216-r6"></script>
 
     <meta
         name="viewport"
@@ -204,8 +204,8 @@
         }
     </style>
 
-<script src="./ouenka-transport.js?v=20261215-player-redesign"></script>
-<script src="./ouenka-favorites.js?v=20261203-number-swap-records"></script>
+<script src="./ouenka-transport.js?v=20261215-merged"></script>
+<script src="./ouenka-favorites.js?v=20261215-favorite-sync"></script>
 <script src="team-order.js?v=20261205-order-season-fix"></script>
 
 <style>
@@ -226,12 +226,12 @@
 .top-menu .mobile-version{display:none!important}
 .top-menu .top-menu-button{box-sizing:border-box;height:55px;min-height:55px;max-height:55px;line-height:1.2}
 @media(max-width:600px){.top-menu{padding:9px 10px;gap:8px}.top-menu .top-menu-button{height:50px;min-height:50px;max-height:50px}.top-menu .system-version{font-size:9px}.top-menu .top-brand-main{font-size:12px;letter-spacing:1px}.top-menu .top-brand-sub{font-size:8px;letter-spacing:1px}}
-</style><link rel="stylesheet" href="home-navigation.css?v=20261209-home-humming"><link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><script src="team-colors.js?v=20261103-r331"></script><script src="community-stats.js?v=20261215-skip-fix"></script><script src="songbook-store.js?v=20261215-skip-fix"></script><link rel="stylesheet" href="lyric-candidates.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261103-r331"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261215-home-defaults"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><script defer src="field-state.js?v=20261103-r331"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><link rel="stylesheet" href="humming.css?v=20261210">
+html body .site-header .site-icon,html body .site-header .site-icon img{background:transparent!important}
+</style><link rel="stylesheet" href="home-navigation.css?v=20261216-team-picker"><link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><script src="team-colors.js?v=20261103-r331"></script><script src="community-stats.js?v=20261204-mix"></script><script src="songbook-store.js?v=20261204-songbook-usage-fix"></script><link rel="stylesheet" href="lyric-candidates.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261103-r331"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261215-merged"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><script defer src="field-state.js?v=20261103-r331"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><link rel="stylesheet" href="humming.css?v=20261210">
 <script defer src="ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
 <script defer src="garageband-midi.js?v=20261215-full"></script>
 <script defer src="humming.js?v=20261210-stable"></script>
-<script src="back-navigation.js?v=20261215-back"></script><link rel="stylesheet" href="site-footer.css?v=20261215">
-</head>
+<link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><link rel="stylesheet" href="song-feedback.css?v=20261216"><script defer src="song-feedback.js?v=20261216"></script><link rel="stylesheet" href="site-footer.css?v=merged"></head>
 
 
 <body>
@@ -244,15 +244,15 @@
     ====================================== -->
 
     <header class="top-menu"><div class="top-actions">
-<button type="button" class="top-menu-button" onclick="location.href='./favorites.html'"><span class="top-button-icon">★</span><span>お気に入り<small>FAVORITES</small></span></button>
-<button type="button" class="top-menu-button" onclick="location.href='./data-analysis.html'"><span class="top-button-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 17v-5h3v5M12 17V8h3v9M17 17V4h3v13"/></svg></span><span>データ分析<small>ANALYSIS</small></span></button>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./favorites.html'"><span class="top-button-icon">★</span><span>お気に入り<small>FAVORITES</small></span></button>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./data-analysis.html'"><span class="top-button-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18M7 17v-5h3v5M12 17V8h3v9M17 17V4h3v13"/></svg></span><span>データ分析<small>ANALYSIS</small></span></button>
 <button type="button" class="top-menu-button" onclick="openOneNineCreator()"><span class="top-button-icon">1-9</span><span>1-9<small>LINEUP</small></span></button>
-<button type="button" class="top-menu-button" onclick="location.href='./medley.html'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15V5l10-2v10M5 8l10-2M19 19V9l3 2"/><ellipse cx="3" cy="16" rx="2" ry="1.5" fill="currentColor"/><ellipse cx="13" cy="14" rx="2" ry="1.5" fill="currentColor"/><ellipse cx="17" cy="20" rx="2" ry="1.5" fill="currentColor"/></svg></span><span>メドレー<small>MEDLEY</small></span></button>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./medley.html'"><span class="top-button-icon">♫</span><span>メドレー<small>MEDLEY</small></span></button>
 
-<button type="button" class="top-menu-button" onclick="location.href='./popular.html'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M3 6l5 4 4-7 4 7 5-4-2 12H5L3 6zm2 14h14v2H5z"/></svg></span><span>人気ランキング<small>POPULAR</small></span></button><button type="button" class="top-menu-button" onclick="location.href='./play.html#quiz'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 6a10 10 0 0 0 10 16M19 6a10 10 0 0 1 2 12"/><text x="12" y="5" font-size="4.5" font-weight="bold" text-anchor="middle" fill="currentColor" stroke="none">QUIZ</text><text x="12" y="18" font-size="16" font-weight="900" text-anchor="middle" fill="currentColor" stroke="none">Q</text></svg></span><span>クイズ<small>QUIZ</small></span></button>
-<button type="button" class="top-menu-button" onclick="location.href='./draft.html'"><span class="top-button-icon">▦</span><span>ドラフト<small>DRAFT</small></span></button><button type="button" class="top-menu-button" onclick="location.href='./ranking.html'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2h5l2 7-4 2zM14 2h5l-3 9-4-2z" fill="#e6ad32" stroke="#b77b16"/><circle cx="12" cy="15" r="7" fill="#ffd45b" stroke="#b77b16"/><path d="m10 13 2-2v8m-2 0h4" stroke="#80500c"/></svg></span><span>即興ランキング<small>RANKING</small></span></button><button type="button" class="top-menu-button" onclick="location.href='./songbook.html'"><span class="top-button-icon"><svg class="songbook-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C8 2.7 4.5 3 2 4v15c3-1 6.5-1 10 1.5C15.5 18 19 18 22 19V4c-2.5-1-6-1.3-10 1.5Z"/><path d="M12 5.5v15"/></svg></span><span>応援歌図鑑<small>SONGBOOK</small></span></button>
-<button type="button" class="top-menu-button" onclick="location.href='./stadium.html'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="10" rx="10" ry="5"/><path d="M2 10v6c0 7 20 7 20 0v-6M6 14v5m4-4v5m4-5v5m4-6v5M7 10l5-3 5 3-5 3zM5 5V2m14 3V2"/></svg></span><span>球場モード<small>STADIUM</small></span></button><button type="button" class="top-menu-button" data-notice-link onclick="location.href='./notices.html'"><span class="top-button-icon" aria-hidden="true">✉</span><span>お知らせ<small>NEWS</small></span></button><button type="button" class="top-menu-button" onclick="openDataRegister()"><span class="top-button-icon">＋</span><span>データ登録<small>REGISTER</small></span></button>
-<button type="button" class="top-menu-button" onclick="location.href='./settings.html'"><span class="top-button-icon">⚙︎</span><span>設定<small>SETTINGS</small></span></button></div></header>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./popular.html'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true"><path d="M3 6l5 4 4-7 4 7 5-4-2 12H5L3 6zm2 14h14v2H5z"/></svg></span><span>人気ランキング<small>POPULAR</small></span></button><button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./play.html#quiz'"><span class="top-button-icon">♪</span><span>クイズ<small>QUIZ</small></span></button>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./draft.html'"><span class="top-button-icon">▦</span><span>ドラフト<small>DRAFT</small></span></button><button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./ranking.html'"><span class="top-button-icon"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="currentColor" aria-hidden="true" focusable="false" style="vertical-align:-.15em"><path d="M3 6l5 4 4-7 4 7 5-4-2 12H5L3 6zm2 14h14v2H5z"/></svg></span><span>即興ランキング<small>RANKING</small></span></button><button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./songbook.html'"><span class="top-button-icon"><svg class="songbook-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5.5C8 2.7 4.5 3 2 4v15c3-1 6.5-1 10 1.5C15.5 18 19 18 22 19V4c-2.5-1-6-1.3-10 1.5Z"/><path d="M12 5.5v15"/></svg></span><span>応援歌図鑑<small>SONGBOOK</small></span></button>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./stadium.html'"><span class="top-button-icon">⚑</span><span>球場モード<small>STADIUM</small></span></button><button type="button" class="top-menu-button" data-notice-link onclick="window.OuenkaNavigation.href='./notices.html'"><span class="top-button-icon" aria-hidden="true">✉</span><span>お知らせ<small>NEWS</small></span></button><button type="button" class="top-menu-button" onclick="openDataRegister()"><span class="top-button-icon">＋</span><span>データ登録<small>REGISTER</small></span></button>
+<button type="button" class="top-menu-button" onclick="window.OuenkaNavigation.href='./settings.html'"><span class="top-button-icon">⚙︎</span><span>設定<small>SETTINGS</small></span></button></div></header>
 
 
 
@@ -270,7 +270,7 @@
         <div class="site-icon">
 
             <img
-                src="ロゴ.png"
+                src="ouenka-home-logo.png"
                 alt="応援歌BASE"
             >
 
@@ -278,7 +278,7 @@
 
 
         <p class="subtitle">
-            応援歌を探す、聴く、作る、遊ぶ。
+            応援歌で、野球観戦をより楽しく。
         </p>
 
     </section>
@@ -309,7 +309,7 @@
                         PLAYER SEARCH
                     </div>
 
-                    <h2><span style="display:inline-flex;vertical-align:middle;margin-right:.35em"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10h3v4H2m3-2h11l6-5v10l-6-5M7 12v5a2 2 0 0 0 2 2h5a2 2 0 0 0 2-2v-5M9 7v5m3-5v5m3-5v5M8 7h2m1 0h2m1 0h2"/></svg></span>
+                    <h2>
                         選手検索
                     </h2>
 
@@ -477,7 +477,7 @@
                         TEAM SEARCH
                     </div>
 
-                    <h2><span style="display:inline-flex;vertical-align:middle;margin-right:.35em"><svg viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M5 5q8 7 0 14M19 5q-8 7 0 14M6 8l3-1M7 12h3M6 16l3 1M18 8l-3-1M17 12h-3M18 16l-3 1"/></svg></span>
+                    <h2>
                         球団から選択
                     </h2>
 
@@ -944,8 +944,7 @@
 
 
 
-    <footer class="ob-footer" aria-label="サイト案内"><h2>応援歌BASEについて</h2><div class="ob-footer-grid"><a class="ob-footer-card" href="site-guide.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 22v13m0-23v2"/></svg><small>Guide</small><strong>サイト概要</strong><span>概要を見る</span></a><a class="ob-footer-card" href="manual.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 12C17 6 10 6 4 9v30c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-13-3-20 3Zm0 0v30"/></svg><small>Manual</small><strong>取扱説明書</strong><span>説明書を見る</span></a><a class="ob-footer-card" href="site-privacy.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 42 11v13c0 10-8 17-18 21C14 41 6 34 6 24V11Z"/></svg><small>Policy</small><strong>プライバシーポリシー</strong><span>方針を見る</span></a><a class="ob-footer-card" href="site-terms.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4h20l10 10v30H10ZM30 4v12h10M16 24h18M16 32h18"/></svg><small>Terms</small><strong>利用規約・免責</strong><span>規約を見る</span></a><a class="ob-footer-card" href="site-contact.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="4"/><path d="m5 13 19 15 19-15"/></svg><small>Contact</small><strong>お問合せ・リクエスト</strong><span>詳細を見る</span></a><a class="ob-footer-card" href="site-admin.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="15" r="9"/><path d="M6 44v-5a18 18 0 0 1 36 0v5Z"/></svg><small>About</small><strong>管理者について</strong><span>詳細を見る</span></a></div><p class="ob-footer-copy">OUENKA BASE · 2026</p></footer>
-</main>
+    </main>
 
 
 
@@ -967,7 +966,7 @@
 
     <script src="audio-recovery.js?v=20261205-ui-mic"></script>
 <script src="pwa-diagnostic.js?v=20261103-r331"></script>
-    <script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261208-pitch-continuity"></script><script src="player.js?v=20261211-nakajima-3bars"></script>
+    <script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261216-r6"></script><script src="player.js?v=20261211-nakajima-3bars"></script>
 
     
     <script src="search.js?v=20261215-full"></script>
@@ -1092,7 +1091,7 @@
                 );
 
 
-                window.location.replace(
+                window.OuenkaNavigation.replace(
                     url.toString()
                 );
 
@@ -1106,7 +1105,7 @@
                 );
 
 
-                window.location.reload();
+                window.OuenkaNavigation.reload();
 
             }
 
@@ -1120,7 +1119,7 @@
 
         function openDataRegister() {
 
-            window.location.href =
+            window.OuenkaNavigation.href =
                 "./save.html";
 
         }
@@ -1133,7 +1132,7 @@
 
         function openOneNineCreator() {
 
-            window.location.href =
+            window.OuenkaNavigation.href =
                 "./1-9.html";
 
         }
@@ -1163,7 +1162,7 @@
      const own=[...col.querySelectorAll('.team-button')];
      const rank=b=>{const i=order.findIndex(t=>normalize(t)===normalize(b.querySelector('strong')?.textContent));return i<0?999:i};
      own.sort((a,b)=>rank(a)-rank(b));
-     own.forEach((b,i)=>{const num=b.querySelector('.team-number');if(num)num.textContent=String(i+1).padStart(2,'0');b.style.removeProperty('order')}); const current=[...col.querySelectorAll('.team-button')];if(own.some((b,i)=>b!==current[i]))own.forEach(b=>col.appendChild(b));
+     own.forEach((b,i)=>{const num=b.querySelector('.team-number');if(num)num.textContent=String(i+1).padStart(2,'0');b.style.removeProperty('order');col.appendChild(b)});
    });
  }
  document.addEventListener("DOMContentLoaded",applyTeamOrder);
@@ -1188,12 +1187,15 @@
  const ENGLISH={
    "近鉄":"OSAKA KINTETSU BUFFALOES",
    "ブルーウェーブ":"ORIX BLUEWAVE",
-   "日本代表":"SAMURAI JAPAN"
+   "日本代表":"SAMURAI JAPAN",
+   "オールスター":"ALL-STAR GAME"
  };
  function openMainTeamPage(team){
-   location.href="./team.html?team="+encodeURIComponent(team);
+   window.OuenkaNavigation.href="./team.html?team="+encodeURIComponent(team);
  }
  document.querySelectorAll(".team-button").forEach((button)=>{
+   const team=button.querySelector(".team-info strong")?.textContent?.trim();
+   if(team)button.style.setProperty("--team-accent",OuenkaTeamColors.get(team)[0]);
    button.addEventListener("click",()=>{
      const name=button.querySelector(".team-info strong")?.textContent?.trim();
      if(name)openMainTeamPage(name);
@@ -1204,7 +1206,7 @@
    if(typeof showTeamPlayers==="function"){showTeamPlayers(team);return}
    if(typeof selectTeam==="function"){selectTeam(team);return}
    if(typeof openTeam==="function"){openTeam(team);return}
-   location.href="./team.html?team="+encodeURIComponent(team);
+   window.OuenkaNavigation.href="./team.html?team="+encodeURIComponent(team);
  }
  function makeButton(team,number){
    const b=document.createElement("button");
@@ -1216,7 +1218,10 @@
      '<span class="legacy-team-name">'+team+'</span>'+
      '<span class="legacy-team-en">'+(ENGLISH[team]||"")+'</span>'+
      '<span class="legacy-team-arrow">›</span>';
-   b.addEventListener("click",()=>openTeamFromExtra(team));
+   b.addEventListener("click",()=>{
+     if(team==="日本代表"||team==="オールスター")window.OuenkaNavigation.href="team-editions.html?kind="+(team==="日本代表"?"japan":"allstar");
+     else openTeamFromExtra(team);
+   });
    return b;
  }
  function renderExtraTeams(){
@@ -1228,6 +1233,7 @@
    legacyBox.innerHTML="";otherBox.innerHTML="";
    order.filter(x=>LEGACY.has(x)).forEach((team,i)=>legacyBox.appendChild(makeButton(team,i+1)));
    if(order.includes("日本代表"))otherBox.appendChild(makeButton("日本代表",1));
+   otherBox.appendChild(makeButton("オールスター",2));
  }
  document.addEventListener("DOMContentLoaded",renderExtraTeams);
  window.addEventListener("ouenka-team-order-change",renderExtraTeams);
@@ -1243,8 +1249,9 @@
         <button id="homeStop" type="button" aria-label="停止">■</button>
     </div>
 
-<script src="home-navigation.js?v=20261215-counts"></script><script src="home-menu-icon-unify.js?v=20261215-titleicons"></script><script src="lyric-candidates.js?v=20261103-r331"></script><script src="home-lyrics.js?v=20261103-r331"></script>
+<script src="home-navigation.js?v=20261111-r356"></script><script src="home-menu-icon-unify.js?v=20261215-merged"></script><script src="lyric-candidates.js?v=20261103-r331"></script><script src="home-lyrics.js?v=20261103-r331"></script>
 <script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261103-r331"></script><script defer src="access-counts.js?v=20261126"></script>
-<script src="update-20261215.js?v=20261215-team-tap"></script><script src="song-counts.js?v=20261215-counts"></script></body>
+<script src="update-20261215.js?v=20261216-team-picker"></script><footer class="ob-footer" aria-label="サイト案内"><h2>応援歌BASEについて</h2><div class="ob-footer-grid"><a class="ob-footer-card" href="site-guide.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="20"/><path d="M24 22v13m0-23v2"/></svg><small>Guide</small><strong>サイト概要</strong><span>概要を見る</span></a><a class="ob-footer-card" href="manual.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 12C17 6 10 6 4 9v30c7-3 14-2 20 3 6-5 13-6 20-3V9c-6-3-13-3-20 3Zm0 0v30"/></svg><small>Manual</small><strong>取扱説明書</strong><span>説明書を見る</span></a><a class="ob-footer-card" href="site-privacy.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M24 4 42 11v13c0 10-8 17-18 21C14 41 6 34 6 24V11Z"/></svg><small>Policy</small><strong>プライバシーポリシー</strong><span>方針を見る</span></a><a class="ob-footer-card" href="site-terms.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 4h20l10 10v30H10ZM30 4v12h10M16 24h18M16 32h18"/></svg><small>Terms</small><strong>利用規約・免責</strong><span>規約を見る</span></a><a class="ob-footer-card" href="site-contact.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="40" height="28" rx="4"/><path d="m5 13 19 15 19-15"/></svg><small>Contact</small><strong>お問合せ・リクエスト</strong><span>詳細を見る</span></a><a class="ob-footer-card" href="site-admin.html"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="15" r="9"/><path d="M6 44v-5a18 18 0 0 1 36 0v5Z"/></svg><small>About</small><strong>管理者について</strong><span>詳細を見る</span></a></div><p class="ob-footer-copy">OUENKA BASE · 2026</p></footer>
+</body>
 
 </html>

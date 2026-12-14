@@ -159,81 +159,225 @@ const draftEditChoices = {
   tempo: [['170 BPM', '170'], ['140 BPM', '140']]
 };
 
+const draftAudioTracks = [
+  ['audio.m4a', '個人再生用'],
+  ['melody.m4a', '本編・メロディー'],
+  ['accompaniment.m4a', '本編・伴奏'],
+  ['intro_melody.m4a', '前奏付き・メロディー', true],
+  ['intro_accompaniment.m4a', '前奏付き・伴奏', true],
+  ['special_audio.m4a', '特別版', true]
+];
+
+async function validateDraftAudio(file, title, context) {
+  const bytes = await file.arrayBuffer();
+  const header = new Uint8Array(bytes, 0, Math.min(12, bytes.byteLength));
+  if (header.length < 12 || String.fromCharCode(...header.subarray(4, 8)) !== 'ftyp') {
+    throw Error(title + 'にはM4A音源を指定してください。');
+  }
+  try {
+    const audio = await context.decodeAudioData(bytes);
+    if (audio.duration > 0) return;
+  } catch {}
+  throw Error(title + 'の音源を読み込めません。ファイルを選び直してください。');
+}
+
 function editDraft(draft) {
   if (busy) return;
   const dialog = el('dialog');
+  dialog.className = 'review-editor';
+  dialog.setAttribute('aria-labelledby', 'reviewEditorTitle');
   const form = el('form');
-  form.method = 'dialog';
+  const header = el('header');
+  const heading = el('h2', '応援歌の編集');
+  heading.id = 'reviewEditorTitle';
+  header.append(heading, el('p', [draft.meta.player_name, draft.meta.team].filter(Boolean).join(' ／ ')));
+  const body = el('div');
+  body.className = 'review-editor-body';
   const fields = {};
-  const labels = {
-    player_name:'選手名', reading:'フリガナ', team:'球団', uniform_number:'背番号',
-    player_type:'使用状況', tempo:'テンポ', lyrics:'歌詞', is_generic:'汎用',
-    is_pitcher_song:'投手', random_excluded:'ランダム再生対象外'
-  };
-  for (const [key, label] of Object.entries(labels)) {
-    const wrapper = el('label', label + ' ');
+  const files = {...draft.files};
+  const urls = new Set();
+
+  function group(title, className) {
+    const section = el('fieldset');
+    section.className = className;
+    section.append(el('legend', title));
+    body.append(section);
+    return section;
+  }
+
+  function addField(section, key, label, type = 'text') {
+    const wrapper = el('label', label);
     const choices = draftEditChoices[key];
     const field = el(choices ? 'select' : key === 'lyrics' ? 'textarea' : 'input');
     const value = String(draft.meta[key] ?? '');
     if (choices) {
       field.required = true;
-      field.append(new Option('選択してください', '', false, false));
+      field.append(new Option('選択してください', ''));
       field.options[0].disabled = true;
       for (const [text, option] of choices) field.append(new Option(text, option));
       if (key === 'team' && value && !choices.some(([, option]) => option === value)) {
         field.append(new Option(value, value));
       }
-      const selected = key === 'tempo' && value === '150' ? '140' : value;
-      field.value = [...field.options].some(option => option.value === selected) ? selected : '';
-    } else if (['is_generic', 'is_pitcher_song', 'random_excluded'].includes(key)) {
-      field.type = 'checkbox';
-      field.checked = !!Number(value);
-    } else {
+      field.value = key === 'tempo' && value === '150' ? '140' : value;
+      if (field.selectedIndex < 0) field.value = '';
+    } else if (key === 'lyrics') {
+      field.rows = 5;
       field.value = value;
+    } else {
+      field.type = type;
+      if (type === 'checkbox') field.checked = ['1','true'].includes(value);
+      else field.value = value;
       field.required = ['player_name', 'reading'].includes(key);
+      if (type === 'number') {
+        field.min = '0';
+        field.max = '128';
+        field.step = '1';
+      }
+      if (key === 'uniform_number') field.inputMode = 'numeric';
     }
     fields[key] = field;
     wrapper.append(field);
-    form.append(wrapper, el('br'));
+    section.append(wrapper);
   }
+
+  const identity = group('選手・球団', 'review-editor-fields');
+  addField(identity, 'player_name', '選手名');
+  addField(identity, 'reading', 'フリガナ');
+  addField(identity, 'team', '球団');
+  addField(identity, 'uniform_number', '背番号');
+  const settings = group('応援歌の設定', 'review-editor-fields');
+  addField(settings, 'player_type', '使用状況');
+  addField(settings, 'tempo', 'テンポ');
+  addField(settings, 'intro_bars', '前奏の終了小節', 'number');
+  const flags = group('分類・再生対象', 'review-editor-flags');
+  addField(flags, 'is_generic', '汎用応援歌', 'checkbox');
+  addField(flags, 'is_pitcher_song', '投手応援歌', 'checkbox');
+  addField(flags, 'is_chance_theme', 'チャンステーマ', 'checkbox');
+  addField(flags, 'is_other_theme', 'その他テーマ', 'checkbox');
+  addField(flags, 'random_excluded', 'ランダム再生対象外', 'checkbox');
+  addField(group('歌詞', 'review-editor-lyrics'), 'lyrics', '登録歌詞');
+
+  const audio = group('音源の試聴・差し替え', 'review-editor-audio');
+  audio.append(el('p', 'M4Aを選ぶと、この画面で差し替え後の音源を試聴できます。'));
+  const grid = el('div');
+  grid.className = 'review-audio-grid';
+  audio.append(grid);
+  const previews = new Set();
+
+  for (const [filename, title, optional] of draftAudioTracks) {
+    const card = el('section');
+    card.className = 'review-audio-track';
+    const state = el('p');
+    state.setAttribute('aria-live', 'polite');
+    const preview = el('audio');
+    preview.controls = true;
+    preview.preload = 'none';
+    preview.setAttribute('aria-label', title + 'を試聴');
+    previews.add(preview);
+    preview.onplay = () => {
+      if (source) stop();
+      for (const other of previews) if (other !== preview) other.pause();
+    };
+    const picker = el('input');
+    picker.type = 'file';
+    picker.accept = '.m4a,audio/mp4,audio/x-m4a';
+    picker.setAttribute('aria-label', title + 'のM4Aを選択');
+    const revert = button('元に戻す', () => {
+      if (draft.files[filename]) files[filename] = draft.files[filename];
+      else delete files[filename];
+      picker.value = '';
+      refresh();
+    });
+    revert.className = 'secondary';
+    const remove = optional ? button('音源を外す', () => {
+      delete files[filename];
+      picker.value = '';
+      refresh();
+    }) : null;
+    if (remove) remove.className = 'secondary';
+    let url = '';
+    function refresh() {
+      preview.pause();
+      if (url) { URL.revokeObjectURL(url); urls.delete(url); }
+      const file = files[filename], changed = file !== draft.files[filename];
+      url = file ? URL.createObjectURL(file) : '';
+      if (url) {
+        urls.add(url);
+        preview.src = url;
+      } else preview.removeAttribute('src');
+      preview.load();
+      preview.hidden = !file;
+      revert.hidden = !changed;
+      if (remove) remove.hidden = !file;
+      state.textContent = file
+        ? (changed ? '差し替え予定 ／ ' + (file.name || filename) : '登録済み ／ ' + filename)
+        : (draft.files[filename] ? '取り外し予定' : '未登録');
+    }
+    picker.onchange = () => {
+      if (!picker.files[0]) return;
+      files[filename] = picker.files[0];
+      refresh();
+    };
+    card.append(el('h3', title), state, preview, picker, revert);
+    if (remove) card.append(remove);
+    grid.append(card);
+    refresh();
+  }
+
+  const footer = el('footer');
+  const feedback = el('p');
+  feedback.setAttribute('role', 'status');
+  feedback.hidden = true;
   const ok = el('button', '変更を保存');
   ok.type = 'submit';
   const cancel = button('キャンセル', () => dialog.close());
-  const feedback = el('p', '');
-  feedback.setAttribute('role', 'status');
-  feedback.hidden = true;
-  form.append(ok, cancel, feedback);
+  cancel.className = 'secondary';
+  footer.append(feedback, cancel, ok);
+  form.append(header, body, footer);
   dialog.append(form);
   document.body.append(dialog);
-  dialog.style.maxWidth = '90vw';
-  dialog.style.maxHeight = '85vh';
-  dialog.addEventListener('close', () => dialog.remove());
+  dialog.addEventListener('cancel', event => { if (ok.disabled) event.preventDefault(); });
+  dialog.addEventListener('close', () => {
+    for (const preview of previews) preview.pause();
+    for (const url of urls) URL.revokeObjectURL(url);
+    dialog.remove();
+  });
   form.onsubmit = async event => {
     event.preventDefault();
     if (ok.disabled || !form.reportValidity()) return;
     const meta = {...draft.meta};
     for (const [key, field] of Object.entries(fields)) {
       meta[key] = field.type === 'checkbox' ? field.checked
-        : key === 'tempo' ? Number(field.value)
-        : key === 'uniform_number' ? field.value || null
+        : ['tempo', 'intro_bars'].includes(key) ? Number(field.value)
+        : key === 'uniform_number' ? field.value.trim() || null
         : field.value.trim();
     }
-    const updated = {...draft, meta, checks:draft.checks.map(() => false), zipReady:false};
+    const updated = {...draft, meta, files:{...files}, checks:draft.checks.map(() => false), zipReady:false};
     delete updated.zipBatch;
-    ok.disabled = cancel.disabled = true;
+    ok.disabled = cancel.disabled = body.inert = true;
+    feedback.hidden = false;
+    feedback.textContent = '変更を確認しています…';
+    let context;
     try {
+      for (const [filename, title] of draftAudioTracks) {
+        const file = updated.files[filename];
+        if (!file || file === draft.files[filename]) continue;
+        context ||= new (window.AudioContext || window.webkitAudioContext)();
+        await validateDraftAudio(file, title, context);
+      }
       await save(updated);
+      if (order.some(entry => entry.draftKey === draft.key) || source) stop();
       drafts = drafts.map(item => item.key === draft.key ? updated : item);
       order = order.map(entry => entry.draftKey === draft.key ? item(updated) : entry);
       dialog.close();
       render();
       renderOrder();
-      status('変更を保存しました。再確認してください。');
+      status('変更を保存しました。確認チェックを付け直してから、新しいZIPを作成してください。');
     } catch (error) {
-      feedback.hidden = false;
-      feedback.textContent = error.message;
+      feedback.textContent = error.message || '変更を保存できませんでした。';
     } finally {
-      ok.disabled = cancel.disabled = false;
+      context?.close().catch(() => {});
+      ok.disabled = cancel.disabled = body.inert = false;
     }
   };
   dialog.showModal();

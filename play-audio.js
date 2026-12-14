@@ -64,7 +64,10 @@ async function play(song,options={}){
   const barSeconds=60/(Number(song.tempo||song.bpm)||170)*4;
   const bodyOffset=normal&&!options.chordOnly?Math.max(0,(Number(song.mainStartBar||song.main_start_bar||1)-1)*barSeconds):0;
   const duration=Math.max(...buffers.map(b=>b.duration))-bodyOffset;
-  if(options.fixedRandomStart&&options.random&&!Number.isFinite(options.start)){
+  if(options.minStartNotes&&!options.replayExcerpt&&!options.full&&!Number.isFinite(options.start)&&!options.extendExcerpt){
+   options={...options,noteCounts:noteCountsByBar(buffers[0],bodyOffset,barSeconds)};
+  }
+  if(options.fixedRandomStart&&options.random&&!Number.isFinite(options.start)&&!options.noteCounts){
    options={...options,start:window.OuenkaQuizRules.excerpt(duration,{...options,bars:1},barSeconds).start};
   }
   const excerpt=options.replayExcerpt?{...options.replayExcerpt}:options.full?{start:0,duration}:window.OuenkaQuizRules.excerpt(duration,options,barSeconds),clip=excerpt.duration,start=excerpt.start+bodyOffset;excerpt.bodyOffset=bodyOffset;
@@ -102,7 +105,85 @@ async function playMedley(input,options={}){
 }
 
 function melodyNotes(buffer){const data=buffer.getChannelData(0),step=.14,rate=8000,notes=[];for(let t=0;t<buffer.duration;t+=step){let energy=0;const samples=new Float32Array(560);for(let i=0;i<samples.length;i++){samples[i]=data[Math.min(data.length-1,Math.floor((t+i/rate)*buffer.sampleRate))]||0;energy+=samples[i]*samples[i]}if(energy/samples.length<.000025){notes.push(null);continue}let best=0,note=null;for(let midi=43;midi<=90;midi++){const omega=2*Math.PI*440*Math.pow(2,(midi-69)/12)/rate,coeff=2*Math.cos(omega);let a=0,b=0;for(const sample of samples){const c=sample+coeff*a-b;b=a;a=c}const score=a*a+b*b-coeff*a*b;if(score>best){best=score;note=midi}}notes.push(note)}return notes}
+// Count attacks and sustained pitch changes in the isolated melody stem.
+const attackCache=new WeakMap();
+function noteCountsByBar(buffer, offset, barSeconds){
+ let attacks=attackCache.get(buffer);
+ if(!attacks){
+  attacks=[];
+  const data=buffer.getChannelData(0),rate=buffer.sampleRate,step=.016;
+  const levels=[];
+  for(let time=0;time<buffer.duration;time+=step){
+   let power=0,samples=0;
+   for(let i=Math.floor(time*rate),end=Math.min(data.length,Math.floor((time+step)*rate));i<end;i+=4){
+    power+=data[i]*data[i];samples++;
+   }
+   levels.push(Math.sqrt(power/Math.max(1,samples)));
+  }
+  const peak=levels.reduce((max,value)=>Math.max(max,value),0),floor=Math.max(.0008,peak*.035);
+  let previousPitch=null,candidate=null,candidateFrame=0,last=-100;
+  for(let frame=0;frame<levels.length;frame++){
+   const level=levels[frame],before=levels[frame-1]||0;
+   if(level<floor){previousPitch=null;candidate=null;continue}
+   let attack=level>floor*1.4&&(before<floor||level>before*1.65)&&levels[frame+1]>floor;
+   const at=Math.floor(frame*step*rate),stride=Math.max(1,Math.floor(rate/8000)),length=Math.round(.042*rate/stride);
+   let best=0,pitch=null;
+   for(let midi=43;midi<=90;midi++){
+    const coefficient=2*Math.cos(2*Math.PI*440*2**((midi-69)/12)*stride/rate);
+    let a=0,b=0;
+    for(let i=0;i<length;i++){const value=(data[at+i*stride]||0)+coefficient*a-b;b=a;a=value}
+    const energy=a*a+b*b-coefficient*a*b;
+    if(energy>best){best=energy;pitch=midi}
+   }
+   if(pitch===null)continue;
+   if(pitch!==candidate){candidate=pitch;candidateFrame=frame}
+   const stable=frame-candidateFrame>=2;
+   if(stable&&candidate!==previousPitch){
+    if(candidateFrame-last>=4){attacks.push(candidateFrame*step);last=candidateFrame}
+    previousPitch=candidate;
+    attack=false;
+   }
+   if(attack&&frame-last>=4){attacks.push(frame*step);last=frame}
+  }
+  attackCache.set(buffer,attacks);
+ }
+ const counts=[];
+ for(const time of attacks){
+  const bar=Math.floor((time-offset+.022)/barSeconds);
+  if(bar>=0)counts[bar]=(counts[bar]||0)+1;
+ }
+ return counts;
+}
 async function sameMelodyPart(a,b,excerpt){let analysis;try{a=window.OuenkaQuizMetadata?.merge(a)||a;b=window.OuenkaQuizMetadata?.merge(b)||b;analysis=new (window.AudioContext||window.webkitAudioContext)();const control=new AbortController(),timeout=setTimeout(()=>control.abort(),20000);let buffers;try{buffers=await Promise.all([decode(analysis,a,'melody.m4a',control.signal),decode(analysis,b,'melody.m4a',control.signal)])}finally{clearTimeout(timeout)}const left=melodyNotes(buffers[0]),right=melodyNotes(buffers[1]),start=Math.round((excerpt.start+(excerpt.bodyOffset||0))/.14),length=Math.floor(excerpt.duration/.14),part=left.slice(start,start+length);if(part.length<8||part.filter(n=>n!==null).length<6)return null;const from=Math.max(0,Math.round(((Number(b.mainStartBar||b.main_start_bar||1)-1)*window.OuenkaMedleyCore.barSeconds)/.14));for(let at=from;at+part.length<=right.length;at++){const offsets=new Map();let valid=0,voiced=0;for(let i=0;i<part.length;i++){const x=part[i],y=right[at+i];if(x===null&&y===null){valid++;continue}if(x!==null&&y!==null){voiced++;const delta=y-x;offsets.set(delta,(offsets.get(delta)||0)+1)}}const best=Math.max(0,...offsets.values());if(voiced>=6&&best>=voiced*.96&&(best+valid)/part.length>=.94)return true}return false}catch{return null}finally{analysis?.close().catch(()=>{})}}
+const chordLengths=new Map();
+function chordSongKey(song){
+ return String(song.name??song.player_name).normalize('NFKC')+'#'+String(song.productionNumber??song.production_number??1);
+}
+function chordBodyBars(duration,song){
+ const tempo=window.OuenkaMedleyCore.tempo(song);
+ // The separated exports carry two extra bars used at the splice.
+ return Math.max(0,Math.round(duration/(240/tempo))-2);
+}
+async function verifyChordLengths(songs,{limit=64,milliseconds=16000}={}){
+ const pending=songs.filter(song=>!chordLengths.has(chordSongKey(song))).slice(0,limit);
+ if(!pending.length)return chordLengths;
+ const context=new (window.AudioContext||window.webkitAudioContext)();
+ const control=new AbortController(),timer=setTimeout(()=>control.abort(),milliseconds);
+ let cursor=0;
+ async function inspect(){
+  while(!control.signal.aborted&&cursor<pending.length){
+   const song=pending[cursor++],signal=AbortSignal.any([control.signal,AbortSignal.timeout(5000)]);
+   try{
+    const buffer=await decode(context,song,'accompaniment.m4a',signal);
+    const bars=chordBodyBars(buffer.duration,song);
+    if(bars>0)chordLengths.set(chordSongKey(song),bars);
+   }catch{}
+  }
+ }
+ try{await Promise.all(Array.from({length:Math.min(6,pending.length)},inspect))}
+ finally{clearTimeout(timer);context.close().catch(()=>{})}
+ return chordLengths;
+}
 async function sameAccompaniment(a,b){let analysis;try{
  a=window.OuenkaQuizMetadata?.merge(a)||a;b=window.OuenkaQuizMetadata?.merge(b)||b;
  if(window.OuenkaQuizRules.sameBody(a,b)){
@@ -112,5 +193,5 @@ async function sameAccompaniment(a,b){let analysis;try{
  analysis=new (window.AudioContext||window.webkitAudioContext)();const control=new AbortController(),timeout=setTimeout(()=>control.abort(),20000);let buffers;try{buffers=await Promise.all([decode(analysis,a,'accompaniment.m4a',control.signal),decode(analysis,b,'accompaniment.m4a',control.signal)])}finally{clearTimeout(timeout)}
  const [x,y]=buffers;if(Math.abs(x.duration-y.duration)>.08)return false;const left=x.getChannelData(0),right=y.getChannelData(0);let energy=0,error=0;for(let t=0;t<Math.min(x.duration,y.duration);t+=.007){const l=left[Math.floor(t*x.sampleRate)]||0,r=right[Math.floor(t*y.sampleRate)]||0;energy+=l*l+r*r;error+=(l-r)**2}return energy>.0001&&error/energy<.002;
  }catch{return null}finally{analysis?.close().catch(()=>{})}}
-window.OuenkaPlayAudio={play,playMedley,stop,state,sameMelodyPart,sameAccompaniment};window.addEventListener('pagehide',stop);
+window.OuenkaPlayAudio={verifyChordLengths,chordSongKey,play,playMedley,stop,state,sameMelodyPart,sameAccompaniment};window.addEventListener('pagehide',stop);
 })();
