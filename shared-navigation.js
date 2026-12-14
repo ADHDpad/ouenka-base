@@ -35,7 +35,7 @@ const oldBack=[...(header||document.body).querySelectorAll('button,a')].find(b=>
 const bar=document.createElement('div');bar.id='sharedNavigation';bar.setAttribute('role','navigation');bar.setAttribute('aria-label','共通ナビゲーション');bar.innerHTML='<button type="button" id="sharedMenuButton" aria-label="メニューを開く" aria-haspopup="dialog" aria-expanded="false"><span aria-hidden="true"><svg class="home-menu-symbol" viewBox="0 0 28 28" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M4 6h20M4 14h20M4 22h20"/></svg></span></button>';header.prepend(bar);document.body.classList.add('has-shared-navigation');
 const trigger=bar.querySelector('#sharedMenuButton'),back=document.createElement('button');back.type='button';back.id='sharedBackButton';back.className='button shared-back-button';back.textContent='◀戻る';const actions=header.querySelector('#lineupTopActions,.top-actions,.team-topline')||header;actions.append(back);if(document.documentElement.classList.contains("left-nav-page"))header.append(back);
 if(oldBack)oldBack.classList.add('shared-original-control');
-back.onclick=()=>{if(oldBack){oldBack.click();return}if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)history.back();else location.href='index.html'};
+back.onclick=()=>{if(oldBack){oldBack.click();return}if(document.referrer&&new URL(document.referrer).origin===location.origin&&history.length>1)window.OuenkaNavigation.back();else window.OuenkaNavigation.href='index.html'};
 document.querySelectorAll('.lineup-menu-trigger,#settingsMenuButton').forEach(b=>b.classList.add('shared-original-control'));
 let dialog=special?document.querySelector('dialog.lineup-menu'):null;
 if(!dialog){dialog=document.createElement('dialog');dialog.className='lineup-menu shared-menu';dialog.innerHTML='<div class="lineup-menu-heading"><b>メニュー</b><button type="button" data-close aria-label="メニューを閉じる">✕</button></div>';document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()})}
@@ -48,7 +48,7 @@ for(const nav of dialog.querySelectorAll('nav'))window.OuenkaMenuIcons?.decorate
 setupMenuMotion(dialog);
 trigger.onclick=()=>{dialog.showModal();trigger.setAttribute('aria-expanded','true')};dialog.addEventListener('close',()=>{trigger.setAttribute('aria-expanded','false');trigger.focus()});
 general.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>dialog.close()));
-general.querySelector('[data-site-update]').onclick=()=>{dialog.close();if(window.updateApp)window.updateApp();else location.reload()};
+general.querySelector('[data-site-update]').onclick=()=>{dialog.close();if(window.updateApp)window.updateApp();else window.OuenkaNavigation.reload()};
 const audioReset=general.querySelector('[data-audio-reset]');
 audioReset.onclick=e=>window.OuenkaMenuReset(e.currentTarget);
 window.ouenkaAudioRecovery?.addSafariRecovery(audioReset);

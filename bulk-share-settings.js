@@ -14,7 +14,7 @@ function validateBulkShare(data) {
  const validators={
   playlists:value=>list(value,500).map(item=>{
    if(!object(item))invalid();
-   return {id:text(item.id,120,true),name:text(item.name,200,true),color:hex(item.color),songs:tracks(item.songs,5000)};
+   return {id:text(item.id,120,true),name:text(item.name,200,true),color:window.OuenkaTeamColors?.defaults[item.color]?item.color:hex(item.color),songs:tracks(item.songs,5000)};
   }),
   songbook:value=>list(value,20000).map(item=>{
    if(!object(item))invalid();
@@ -152,11 +152,11 @@ function install(user,admin){
  const share=card('bulkShareSettings',`<h2>一括共有</h2>
   <div class="share-body">
    <form><fieldset><legend>共有する項目</legend>${Object.entries(labels).map(([key,label])=>`<label><input type="checkbox" name="sections" value="${key}"> ${label}</label>`).join('')}</fieldset>
-   <button type="submit">共有コードを作成</button></form>
+   <button class="save share-button" type="submit">共有コードを作成</button></form>
    <div data-output hidden><label>共有コード <input type="text" readonly></label><button type="button" data-copy>コピー</button><p>有効期限は発行から1時間です。</p></div>
    <h3>共有コードを読み込む</h3>
    <label>数字4桁の共有コード <input data-code type="text" inputmode="numeric" autocomplete="off"></label>
-   <button type="button" data-read>共有内容を確認</button>
+   <button class="save share-button" type="button" data-read>共有内容を確認</button>
    <div data-preview hidden><p></p><p>リスト・図鑑・お気に入りは統合します。共有された表示設定は上書きします。</p><button type="button" data-apply>この端末に反映</button></div>
    <p role="status"></p>
   </div>`);
@@ -202,7 +202,7 @@ function install(user,admin){
   try{
    applyBulk(incoming);incoming=null;preview.hidden=true;
    try{sessionStorage.setItem('ouenkaBulkShareApplied','1');}catch{}
-   location.hash='bulkShareSettings';location.reload();
+   location.hash='bulkShareSettings';window.OuenkaNavigation.reload();
   }catch(error){status(error.message||'共有内容を保存できませんでした。');}
  };
 }

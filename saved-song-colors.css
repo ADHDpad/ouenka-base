@@ -1,0 +1,10 @@
+.saved-song-dialog{box-sizing:border-box;width:min(92vw,500px);max-height:90dvh;padding:20px;border:0;border-radius:16px;background:#fff;color:#153451}
+.saved-song-dialog::backdrop{background:#071d3377}
+.saved-song-dialog h2{margin:0 0 16px;color:inherit}
+.saved-song-dialog label{display:grid;gap:6px;margin:0 0 12px}
+.saved-song-dialog :is(input,select){box-sizing:border-box;width:100%;min-height:44px;padding:8px 12px;font:inherit}
+.saved-color-preview{padding:12px;border-radius:8px}
+.saved-song-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+html body .saved-song-dialog .saved-song-actions button{min-height:48px;padding:10px 12px;border:1px solid #174e7c;border-radius:8px;background:#174e7c;color:white;font:inherit}
+html body .saved-song-dialog .saved-song-actions button[type="button"]{background:white;color:#174e7c}
+.saved-song-dialog label[hidden]{display:none!important}

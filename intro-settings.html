@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<script src="site-navigation.js?v=20261216-r6"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>前奏設定 | 応援歌BASE</title>
+<link rel="stylesheet" href="publication-review.css?v=20261204">
+<link rel="stylesheet" href="search-clear.css?v=20261216-r2">
+<link rel="stylesheet" href="intro-settings.css">
+<script src="site-theme.js"></script>
+<script src="creator-password.js"></script>
+<script defer src="search-clear.js"></script>
+<script defer src="ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
+<script defer src="intro-settings.js"></script>
+</head>
+<body>
+<header><strong>前奏設定</strong><a href="settings.html">◀ 設定一覧</a></header>
+<main class="intro-main">
+ <p>歌詞に改行がある曲を前奏候補に表示します。歌詞や音源を確認し、前奏が終わる小節を入力してください。前奏なしは「0」です。</p>
+ <p id="introStatus" role="status"></p>
+ <button type="button" id="introRetry" hidden>一覧を読み込み直す</button>
+ <section id="introContent" hidden>
+  <div class="intro-toolbar">
+   <label>表示する曲<select id="introFilter">
+    <option value="pending">前奏候補・未確認</option>
+    <option value="candidates">前奏候補・すべて</option>
+    <option value="registered">前奏登録済み</option>
+    <option value="none">前奏なし・確認済み</option>
+    <option value="all">全曲</option>
+   </select></label>
+   <label>球団<select id="introTeam"><option value="">全球団</option></select></label>
+   <label>選手名・フリガナ<input id="introSearch" type="search" autocomplete="off"></label>
+  </div>
+  <p id="introCount" aria-live="polite"></p>
+  <section id="introRows" aria-label="応援歌一覧"></section>
+  <button type="button" id="introMore" hidden>さらに表示</button>
+ </section>
+</main>
+</body>
+</html>

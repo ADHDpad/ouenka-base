@@ -1,0 +1,13 @@
+.song-feedback-dialog{width:min(90vw,440px);box-sizing:border-box;padding:20px;border:none;border-radius:14px;background:#fff;color:#172f46}
+.song-feedback-dialog::backdrop{background:#071d3399}
+.song-feedback-dialog h2{margin:0;color:inherit}
+.song-feedback-dialog :is(form,textarea,select,button){width:100%;box-sizing:border-box}
+.song-feedback-dialog :is(textarea,select,button){min-height:44px;padding:8px;margin-bottom:8px;font:inherit}
+.song-feedback-dialog textarea{resize:vertical}
+.song-feedback-entry{padding:12px;margin:8px 0;border:1px solid #7190a9;border-radius:8px;overflow-wrap:anywhere}
+.song-feedback-entry p{white-space:pre-wrap}
+.songbook-extra{display:flex;gap:6px;grid-column:1/-1}
+.songbook-extra button{min-height:40px}
+.palette-options>summary{cursor:pointer;padding:12px;font-weight:700}
+
+#siteThemeMatchAll,#headerThemeReset{min-height:44px;padding:8px 12px}

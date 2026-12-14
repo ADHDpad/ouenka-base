@@ -1,0 +1,15 @@
+.intro-main{max-width:960px}
+.intro-toolbar{display:grid;grid-template-columns:1fr 1fr 1.2fr;gap:8px;padding:12px;background:#fff;border:1px solid #cad9e5;border-radius:10px}
+.intro-toolbar label,.intro-form label{display:grid;gap:4px;min-width:0;font-weight:650}
+.intro-toolbar :is(input,select),.intro-form input{width:100%;min-height:44px;min-width:0;box-sizing:border-box;font:inherit;color:#10283c;background:#fff;border:1px solid #a9bfd0;border-radius:7px;padding:6px 9px}
+#introRows{display:grid;gap:10px}
+.intro-song{padding:12px 14px;background:#fff;color:#10283c;border:1px solid #cad9e5;border-radius:10px}
+.intro-song h2,.intro-song p{margin:0 0 5px;color:inherit}
+.intro-song h2{font-size:17px}
+.intro-lyrics{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10em;overflow:auto;padding:9px 11px;margin:8px 0;background:#f2f7fc;border-radius:7px}
+.intro-form{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:8px}
+.intro-form input{width:8em}
+.intro-song audio{display:block;width:min(100%,420px);margin-top:6px}
+.intro-message:not(:empty){margin-top:6px}
+#introMore{margin-top:12px}
+@media(max-width:590px){.intro-toolbar{grid-template-columns:1fr 1fr}.intro-toolbar label:last-child{grid-column:1/-1}}

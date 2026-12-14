@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><script src="site-navigation.js?v=20261216-r6"></script><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年度別応援歌 | 応援歌BASE</title>
+<link rel="stylesheet" href="features.css"><link rel="stylesheet" href="site-theme.css">
+<script src="site-theme.js"></script><script src="creator-password.js"></script><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script></head>
+<body>
+<header class="feature-header"><b id="editionTitle"></b><a id="editionBack" href="index.html">◀ 戻る</a></header>
+<main class="feature-main">
+ <label>年度 <select id="editionYear"></select></label>
+ <p id="editionStatus" role="status"></p>
+ <form id="editionForm" hidden>
+  <label>選手・応援歌を検索 <input type="search" id="editionSearch"></label>
+  <div id="editionCandidates"></div>
+  <button id="editionSave" type="submit">この年度を保存</button>
+ </form>
+ <ol id="editionSongs"></ol>
+</main><script src="team-editions.js"></script></body></html>

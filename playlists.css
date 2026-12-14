@@ -57,7 +57,7 @@ button.danger { background: #fff; color: #8f3434; border-color: #e6cccc; }
 .track-lyric{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;overflow-wrap:normal;line-height:1.45;margin-top:3px;max-width:100%;}
 
 /* Playlist-specific colors take precedence over global button themes. */
-html body #lists button.playlist-choice,html[data-site-theme] body #lists button.playlist-choice{background:var(--list-color,#254b70)!important;color:var(--list-ink,#fff)!important;border-color:transparent!important;}
+html body #lists button.playlist-choice,html[data-site-theme] body #lists button.playlist-choice{background:var(--list-background,var(--list-color,#254b70))!important;color:var(--list-ink,#fff)!important;border-color:transparent!important;}
 html body #lists button.playlist-choice[aria-pressed=true]{outline:2px solid var(--site-text,#16324a);outline-offset:1px;}
 html body #lists button.playlist-choice small{color:inherit!important;}
 html body #tracks .playlist-track{background:var(--track-background,#254b70)!important;color:var(--track-ink,#fff)!important;}
@@ -88,3 +88,5 @@ html body #results button.playlist-search-candidate .candidate-name {
  color:#fff !important;
  text-shadow:0 1px 3px #000,0 0 4px #000 !important;
 }
+
+#playlistColorTeam{min-height:44px;max-width:100%;font:inherit}#playlistColorPreview{margin:8px 0;min-width:90px}

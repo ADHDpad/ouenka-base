@@ -26,6 +26,10 @@ export default {
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
       const method = request.method;
+      if (pathname === '/preferences-sync' && method === 'POST') return await handlePreferencesSync(request, env.DB);
+      if (pathname === '/npb/roster' && method === 'GET') return await handleNpbRoster(request);
+      if (pathname === '/team-editions') return await handleTeamEditions(request, env);
+      if (pathname === '/song-feedback') return await handleSongFeedback(request, env);
       if (pathname === "/favorites/sync" && method === "POST") {
         return await handleFavoriteSync(request, env.DB);
       }
@@ -42,7 +46,7 @@ export default {
         return json({ok:true,token:payload + '.' + btoa(String.fromCharCode(...new Uint8Array(signature))),expiresAt});
       }
       const numberHistory = pathname === '/songs/number-history' && ['GET','POST'].includes(method);
-      const creatorWrite = numberHistory || method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years' || pathname === '/songs/keys')
+      const creatorWrite = numberHistory || method === 'POST' && (pathname === '/songs' || pathname === '/songs/swap-production-numbers' || pathname === '/lyric-review' || pathname === '/songs/usage-years' || pathname === '/songs/keys' || pathname === '/songs/intro')
         || ['PUT', 'DELETE'].includes(method) && /^\/songs\/\d+$/.test(pathname);
       if (creatorWrite) {
         if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
@@ -75,6 +79,19 @@ export default {
         return await handleNumberHistory(request, env.DB, team);
       }
       if(pathname.startsWith('/songs'))await ensureSongSettings(env);
+      if (pathname === '/songs/intro' && method === 'POST') {
+        const body = await request.json().catch(() => null);
+        const valid = value => Number.isInteger(value) && value >= 0 && value <= 128;
+        if (!body || !Number.isSafeInteger(body.id) || body.id < 1 ||
+            !valid(body.bars) || !valid(body.previous) || typeof body.reviewed !== 'boolean') {
+          return json({ok:false,error:'前奏は0〜128小節の整数で入力してください。'},400);
+        }
+        const result = await env.DB.prepare(
+          'UPDATE songs SET intro_bars=?, intro_reviewed=1 WHERE id=? AND ((COALESCE(intro_bars,0)=? AND intro_reviewed=?) OR (intro_bars=? AND intro_reviewed=1))'
+        ).bind(body.bars,body.id,body.previous,Number(body.reviewed),body.bars).run();
+        if (!result.meta.changes) return json({ok:false,error:'登録内容が変更されました。一覧を読み込み直してください。'},409);
+        return json({ok:true,intro_bars:body.bars,intro_reviewed:1});
+      }
       if (pathname === '/songs/keys' && method === 'POST') {
         const body = await request.json().catch(() => null);
         const validKey = key => typeof key === 'string' &&
@@ -169,7 +186,7 @@ export default {
               is_generic,
               is_pitcher_song,
               random_excluded,
-              intro_bars, is_chance_theme, is_other_theme,
+              intro_bars, intro_reviewed, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -219,7 +236,7 @@ export default {
               is_generic,
               is_pitcher_song,
               random_excluded,
-              intro_bars, is_chance_theme, is_other_theme,
+              intro_bars, intro_reviewed, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -283,7 +300,7 @@ export default {
               is_generic,
               is_pitcher_song,
               random_excluded,
-              intro_bars, is_chance_theme, is_other_theme,
+              intro_bars, intro_reviewed, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -772,7 +789,7 @@ Number(body.is_other_theme===true||body.is_other_theme===1)
               is_generic,
               is_pitcher_song,
               random_excluded,
-              intro_bars, is_chance_theme, is_other_theme,
+              intro_bars, intro_reviewed, is_chance_theme, is_other_theme,
               audio_filename,
               garageband_filename,
               melody_filename,
@@ -1405,7 +1422,7 @@ let songSettingsReady;
 async function ensureSongSettings(env){
  if(!songSettingsReady)songSettingsReady=(async()=>{
   const columns=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;
-  for(const [name,definition] of [['intro_bars','INTEGER NOT NULL DEFAULT 0'],['is_chance_theme','INTEGER NOT NULL DEFAULT 0'],['is_other_theme','INTEGER NOT NULL DEFAULT 0'],['musical_key','TEXT'],['usage_years','TEXT'],['usage_years_research','TEXT'],['usage_years_completed','INTEGER NOT NULL DEFAULT 0'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
+  for(const [name,definition] of [['intro_bars','INTEGER NOT NULL DEFAULT 0'],['intro_reviewed','INTEGER NOT NULL DEFAULT 0'],['is_chance_theme','INTEGER NOT NULL DEFAULT 0'],['is_other_theme','INTEGER NOT NULL DEFAULT 0'],['musical_key','TEXT'],['usage_years','TEXT'],['usage_years_research','TEXT'],['usage_years_completed','INTEGER NOT NULL DEFAULT 0'],['lyric_review','TEXT'],['tempo','INTEGER NOT NULL DEFAULT 170'],['is_generic','INTEGER NOT NULL DEFAULT 0'],['random_excluded','INTEGER NOT NULL DEFAULT 0'],['is_pitcher_song','INTEGER NOT NULL DEFAULT 0']]){
    if(!columns.some(c=>c.name===name))try{await env.DB.prepare('ALTER TABLE songs ADD COLUMN '+name+' '+definition).run()}catch(e){const now=(await env.DB.prepare('PRAGMA table_info(songs)').all()).results;if(!now.some(c=>c.name===name))throw e}
   }
   await env.DB.prepare('UPDATE songs SET tempo = 140 WHERE tempo = 150').run();
@@ -1725,4 +1742,143 @@ function validFavoriteSyncSong(song, key) {
     typeof song.team === 'string' && song.team.length <= 100 &&
     typeof song.reading === 'string' && song.reading.length <= 140 &&
     (song.id === null || Number.isSafeInteger(song.id)) && favoriteSyncKey(song) === key;
+}
+
+async function handleSongFeedback(request, env) {
+  const method = request.method;
+  if (!['GET','POST','PUT'].includes(method)) return json({ok:false},405);
+  if (method !== 'POST') {
+    if (!env.LYRIC_REVIEW_PASSWORD) return creatorPasswordMissing();
+    if (!await verifyCreator(request, env.LYRIC_REVIEW_PASSWORD)) return json({ok:false,error:'作成者認証が必要です。'},401);
+  }
+  const db = env.DB;
+  await db.prepare(`CREATE TABLE IF NOT EXISTS song_feedback (
+    id TEXT PRIMARY KEY, name TEXT NOT NULL, number TEXT NOT NULL,
+    category TEXT NOT NULL, details TEXT NOT NULL, created INTEGER NOT NULL,
+    resolved INTEGER NOT NULL DEFAULT 0
+  )`).run();
+  if (method === 'GET') {
+    const {results} = await db.prepare('SELECT id,name,number,category,details,created FROM song_feedback WHERE resolved=0 ORDER BY created DESC LIMIT 200').all();
+    return json({ok:true,entries:results});
+  }
+  const raw = await request.text();
+  if (raw.length > 5000) return json({ok:false,error:'入力内容が長すぎます。'},413);
+  let body;
+  try {body = JSON.parse(raw)} catch {return json({ok:false,error:'入力内容を確認してください。'},400)}
+  if (method === 'PUT') {
+    if (!/^[a-f0-9-]{36}$/.test(body?.id || '')) return json({ok:false,error:'報告番号が無効です。'},400);
+    await db.prepare('UPDATE song_feedback SET resolved=1 WHERE id=?').bind(body.id).run();
+    return json({ok:true});
+  }
+  const {name, number, category, details} = body || {};
+  if (typeof name !== 'string' || !name.trim() || name.length > 140 ||
+      !/^\d{1,10}$/.test(number) || !['lyrics','melody','chords','other','request'].includes(category) ||
+      typeof details !== 'string' || details.length > 1000 ||
+      (['other','request'].includes(category) && !details.trim())) {
+    return json({ok:false,error:'報告内容を確認してください。'},400);
+  }
+  await db.prepare('INSERT INTO song_feedback (id,name,number,category,details,created) VALUES (?,?,?,?,?,?)')
+    .bind(crypto.randomUUID(),name.trim(),String(number),category,details.trim(),Date.now()).run();
+  return json({ok:true});
+}
+
+const syncedPreferenceKeys = new Set([
+    'ouenkaPlaylistsV1','ouenkaSongbookV1','ouenkaTitlebarV1','ouenkaSiteThemeV1',
+    'ouenka_team_palettes_v1','ouenka_team_gradient_widths_v1','ouenkaNakajimaMode',
+    'ouenkaBaseSavedMedleysV1','ouenkaBaseSavedLineupsV1','ouenkaToolbar20261215:1-9',
+    'ouenkaToolbar20261215:medley','ouenkaThemeFavoritesV1','ouenkaThemeRandomSourceV1','ouenkaBaseTeamOrderV1'
+  ]);
+
+async function handlePreferencesSync(request, db) {
+  const token = request.headers.get('Authorization')?.match(/^Bearer ([a-f0-9]{32})$/)?.[1];
+  if (!token) return json({error:'共有IDを確認してください。'},400);
+  const raw = await request.text();
+  if (raw.length > 600000) return json({error:'同期データが大きすぎます。'},413);
+  let body;
+  try {body=JSON.parse(raw)} catch {return json({error:'同期データの形式が不正です。'},400)}
+  const patch = Object.entries(body?.patch || {});
+  if (patch.some(([key,value])=>!syncedPreferenceKeys.has(key) || value!==null && typeof value!=='string')) {
+    return json({error:'同期データの形式が不正です。'},400);
+  }
+  const hash = await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token));
+  const id = Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
+  const group = await db.prepare('SELECT id FROM favorite_sync_groups WHERE id=?').bind(id).first();
+  if (!group) return json({error:'共有IDが見つかりません。'},404);
+  await db.prepare('CREATE TABLE IF NOT EXISTS synced_preferences (group_id TEXT NOT NULL, setting TEXT NOT NULL, value TEXT, PRIMARY KEY(group_id,setting))').run();
+  if (patch.length) {
+    const conflict = body.seed ? 'DO NOTHING' : 'DO UPDATE SET value=excluded.value';
+    await db.batch(patch.map(([key,value])=>db.prepare('INSERT INTO synced_preferences VALUES (?,?,?) ON CONFLICT(group_id,setting) '+conflict).bind(id,key,value)));
+  }
+  const {results} = await db.prepare('SELECT setting,value FROM synced_preferences WHERE group_id=?').bind(id).all();
+  return json({values:Object.fromEntries(results.map(row=>[row.setting,row.value]))});
+}
+
+async function handleTeamEditions(request, env) {
+  const {searchParams} = new URL(request.url);
+  const kind = searchParams.get('kind'), year = Number(searchParams.get('year'));
+  if (!['japan','allstar'].includes(kind) || !Number.isInteger(year) || year < 1950 || year > 2200) {
+    return json({ok:false,error:'大会と年度を確認してください。'},400);
+  }
+  if (!['GET','PUT'].includes(request.method)) return json({ok:false},405);
+  if (request.method === 'PUT' && (!env.LYRIC_REVIEW_PASSWORD || !await verifyCreator(request,env.LYRIC_REVIEW_PASSWORD))) {
+    return json({ok:false,error:'作成者認証が必要です。'},401);
+  }
+  const db = env.DB;
+  await db.prepare('CREATE TABLE IF NOT EXISTS team_editions (kind TEXT NOT NULL, year INTEGER NOT NULL, ids TEXT NOT NULL, PRIMARY KEY(kind,year))').run();
+  if (request.method === 'GET') {
+    const row = await db.prepare('SELECT ids FROM team_editions WHERE kind=? AND year=?').bind(kind,year).first();
+    return json({ok:true,ids:row?JSON.parse(row.ids):[]});
+  }
+  const raw=await request.text();
+  if(raw.length>24000)return json({ok:false,error:'登録件数が多すぎます。'},413);
+  let body;
+  try {body=JSON.parse(raw)} catch {return json({ok:false},400)}
+  if (!Array.isArray(body?.ids)||body.ids.length>500||body.ids.some(id=>!Number.isSafeInteger(id)||id<1)) {
+    return json({ok:false,error:'登録曲を確認してください。'},400);
+  }
+  await db.prepare('INSERT INTO team_editions VALUES (?,?,?) ON CONFLICT(kind,year) DO UPDATE SET ids=excluded.ids')
+    .bind(kind,year,JSON.stringify([...new Set(body.ids)])).run();
+  return json({ok:true});
+}
+
+function parseNpbRoster(html) {
+  const stamp=html.match(/<h4[^>]*>\s*(\d{4})年\s*(\d{1,2})月\s*(\d{1,2})日の出場選手登録/);
+  const heading=/<h4[^>]*>\s*出場選手一覧\s*<\/h4>/.exec(html);
+  if(!stamp||!heading)return null;
+  const date=[stamp[1],stamp[2].padStart(2,'0'),stamp[3].padStart(2,'0')].join('-');
+  const text=value=>value.replace(/<[^>]+>/g,'').replace(/&#(\d+);/g,(entity,n)=>{
+    const code=Number(n);return code<=0x10ffff?String.fromCodePoint(code):entity;
+  }).replace(/&nbsp;/g,' ').replace(/&amp;/g,'&').trim();
+  const groups=html.slice(heading.index+heading[0].length).split(/<h5\b[^>]*>/i).slice(1);
+  const players=[];
+  for(const group of groups){
+    const title=group.match(/^([\s\S]*?)<\/h5>/i);
+    const table=group.match(/<table\b[^>]*>([\s\S]*?)<\/table>/i);
+    if(!title||!table)continue;
+    const team=text(title[1]);
+    for(const row of table[1].matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr>/gi)){
+      const cells=[...row[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map(cell=>text(cell[1]));
+      if(cells.length!==3||!/^(投手|捕手|内野手|外野手)$/.test(cells[0])||!/^\d{1,3}$/.test(cells[1])||!cells[2])continue;
+      players.push({team,position:cells[0],number:cells[1],name:cells[2]});
+    }
+  }
+  return players.length?{date,players}:null;
+}
+
+async function handleNpbRoster(request) {
+  const date=new URL(request.url).searchParams.get('date')||'';
+  if(date&&(!/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/.test(date)||
+      !Number.isFinite(Date.parse(date))||new Date(date).toISOString().slice(0,10)!==date)){
+    return json({ok:false,error:'日付を確認してください。'},400);
+  }
+  const base='https://npb.jp/announcement/roster/';
+  const source=date?base+'roster_'+date.slice(5).replace('-','')+'.html':base;
+  try{
+    const upstream=await fetch(source,{signal:AbortSignal.timeout(15000),redirect:'error',cf:{cacheTtl:600}});
+    if(upstream.status===404)return json({ok:false,error:'指定日の一軍登録一覧は公表されていません。'},404);
+    if(!upstream.ok)throw Error();
+    const parsed=parseNpbRoster(await upstream.text());
+    if(!parsed||date&&parsed.date!==date)return json({ok:false,error:'指定日の公式登録一覧を確認できませんでした。NPBで公表済みの日付を選んでください。'},404);
+    return json({ok:true,...parsed,source});
+  }catch{return json({ok:false,error:'NPBの登録一覧を取得できませんでした。時間をおいて再度お試しください。'},502)}
 }

@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><script src="site-navigation.js?v=20261216-r6"></script><meta name="viewport" content="width=device-width,initial-scale=1"><title>投手チェック確認 | 応援歌BASE</title>
+<link rel="stylesheet" href="features.css"><link rel="stylesheet" href="site-theme.css"><link rel="stylesheet" href="creator-login.css"><link rel="stylesheet" href="search-clear.css"><script src="site-theme.js"></script><script src="creator-password.js"></script><script defer src="search-clear.js"></script><script defer src="pitcher-audit.js"></script>
+<style>.audit-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}.audit-filters label{display:grid;gap:5px}.audit-list{display:grid;gap:8px;padding:0;list-style:none}.audit-list li{padding:12px;border:1px solid #adc1d3;border-radius:8px}.audit-list small{display:block}.audit-filters :is(input,select){min-height:44px}</style></head>
+<body><header class="feature-header"><b>投手チェック確認</b><a href="settings.html">◀ 設定</a></header>
+<main class="feature-main">
+<p id="auditStatus" role="status"></p>
+<section id="auditPanel" hidden>
+<p>登録済み応援歌を投手成績と照合します。成績や所属球団を確認できない曲は「判定資料なし」に表示します。</p>
+<div class="audit-filters"><label>確認する曲<select id="auditFilter"><option value="missing">投手チェックなし</option><option value="checked">投手チェックあり</option><option value="unknown">判定資料なし</option><option value="all">すべて</option></select></label><label>選手名・球団で検索<input id="auditQuery" type="search"></label></div>
+<p id="auditCounts" aria-live="polite"></p><ul id="auditSongs" class="audit-list"></ul>
+</section></main></body></html>

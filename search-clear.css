@@ -1,0 +1,5 @@
+.search-clear-field{position:relative;display:block;min-width:0;width:100%;box-sizing:border-box}
+html body .search-clear-field>input{box-sizing:border-box;width:100%;min-width:0;padding-inline-end:48px!important}
+.search-clear-field>input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+html body .search-clear-field>.search-clear-button{position:absolute;right:1px;top:50%;transform:translateY(-50%);width:44px;height:44px;min-width:44px;min-height:44px;display:grid;place-items:center;margin:0;padding:0;border:0;background:transparent!important;color:#345573!important;font:650 24px/1 system-ui;cursor:pointer}
+html body .search-clear-field>.search-clear-button[hidden]{display:none!important}

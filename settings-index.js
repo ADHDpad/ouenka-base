@@ -2,7 +2,7 @@
 const main=document.querySelector('main'),header=document.querySelector('body>header');if(!main||!header)return;
 const user=document.getElementById('user-settings'),admin=document.getElementById('admin-settings'),dialog=document.getElementById('sharedMenuDialog'),general=document.getElementById('sharedGeneralMenu');
 const index=document.createElement('section');index.id='settingsIndex';index.className='settings-index';index.innerHTML='<h2>設定項目一覧</h2><p>変更したい項目を選んでください。</p>';
-const review=document.createElement('section');review.id='publicationReviewSettings';review.className='card';review.innerHTML='<h2>公開前チェックリスト</h2><p>登録した応援歌の設定・再生を確認して公開します。</p><a class="settings-data-link" href="publication-review.html">チェックリストを開く ›</a>';admin.append(review);const lr=document.createElement("section");lr.className="card";lr.innerHTML='<h2>歌詞クイズチェックリスト</h2><a href="lyric-review.html">チェックリストを開く ›</a>';admin.append(lr);
+const review=document.createElement('section');review.id='publicationReviewSettings';review.className='card';review.innerHTML='<h2>公開前チェックリスト</h2><p>登録した応援歌の設定・再生を確認して公開します。</p><a class="settings-data-link" href="publication-review.html">チェックリストを開く ›</a>';admin.append(review);const lr=document.createElement("section");lr.id="lyricReviewSettings";lr.className="card";lr.innerHTML='<h2>歌詞クイズチェックリスト</h2><a href="lyric-review.html">チェックリストを開く ›</a>';admin.append(lr);
 const usage=document.createElement('section');usage.id='usageYearsSettings';usage.className='card';usage.innerHTML='<h2>使用年度設定</h2><p>応援歌ごとの使用年度を確認・編集します。</p><a class="settings-data-link" href="usage-years.html">使用年度設定を開く ›</a>';admin.append(usage);
 window.OuenkaBulkShareSettings?.install(user,admin);
 window.OuenkaNumberHistory?.install(admin);
@@ -11,20 +11,39 @@ keys.id='musicalKeySettings';
 keys.className='card';
 keys.innerHTML='<h2>キー設定</h2><p>登録曲のキーを一括登録したり、曲ごとに編集したりできます。</p><a class="settings-data-link" href="key-manager.html">キー設定を開く ›</a>';
 admin.append(keys);
+const pitchers=document.createElement('section');
+pitchers.id='pitcherAudit';pitchers.className='card';
+pitchers.innerHTML='<h2>投手チェック確認</h2>';
+admin.append(pitchers);
+const intro=document.createElement('section');
+intro.id='introSettings';intro.className='card';
+intro.innerHTML='<h2>前奏設定</h2>';
+admin.append(intro);
 const nakajima=document.createElement('section');
 nakajima.id='nakajimaModeSettings';
 nakajima.className='card';
-nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9・メドレー・個人再生で、テンポ170の曲の最後の2小節と弱起を中島大輔の応援歌に差し替えます。</p><label><input type="checkbox"> 中島大輔モードを使う</label>';
+nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9・メドレー・個人再生で、テンポ170の曲に適用します。最後の2小節を中島大輔の応援歌に差し替えます。</p><div class="share-body"><label><input type="checkbox"> 中島大輔モードを使う</label></div>';
 const nakajimaToggle=nakajima.querySelector('input');
 nakajimaToggle.checked=localStorage.getItem('ouenkaNakajimaMode')==='1';
 nakajimaToggle.onchange=()=>localStorage.setItem('ouenkaNakajimaMode',nakajimaToggle.checked?'1':'0');
 user.append(nakajima);
 admin.querySelector(':scope > a.settings-data-link[href="save.html"]')?.remove();
 admin.prepend(garageBandSection());
+const reports=document.createElement('section');
+reports.id='songReports';reports.className='card';
+reports.innerHTML='<h2>報告・リクエスト一覧</h2><div class="share-body"></div>';
+reports.addEventListener('settings-open',()=>window.OuenkaSongFeedback?.list(reports.querySelector('.share-body')));
+admin.append(reports);
+for(const [kind,title] of [['japan','日本代表設定'],['allstar','オールスター設定']]){
+ const section=document.createElement('section');section.id='edition_'+kind;section.className='card';
+ const heading=document.createElement('h2');heading.textContent=title;
+ const link=document.createElement('a');link.className='settings-data-link';link.textContent='年度別の登録を開く ›';
+ link.href='team-editions.html?edit=1&kind='+kind;section.append(heading,link);admin.append(section);
+}
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
 groups[1].items.unshift({id:'dataRegistration',title:'データ登録・編集を開く',panel:admin});
-const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
-function showIndex(){user.hidden=true;admin.hidden=true;index.hidden=false;toolbar.hidden=true;main.querySelector('h1').textContent='設定';if(dialog?.open)dialog.close();index.scrollIntoView({block:'start'});index.tabIndex=-1;index.focus({preventScroll:true})}
+const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';const headerBack=header.querySelector('.back');const heading=header.querySelector('.brand');headerBack?.addEventListener('click',event=>{if(!index.hidden)return;event.preventDefault();event.stopImmediatePropagation();showIndex()},true);toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
+function showIndex(){headerReset.hidden=true;if(heading)heading.hidden=false;user.hidden=true;admin.hidden=true;index.hidden=false;toolbar.hidden=true;main.querySelector('h1').textContent='設定';if(dialog?.open)dialog.close();index.scrollIntoView({block:'start'});index.tabIndex=-1;index.focus({preventScroll:true})}
 const gate=document.createElement('dialog');
 gate.id='adminPasswordDialog';gate.className='creator-auth-dialog';
 gate.setAttribute('aria-labelledby','adminPasswordTitle');
@@ -58,14 +77,37 @@ function jump(item){
  pendingItem=item;
  if(!gate.open){password.value='';error.textContent='';gate.showModal();password.focus()}
 }
+const directPages={
+ dataRegistration:'save.html',publicationReviewSettings:'publication-review.html',lyricReviewSettings:'lyric-review.html',
+ usageYearsSettings:'usage-years.html',musicalKeySettings:'key-manager.html',pitcherAudit:'pitcher-audit.html',introSettings:'intro-settings.html'
+};
 function openItem(item){
-if(item.id==='dataRegistration'){location.assign('save.html');return}
-index.hidden=true;toolbar.hidden=false;main.querySelector('h1').textContent=item.title;for(const panel of [user,admin]){panel.hidden=panel!==item.panel;for(const node of panel.children){if(node.tagName==='SCRIPT')continue;node.hidden=node!==document.getElementById(item.id)}}
+if(directPages[item.id]){window.OuenkaNavigation.assign(directPages[item.id]);return}
+index.hidden=true;toolbar.hidden=false;headerReset.hidden=true;if(heading)heading.hidden=true;main.querySelector('h1').textContent=item.title;for(const panel of [user,admin]){panel.hidden=panel!==item.panel;for(const node of panel.children){if(node.tagName==='SCRIPT')continue;node.hidden=node!==document.getElementById(item.id)}}
 // The team-order save actions are siblings of its card in the original page.
 if(document.getElementById(item.id).contains(document.getElementById('teamList')))for(const id of ['reset','save'])document.getElementById(id).hidden=false;
 document.getElementById(item.id).dispatchEvent(new Event('settings-open'));
 if(dialog?.open)dialog.close();requestAnimationFrame(()=>{toolbar.scrollIntoView({block:'start'});const target=document.getElementById(item.id);target.tabIndex=-1;target.focus({preventScroll:true})})}
 back.onclick=showIndex;
+const palette=document.getElementById('siteThemeSettings');
+const reset=document.getElementById('siteThemeReset');
+const headerReset=document.createElement('button');
+headerReset.type='button';headerReset.id='headerThemeReset';headerReset.hidden=true;headerReset.textContent='↺ 標準配色';
+headerReset.onclick=()=>reset?.click();
+header.insertBefore(headerReset,headerBack);
+palette?.addEventListener('settings-open',()=>{headerReset.hidden=false});
+const paletteGrid=document.getElementById('siteThemePalettes');
+const paletteFavorites=document.getElementById('siteThemeFavorites');
+if(paletteGrid&&paletteFavorites){
+ const details=document.createElement('details');
+ const summary=document.createElement('summary');
+ details.open=true;details.className='palette-options';summary.textContent='配色を選ぶ';
+ const tabs=document.getElementById('siteThemeShowAll')?.parentElement;
+ (tabs||paletteGrid).before(details);
+ details.append(summary);
+ if(tabs&&tabs!==palette&& !tabs.contains(paletteGrid))details.append(tabs);
+ details.append(paletteGrid,paletteFavorites);
+}
 const hiddenFromSettings=new Set(['uniformNumberHistory']);
 function list(destination){for(const group of groups){const h=document.createElement('h3');h.textContent=group.label;destination.append(h);const nav=document.createElement('nav');nav.setAttribute('aria-label',group.label+'の項目');for(const item of group.items){if(hiddenFromSettings.has(item.id))continue;const b=document.createElement('button');b.type='button';const title=document.createElement('span');title.textContent=item.title;const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(title,arrow);b.onclick=()=>jump(item);nav.append(b)}destination.append(nav)}}
 list(index);

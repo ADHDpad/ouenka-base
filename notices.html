@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-  <meta charset="utf-8">
+  <meta charset="utf-8"><script src="site-navigation.js?v=20261216-r6"></script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <title>お知らせ | 応援歌BASE</title>
   <link rel="stylesheet" href="features.css?v=20261103-r331">
@@ -42,14 +42,15 @@
   <script defer src="home-menu-icon-unify.js?v=20261205-menu-choices"></script>
   <script defer src="shared-navigation.js?v=20261204-analysis-menu"></script>
   <script defer src="field-state.js?v=20261103-r331"></script>
-<link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><style>html body .feature-main > h1,html body #noticeStatus{color:#fff!important}</style><script src="playlists.js?v=20261209-playlist-scroll-colors"></script></head>
+<link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><style>html body .feature-main > h1,html body #noticeStatus{color:#fff!important}</style><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><link rel="stylesheet" href="song-feedback.css?v=20261216"><script defer src="song-feedback.js?v=20261216"></script><script defer src="settings-sync.js?v=20261216"></script><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script></head>
 <body>
   <header class="feature-header">
-    <b>お知らせ</b>
+    <button id="noticeContinuous" type="button" disabled>▶ 連続再生</button>
     <a href="index.html">◀戻る</a>
   </header>
   <main class="feature-main">
     <h1>新しく追加された応援歌</h1>
+    <details class="update-notes"><summary>更新内容を見る</summary><ul><li>ホームのキャッチフレーズ、歌詞検索、鼻歌検索の表示を更新</li><li>図鑑に複数条件の絞り込みとリクエスト・出力を追加</li><li>配色の操作、再生バー、連続再生ボタンを調整</li><li>検索欄の×、保存色、管理者の投手チェック確認を追加</li><li>球場モードに一軍登録選手確認、クイズに未回答から出題を追加。メロディー・歌詞の開始位置と、コード進行の回答候補を調整。音声・コード進行クイズの選択肢は出題曲と同じテンポ（140または170）に統一</li><li>画面移動時の再生継続、キー変更中の停止、クイズの初期回答方法を更新</li></ul></details>
     <p id="noticeStatus" role="status">お知らせを読み込み中…</p>
     <p id="nowPlaying" role="status"></p>
     <section id="noticeList" aria-label="追加された応援歌"></section>
@@ -60,12 +61,12 @@
   <script src="team-colors.js?v=20261103-r331"></script>
   <script src="songbook-store.js?v=20261204-songbook-usage-fix"></script>
   <script src="ouenka-catalog.js?v=20261103-r331"></script>
-  <script src="ouenka-transport.js?v=20261207-lyrics-scroll"></script>
+  <script src="ouenka-transport.js?v=20261216-r6"></script>
   <script src="community-stats.js?v=20261204-mix"></script>
   <script src="ouenka-favorites.js?v=20261215-favorite-sync"></script>
   <script src="audio-recovery.js?v=20261205-ui-mic"></script>
   <script src="pwa-diagnostic.js?v=20261103-r331"></script>
-  <script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261208-pitch-continuity"></script>
+  <script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261216-r6"></script>
   <script src="ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
 <script src="player.js?v=20261211-nakajima-3bars"></script>
   <script src="notice-feed.js?v=20261125-unread"></script>

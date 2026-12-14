@@ -41,9 +41,9 @@
       status.textContent = '選択した共有IDをコピーしてください。';
     }
   };
-  $('favoriteSyncRefresh').onclick = () => api.sync();
+  $('favoriteSyncRefresh').onclick = () => {api.sync();window.OuenkaPreferencesSync?.sync()};
   $('favoriteSyncDisconnect').onclick = () => {
-    if (confirm('この端末の同期を解除しますか？端末に保存済みのお気に入りは残ります。')) api.disconnect();
+    if (confirm('この端末の同期を解除しますか？端末に保存済みのデータは残ります。')) api.disconnect();
   };
   window.addEventListener('ouenka-favorite-sync-status', render);
   $('favoriteSyncSettings').addEventListener('settings-open', render);
