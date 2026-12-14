@@ -77,6 +77,9 @@ function visibleSongs(query=searchText(playerSearch.value)){
 function render(){
  const list=$("songList"),status=$("teamStatus"),query=searchText(playerSearch.value);
  const arr=visibleSongs(query),showNumbers=filter==="active";
+ const counts={all:songs.length,active:songs.filter(s=>s.isActive).length,ob:songs.filter(s=>!s.isActive).length};
+ const filterLabels={all:'全曲',active:'使用中のみ',ob:'現在未使用のみ'};
+ document.querySelectorAll('.filter[data-filter]').forEach(b=>{const k=b.dataset.filter;b.textContent=filterLabels[k]+'（'+counts[k]+'曲）';});
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
  $("teamFavoriteCount").textContent=String(favoriteCount);
  $("teamFavoritesButton").setAttribute("aria-label","お気に入り（"+favoriteCount+"件）");
