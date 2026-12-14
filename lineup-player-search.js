@@ -30,7 +30,7 @@ function refreshHint(row,save){
  if(!needed){note?.remove();return}
  if(!note){note=document.createElement('div');note.className='assignment-note';row.querySelector('.search-wrap').append(note)}note.replaceChildren();
  const text=document.createElement('span');text.textContent=row.dataset.reuseName?'使用する応援歌：'+row.dataset.reuseName:'応援歌未登録：汎用・流用曲を選んで使えます。';
- const button=document.createElement('button');button.type='button';button.textContent='汎用・流用を設定';button.onclick=()=>{save();window.OuenkaNavigation.href='./reuse-register.html?mode='+(/medley\.html$/.test(location.pathname)?'medley':'lineup')};note.append(text,button);
+ const button=document.createElement('button');button.type='button';button.textContent='汎用・流用を設定';button.onclick=()=>{save();location.href='./reuse-register.html?mode='+(/medley\.html$/.test(location.pathname)?'medley':'lineup')};note.append(text,button);
 }
 function show({row,input,box,api,team,max,onSelect,isCurrent}){
  controllers.get(row)?.abort();const controller=new AbortController();controllers.set(row,controller);

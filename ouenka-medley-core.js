@@ -33,7 +33,7 @@ function getTransitionOffsetSec(song,next,openingExtraSec=0){
   const following=transitionSongBounds(next);
   if(tempo(song)===tempo(next)){
    const bar=barSecondsForSong(next);
-   return Math.max(0,song.nakajimaEndSec-bar);
+   return Math.max(0,song.nakajimaEndSec-(following?.start??0));
   }
   return Math.max(song.nakajimaEndSec,song.nakajimaEndSec+barSecondsForSong(song)/2-(following?.start??0));
  }
@@ -85,7 +85,7 @@ async function resolveSongs(input,options={}){
 function endingBoundary(song) {
  const bounds=transitionSongBounds(song);
  if(!bounds)return null;
- const bars=Math.round(bounds.end/MEDLEY_BAR_SEC);
+ const bars=Math.floor(bounds.end/MEDLEY_BAR_SEC+.12);
  return bars>=3?bars*MEDLEY_BAR_SEC:null;
 }
 
@@ -180,8 +180,7 @@ async function build(ctx,items,options={}){
  const cancelled=()=>{options.cancelled?.();if(failed)throw Error('音源の作成を中断しました。')};
  async function optional(item,file){try{return await load(item,file,true)}catch(error){cancelled();return null}}
  async function worker(){while(cursor<items.length){cancelled();const i=cursor++,item=items[i];try{
-  const confirmedWithoutIntro=Number(item.intro_reviewed)===1&&Number(item.intro_bars)===0;
-  const first=i===0&&opening&&!confirmedWithoutIntro;
+  const first=i===0&&opening;
   let usedOpeningMelody=false;
   const [melody,normalAccompaniment,openingAccompaniment]=await Promise.all([
    first?optional(item,'audio.m4a').then(buffer=>{usedOpeningMelody=!!buffer;return buffer||load(item,'melody.m4a',false)}):load(item,'melody.m4a',false),
@@ -203,10 +202,7 @@ async function build(ctx,items,options={}){
   const first=separated[0],bar=barSecondsForSong(first);
   const melodyExtra=normalMelody&&first.usedOpeningMelody?Math.max(0,first.melody.duration-normalMelody.duration):0;
   const chordExtra=first.hasOpeningAccompaniment?Math.max(0,first.accompaniment.duration-first.normalAccompaniment.duration):0;
-  const registeredIntro=Number(items[0].intro_bars??items[0].introBars);
-  openingExtraSec=Number.isInteger(registeredIntro)&&registeredIntro>0
-   ? registeredIntro*bar
-   : Math.round(Math.max(melodyExtra,chordExtra)/bar)*bar;
+  openingExtraSec=Math.round(Math.max(melodyExtra,chordExtra)/bar)*bar;
   // Classify the body as 8/16 bars from body files, not intro-included length.
   // Keep the legacy classification when no separate body melody is available.
   if(normalMelody&&openingExtraSec>0)first.bodyDurationSec=Math.max(normalMelody.duration,first.normalAccompaniment.duration);

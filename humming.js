@@ -141,7 +141,7 @@
       list.append(row);
     }
     results.hidden=false;
-    results.scrollIntoView({block:"nearest"});
+    const shared=document.getElementById("searchSuggestions");if(shared){shared.replaceChildren(...Array.from(list.children));shared.style.display="block";shared.scrollIntoView({block:"center"});}
     status.textContent=ranked.length+'件の候補が見つかりました。';
   }
 

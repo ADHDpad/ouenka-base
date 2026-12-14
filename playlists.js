@@ -21,9 +21,9 @@
     if (!list.songs.some(existing => id(existing) === id(song))) list.songs.push(clean(song));
   }
 
-  function create(name, songs = [], color = '#254b70') {
+  function create(name, songs = []) {
     const lists = read();
-    const list = {id: crypto.randomUUID?.() || Date.now().toString(), name, color, songs: []};
+    const list = {id: crypto.randomUUID?.() || Date.now().toString(), name, color: '#254b70', songs: []};
     songs.forEach(song => add(list, song));
     lists.push(list);
     write(lists);
@@ -31,15 +31,6 @@
   }
 
   function applyColor(element, value) {
-    const colors=window.OuenkaTeamColors;
-    if(colors?.defaults[value]){
-      const palette=colors.get(value);
-      element.style.setProperty('--list-color',palette[0]);
-      element.style.setProperty('--list-background',colors.css(palette,colors.getWidth(value)));
-      element.style.setProperty('--list-ink',colors.ink(palette));
-      return;
-    }
-    element.style.removeProperty('--list-background');
     const color = /^#[0-9a-f]{6}$/i.test(value || '') ? value : '#254b70';
     const [red, green, blue] = [1, 3, 5].map(index => {
       const channel = parseInt(color.slice(index, index + 2), 16) / 255;
@@ -66,7 +57,7 @@
       .op-add fieldset{margin:0;padding:0;border:0;min-width:0}
       .op-add legend{padding:0 0 8px;font-weight:700}
       .op-add .op-list{display:grid;grid-auto-rows:max-content;gap:7px}
-      html body .op-add label.op-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 11px;margin:0;box-sizing:border-box;border:1px solid #cbdbe8;border-radius:10px;background:var(--list-background,var(--list-color,#254b70));color:var(--list-ink,#fff);cursor:pointer}
+      html body .op-add label.op-row{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:10px;min-height:52px;padding:8px 11px;margin:0;box-sizing:border-box;border:1px solid #cbdbe8;border-radius:10px;background:var(--list-color,#254b70);color:var(--list-ink,#fff);cursor:pointer}
       .op-add .op-row:has(:checked){outline:2px solid #0b62ac;outline-offset:1px}
       .op-add .op-row:has(:disabled){cursor:default}
       html body .op-add .op-row input{margin:0;width:20px;height:20px;min-height:0;accent-color:#0b62ac}

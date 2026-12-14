@@ -15,18 +15,3 @@ html[data-site-theme] body #user-settings>section>h2,html[data-site-theme] body 
 html body :is(.settings-index,.settings-index-dialog) nav button{height:64px!important;min-height:64px!important}
 
 #settingsIndex nav button,#settingsIndex > a.settings-data-link{box-sizing:border-box;width:100%;height:64px!important;min-height:64px!important;display:flex;align-items:center;justify-content:space-between;margin:0;border-radius:10px;padding:12px;font-size:16px}
-
-.toolbar-settings-dialog{width:min(560px,calc(100vw - 24px))}
-.toolbar-settings-dialog .settings-index-heading{margin-bottom:12px}
-.toolbar-settings-dialog .toolbar-settings-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.toolbar-settings-dialog button{min-width:44px;min-height:44px}
-html[data-site-theme] body .toolbar-settings-dialog .toolbar-settings-picker button[aria-pressed="true"]{outline:2px solid currentColor;outline-offset:-5px}
-.toolbar-settings-dialog>p{margin:12px 0;font-size:14px}
-.toolbar-settings-dialog ul{padding:0;margin:0;list-style:none;border:1px solid var(--site-line,#d2dce5);border-radius:8px}
-.toolbar-settings-dialog li{display:grid;grid-template-columns:minmax(0,1fr) 44px 44px;gap:6px;align-items:center;padding:4px 8px}
-.toolbar-settings-dialog li+li{border-top:1px solid var(--site-line,#d2dce5)}
-.toolbar-settings-dialog li label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
-.toolbar-settings-dialog input[type="checkbox"]{flex:none;width:20px;height:20px;margin:0;min-height:0}
-.toolbar-settings-dialog button:disabled{opacity:.4}
-.toolbar-settings-dialog footer{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
-.toolbar-settings-dialog footer p{grid-column:1/-1;margin:0;min-height:1.5em;font-size:14px}

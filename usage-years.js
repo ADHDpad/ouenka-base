@@ -6,8 +6,6 @@
   const max = new Date(Date.now() + 9 * 3600000).getUTCFullYear();
   const pending = new Map();
   let songs = [];
-  let visibleSongs = [];
-  function research(song) { try { return JSON.parse(song.usage_years_research || "null"); } catch { return null; } }
   let busy = false;
   let yearFilter = null;
   let playbackRequest = 0;
@@ -55,8 +53,7 @@
     const message = $('yearPlaybackStatus');
     const token = ++playbackRequest;
     const audio = window.OuenkaPlayAudio;
-    visibleSongs.push(song);
-      const name = song.player_name;
+    const name = song.player_name;
     message.textContent = name + 'の音源を読み込んでいます…';
     try {
       const result = await audio.play({...song, name, productionNumber: String(song.production_number)}, {
@@ -82,7 +79,7 @@
     const header = cell('tr');
     const playerHeader = cell('th', '選手');
     playerHeader.scope = 'col';
-    playerHeader.append(cell('small', '本人確認 ／ 選手名'));
+    playerHeader.append(cell('small', '完了チェック ／ 選手名'));
     header.append(playerHeader);
     for (const year of columns) {
       const th = cell('th');
@@ -108,7 +105,6 @@
     const team = $('team').value;
     const filter = $('completion').value;
     const rows = document.createDocumentFragment();
-    visibleSongs = [];
     for (const song of songs) {
       if (team && song.team !== team) continue;
       if (query && !norm(song.player_name).includes(query) && !norm(song.reading).includes(query)) continue;
@@ -116,13 +112,11 @@
       const originalComplete = Number(song.usage_years_completed) === 1;
       const edit = pending.get(song.id);
       const complete = edit?.completed ?? originalComplete;
-      const evidence = edit?.research ?? research(song);
-      if (filter === 'pending' && complete || filter === 'completed' && !complete || filter === 'researched' && (!evidence || complete) || filter === 'unresearched' && evidence) continue;
+      if (filter !== 'all' && complete !== (filter === 'completed')) continue;
 
       const originalYears = years(song);
       const selectedYears = new Set(edit?.years ?? originalYears);
       if (yearFilter && selectedYears.has(yearFilter.year) !== yearFilter.checked) continue;
-      visibleSongs.push(song);
       const name = song.player_name + ' #' + song.production_number;
       const row = cell('tr');
       row.dataset.complete=String(complete);
@@ -135,7 +129,6 @@
       const details = cell('div');
       details.className = 'completion-label';
       const completeCheck = checkbox(complete, name + 'の年度登録が完了', checked => {
-        if (checked && pending.get(song.id)?.research) { status('先に調査結果を保存してから本人確認してください。'); render(); return; }
         stage(song, 'completed', checked, originalComplete);
         row.dataset.complete = String(checked);
         if (filter !== 'all') render();
@@ -150,8 +143,6 @@
       const badge = cell('small', active ? '使用中' : '未使用');
       badge.className = 'year-state ' + (active ? 'active' : 'inactive');
       info.append(playerButton, cell('small', song.team), badge);
-      info.append(cell('small', evidence ? 'AI調査済み（'+String(evidence.confidence || '不明')+'）' : 'AI未調査'));
-      if(evidence){ const detail=cell('details'); detail.append(cell('summary','調査根拠')); detail.append(cell('small', '調査年度: '+(evidence.years||[]).join(', ')),cell('small',String(evidence.notes||''))); for(const source of (Array.isArray(evidence.sources)?evidence.sources:[])){try{const url=new URL(typeof source==='string'?source:source.url);if(!['https:','http:'].includes(url.protocol))continue;const link=cell('a',typeof source==='string'?source:(source.title||url.hostname));link.href=url.href;link.target='_blank';link.rel='noopener noreferrer';detail.append(link,cell('small',''));}catch{}} info.append(detail); }
       details.append(completeCheck, info);
       heading.append(details);
       row.append(heading);
@@ -164,9 +155,6 @@
           const next = [...selectedYears].sort((a, b) => b - a);
           const unchanged = next.length === originalYears.length && next.every((y, i) => y === originalYears[i]);
           stage(song, 'years', unchanged ? null : next, null);
-          stage(song, 'completed', false, originalComplete);
-          if(pending.get(song.id)?.research) { const e=pending.get(song.id); e.years=next; e.completed=false; e.research={...e.research,notes:(e.research.notes||'')+'（手動修正あり）'}; }
-          render();
           if (yearFilter?.year === year) render();
         }));
         row.append(td);
@@ -193,7 +181,7 @@
       const response = await fetch(api + '/songs', {cache: 'no-store'});
       const data = await response.json();
       if (!response.ok || !Array.isArray(data.songs)) throw Error('一覧取得失敗');
-      if (data.songs.length && !Object.hasOwn(data.songs[0], 'usage_years_research')) {
+      if (data.songs.length && !Object.hasOwn(data.songs[0], 'usage_years_completed')) {
         throw Error('年度登録の完了を保存するにはWorkerの更新が必要です。');
       }
       songs = data.songs.sort((a, b) =>
@@ -232,33 +220,6 @@
   };
   $('oldest').onchange = $('team').onchange = $('completion').onchange = $('search').oninput = render;
 
-  function exportSongs(list) {
-    if(busy || !list.length) return;
-    const rows=list.map(s=>({id:s.id,player_name:s.player_name,team:s.team,production_number:s.production_number,lyrics:s.lyrics||'',years:years(s),completed:Number(s.usage_years_completed)===1,research:research(s),is_generic:s.is_generic,is_chance_theme:s.is_chance_theme,is_other_theme:s.is_other_theme}));
-    const url=URL.createObjectURL(new Blob([JSON.stringify({schema:'ouenka-usage-years-request-v1',rows},null,2)],{type:'application/json'}));
-    const a=document.createElement('a');a.href=url;a.download='ouenka-usage-years-request.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
-  }
-  $('exportAll').onclick=()=>exportSongs(songs);
-  $('exportVisible').onclick=()=>exportSongs(visibleSongs);
-  $('discard').onclick=()=>{if(!busy&&pending.size&&confirm('未保存の変更を取り消しますか？')){pending.clear();$('save').disabled=true;render();status('取り消しました。');}};
-  $('importYears').onclick=()=>{if(!busy)$('yearFile').click();};
-  $('yearFile').onchange=async()=>{
-    const file=$('yearFile').files[0];$('yearFile').value='';if(!file||busy)return;
-    try{
-      const data=JSON.parse(await file.text());if(busy)return;
-      if(data.schema!=='ouenka-usage-years-result-v1'||!Array.isArray(data.rows))throw Error('調査結果JSONの形式が違います。');
-      const map=new Map(songs.map(s=>[s.id,s])), seen=new Set(), accepted=[], skipped=[];
-      for(const r of data.rows){
-        const s=map.get(r?.id);const label=s?.player_name||String(r?.id||'不明');
-        if(!s||seen.has(r.id)||s.player_name!==r.player_name||s.team!==r.team||String(s.production_number)!==String(r.production_number)||String(s.lyrics||'')!==String(r.lyrics||'')||Number(s.usage_years_completed)===1||pending.has(s.id)||!Array.isArray(r.years)||!r.years.length||r.years.some(y=>!Number.isInteger(y)||y<1936||y>max)||!Array.isArray(r.sources)||!r.sources.length||!['確定','有力','推定'].includes(r.confidence)){skipped.push(label);continue;}
-        seen.add(r.id);const ys=[...new Set(r.years)].sort((a,b)=>b-a);
-        const evidence={years:ys,confidence:r.confidence,sources:r.sources,notes:String(r.notes||'')};if(JSON.stringify(evidence).length>20000){skipped.push(label);continue;}
-        accepted.push([s.id,{years:ys,completed:false,research:evidence}]);
-      }
-      if(accepted.length&&confirm(accepted.length+'曲を仮登録します。既存の未確認年度は調査年度に置き換わります。除外 '+skipped.length+'曲。続行しますか？')){for(const [id,e] of accepted)pending.set(id,e);$('completion').value='researched';render();$('save').disabled=false;}
-      status('未保存 '+pending.size+'曲。除外 '+skipped.length+'曲 '+skipped.join('、'));
-    }catch(e){status('取り込み失敗：'+e.message);}
-  };
   $('save').onclick = async () => {
     if (busy || !pending.size) return;
     busy = true;
@@ -278,15 +239,13 @@
         const data = await response.json();
         if (!response.ok || !data.ok) throw Error(data.error || '保存失敗');
         for (const [id, edit] of part) {
-          if (!Array.isArray(data.saved) || !data.saved.includes(id)) continue;
           const song = byId.get(id);
           if (edit.years !== undefined) song.usage_years = JSON.stringify(edit.years);
           if (edit.completed !== undefined) song.usage_years_completed = Number(edit.completed);
-          if(edit.research !== undefined) song.usage_years_research=JSON.stringify(edit.research);
           pending.delete(id);
         }
       }
-      status(pending.size ? '一部未保存です。本人確認済みの曲などを確認してください。' : '保存しました。');
+      status('保存しました。');
     } catch (error) {
       status(error.message + ' 残り' + pending.size + '曲は未保存です。');
     } finally {

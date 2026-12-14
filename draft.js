@@ -132,5 +132,5 @@ $('draftConfirm').onclick=()=>{
  if(complete()){persist();draw()}else deal();
 };
 $('draftSkip').onclick=()=>{if(!game||game.skips>=3)return;stop();game.skips++;deal()};$('draftStop').onclick=()=>{stop();status('停止しました。')};$('draftRestart').onclick=()=>{if(game&&!complete()&&!confirm('編集中のドラフトをやり直しますか？'))return;stop();game=null;persist();draw();status('新しいドラフトを始められます。')};$('draftTitle').oninput=()=>{game.title=$('draftTitle').value;persist()};
-$('draftSave').onclick=()=>{if(!complete())return;try{sessionStorage.setItem('ouenkaDraftTransferV1',JSON.stringify({title:game.title||'応援歌ドラフト スタメン',rows:game.roster.map(song=>song.pitcher?{...song,position:'投手'}:song),year:'',team:''}));stop();window.OuenkaNavigation.href='./1-9.html?from=draft'}catch(e){status('1-9へ引き継げませんでした。')}};window.addEventListener('pagehide',stop);load().then(()=>{if(!game)draw()});
+$('draftSave').onclick=()=>{if(!complete())return;try{sessionStorage.setItem('ouenkaDraftTransferV1',JSON.stringify({title:game.title||'応援歌ドラフト スタメン',rows:game.roster.map(song=>song.pitcher?{...song,position:'投手'}:song),year:'',team:''}));stop();location.href='./1-9.html?from=draft'}catch(e){status('1-9へ引き継げませんでした。')}};window.addEventListener('pagehide',stop);load().then(()=>{if(!game)draw()});
 })();

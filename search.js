@@ -468,10 +468,13 @@ function selectSearchCandidate(
 
 function showPlayerActions(
     playerId,
-    player,
-    resultArea = document.getElementById("playerButtons"),
-    onPlay = () => selectPlayer(playerId, player)
+    player
 ) {
+
+    const resultArea =
+        document.getElementById(
+            "playerButtons"
+        );
 
 
     resultArea.innerHTML = "";
@@ -501,7 +504,15 @@ function showPlayerActions(
         "▶ 曲を再生";
 
 
-    playButton.onclick = onPlay;
+    playButton.onclick =
+        function() {
+
+            selectPlayer(
+                playerId,
+                player
+            );
+
+        };
 
 
     menu.appendChild(
@@ -560,7 +571,6 @@ function isIPhoneLike() {
 }
 
 async function downloadGarageBand(player) {
-    if(player&&!player.garageBand)player={...player,garageBand:window.OuenkaMedleyCore?.registeredAudioUrls(player)?.garageBandUrl};
     if (!player || !player.garageBand) {alert("GarageBandファイルが見つかりません");return;}
     const fileName=player.name+"_"+player.productionNumber+"_GarageBand.zip";
     let file;const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);

@@ -89,9 +89,3 @@ html body :is(#quizSetup,#roomSetup) :is(legend,h3){color:var(--quiz-accent,#256
 html body :is(#quizSetup,#roomSetup) .quiz-settings-heading{background:var(--quiz-accent,#2563eb)!important;color:white!important;padding:12px;border-radius:10px}
 html body :is(#quizStart,#roomCreate){background:var(--quiz-accent,#2563eb)!important;color:white!important;width:100%;white-space:nowrap}
 html body :is(#quizSetup,#roomSetup) input[type=checkbox]{accent-color:var(--quiz-accent,#2563eb)}
-
-.quiz-lyric-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:-8px 0 14px}
-html body .quiz-lyric-actions[hidden],html body #quizAudioActions[hidden],html body #roomAudioActions[hidden]{display:none!important}
-html body .quiz-lyric-actions>button{min-height:44px;padding:8px 6px;margin:0;line-height:1.3;white-space:normal}
-#quizSkip,#roomSkip{min-height:44px}
-.quiz-lyric-actions>button:is(#quizSkip,#roomSkip){grid-column:2;background:transparent;color:var(--site-text,#153451);border:1px solid currentColor}

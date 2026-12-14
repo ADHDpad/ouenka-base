@@ -18,13 +18,3 @@
     outline: 2px solid #63bce8;
     outline-offset: 3px;
 }
-
-.team-picker-dialog{box-sizing:border-box;width:min(620px,calc(100vw - 24px));max-height:88dvh;overflow:auto;overscroll-behavior:contain;padding:0 14px 14px;border:1px solid #d2dce5;border-radius:14px;background:#fff;color:#153451}
-.team-picker-dialog::backdrop{background:#00152688}
-html body .team-picker-dialog>header{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;background:#fff;color:#153451;z-index:1}
-.team-picker-dialog h2{margin:0;font-size:20px}
-.team-picker-dialog header button{min-height:44px}
-.team-picker-dialog h3{margin:12px 0 6px;font-size:15px}
-.team-picker-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
-.team-picker-choice{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;padding:5px 8px;border:1px solid #0002;border-radius:7px;background:var(--team-picker-background,#334155);color:var(--team-picker-ink,#fff);font-size:clamp(12px,3.2vw,15px);font-weight:750;line-height:1.35;text-decoration:none;overflow-wrap:anywhere}
-.team-picker-choice:is(:hover,:focus-visible){outline:2px solid #153451;outline-offset:1px;text-decoration:underline}

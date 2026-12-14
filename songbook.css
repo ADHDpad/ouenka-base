@@ -132,4 +132,4 @@ html body #songs .info > .song-key-badge {
   padding-block: 0;
 }
 
-html body #teams .team-card :is(strong,small,.achievement-count){color:inherit!important;text-shadow:none!important}
+.quiz-rate-row progress{cursor:pointer;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}.quiz-rate-details{box-sizing:border-box;width:min(90vw,380px);border:1px solid #aab5c2;border-radius:16px;padding:22px;background:#fff;color:#172438;box-shadow:0 12px 40px #0005}.quiz-rate-details::backdrop{background:#0008}.quiz-rate-details h2{font-size:18px;margin:0 0 12px}.quiz-rate-details p{margin:10px 0}.rate-breakdown-graph{display:flex;height:14px;background:#e5e7eb;border-radius:9px;overflow:hidden}.rate-breakdown-graph .right{background:#16834a}.rate-breakdown-graph .wrong{background:#d33c48}.rate-right{color:#16834a}.rate-wrong{color:#b52b38}.quiz-rate-details button{width:100%;padding:12px;border:0;border-radius:8px;background:#243e60;color:white;font-weight:bold}

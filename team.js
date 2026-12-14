@@ -77,9 +77,9 @@ function visibleSongs(query=searchText(playerSearch.value)){
 function render(){
  const list=$("songList"),status=$("teamStatus"),query=searchText(playerSearch.value);
  const arr=visibleSongs(query),showNumbers=filter==="active";
+ document.querySelectorAll('.filter-tabs [data-filter]').forEach(b=>{const mode=b.dataset.filter;const n=songs.filter(s=>mode==='all'||(mode==='active'?s.isActive:!s.isActive)).length;b.textContent=({all:'全曲',active:'使用中のみ',ob:'現在未使用のみ'})[mode]+'（'+n+'曲）'});
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
- $("teamFavoriteCount").textContent=String(favoriteCount);
- $("teamFavoritesButton").setAttribute("aria-label","お気に入り（"+favoriteCount+"件）");
+ $("teamFavoritesButton").textContent="★ お気に入り（"+favoriteCount+"曲）";
  $("teamFavoritesButton").setAttribute("aria-pressed",String(favoritesOnly));
  list.innerHTML="";
  status.style.display=arr.length?"none":"block";
@@ -301,5 +301,5 @@ function attachTeamMedleyTransport(queue,starts){
   if(teamPauseOffset>=teamTotalDuration){teamStoppedPosition=teamTotalDuration;stopAudio();return}
   startSyncedBuffers(teamPauseOffset);updateTeamMedley();
  }
- window.OuenkaTransport?.mount({state:()=>{updateTeamMedley();const i=index();return {song:queue[i],title:queue[i].name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamMedleyPosition(),playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:i>0,hasNext:i<queue.length-1}},pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playTeamMedley(queue);if(at>0)seek(at);return}if(paused)return togglePause()},stop:()=>{stopAudio();teamStoppedPosition=0},previous:()=>seek(starts[Math.max(0,index()-1)]),next:()=>seek(starts[Math.min(starts.length-1,index()+1)]),keyAudio:()=>teamAudioContext&&({context:teamAudioContext,entries:teamTimeline}),seek});
+ window.OuenkaTransport?.mount({state:()=>{updateTeamMedley();const i=index();return {song:queue[i],trackStart:starts[i]||0,modeTitle:"全曲再生",title:queue[i].name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamMedleyPosition(),playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:i>0,hasNext:i<queue.length-1}},pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playTeamMedley(queue);if(at>0)seek(at);return}if(paused)return togglePause()},stop:()=>{stopAudio();teamStoppedPosition=0},previous:()=>seek(starts[Math.max(0,index()-1)]),next:()=>seek(starts[Math.min(starts.length-1,index()+1)]),keyAudio:()=>teamAudioContext&&({context:teamAudioContext,entries:teamTimeline}),seek});
 }

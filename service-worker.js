@@ -1,4 +1,4 @@
-const CACHE_NAME = "ouenka-base-20261216-ui-feedback-r9";
+const CACHE_NAME = "ouenka-base-20261215-footer-manual-admin";
 
 // 2026-10-06
 // 1-9分離音源方式：メロディー重複時のみ前曲メロディーを抑止。

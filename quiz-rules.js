@@ -16,19 +16,6 @@ function excerpt(duration,options={},barSeconds=(60/170)*4){
   }else if(Number.isFinite(options.start))startBar=Math.max(0,Math.round(options.start/barSeconds));
   else if(options.excerpt==='custom')startBar=Math.max(0,Math.floor(Number(options.startBar)||1)-1);
   if(startBar>=available)throw Error('指定した開始小節が音源の長さを超えています。');
-  if(options.noteCounts&&!options.extendExcerpt&&!Number.isFinite(options.start)){
-   const first=options.random?1:startBar;
-   const last=options.random?available-(options.growFromOne?1:count)-2:options.excerpt==='custom'?startBar:available-count;
-   const candidates=[];
-   for(let bar=first;bar<=last;bar++)if(options.noteCounts[bar]>=6)candidates.push(bar);
-   if(!candidates.length){
-    const error=new Error('6音以上ある開始小節がありません。');
-    error.code='QUIZ_NO_START_BAR';
-    throw error;
-   }
-   const seed=Number.isFinite(options.randomValue)?Math.max(0,Math.min(.999999999,options.randomValue)):Math.random();
-   startBar=options.random?candidates[Math.floor(seed*candidates.length)]:candidates[0];
-  }
   const first=options.random?1:0,end=options.random?available-2:available;
   let bars=Math.min(count,end-startBar);
   if(options.growFromOne){
@@ -94,15 +81,9 @@ function lyricsQuestion(song,allSongs,lineCount='2',options={}){
  const needed=options.minAlternatives===0?0:Math.max(1,Math.min(9,Number(options.minAlternatives)||3));
  const lines=mainLyrics(song);
  if(!lines.length)return null;
- const requested=Math.min(4,lines.length,Math.max(1,Number(lineCount)||1));
- const indices=shuffled(lines.map((_,i)=>i));
- const distinct=line=>new Set(Array.from(maskName(line,song).normalize('NFKC').toLocaleLowerCase('ja-JP')).filter(character=>character!=='〇'&&/[\p{L}\p{N}]/u.test(character))).size;
- const preferred=indices.filter(offset=>distinct(lines[offset])>=5);
- const offsets=preferred.length
-  ?[...preferred.filter(offset=>offset+requested<=lines.length),...preferred.filter(offset=>offset+requested>lines.length)]
-  :indices.filter(offset=>offset+requested<=lines.length);
+ const count=Math.min(4,lines.length,Math.max(1,Number(lineCount)||1));
+ const offsets=shuffled(Array.from({length:Math.max(1,lines.length-count+1)},(_,i)=>i));
  for(const offset of offsets){
-  const count=Math.min(requested,lines.length-offset);
   const raw=lines.slice(offset,offset+count).join('\n'),prompt=maskName(raw,song);
   if(key(prompt).replace(/〇/g,'').length<2)continue;
   const fragment=key(prompt),wrong=new Map();
@@ -126,22 +107,12 @@ function soundKeys(song){
  }
  return result;
 }
-function chordPool(song,allSongs,lengths,keyOf){
- const bars=lengths.get(keyOf(song));
- if(!bars)return [];
- return bars>=8?allSongs.filter(candidate=>lengths.get(keyOf(candidate))>=8):allSongs;
-}
-function audioAlternatives(song,allSongs,needed,{matchTempo=false}={}){
- const bpm=item=>Number(item.tempo??item.bpm);
- const questionTempo=bpm(song);
- const restrictTempo=matchTempo&&[140,170].includes(questionTempo);
+function audioAlternatives(song,allSongs,needed){
  const own=soundKeys(song),groups=new Map();for(const other of allSongs){const id=key(other.name);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(other)}
  const result=[];
  for(const versions of shuffled([...groups.values()])){
   if(key(versions[0].name)===key(song.name)||versions.some(other=>[...soundKeys(other)].some(id=>own.has(id))))continue;
-  const candidate=restrictTempo?versions.find(item=>bpm(item)===questionTempo):versions[0];
-  if(!candidate)continue;
-  result.push(candidate);if(result.length>=needed)break;
+  result.push(versions[0]);if(result.length>=needed)break;
  }
  return result;
 }
@@ -157,5 +128,5 @@ function sameBody(a,b){const group=s=>s.mainMelodyGroup||s.main_melody_group||s.
 
 function lyricsMatch(song,prompt){const body=key(maskName(mainLyrics(song).join('\n'),song)),asked=key(prompt);return !!asked&&body.includes(asked)}
 const isPitcherSong=song=>window.OuenkaSongRegistrationFlags?.pitcher(song)??[true,1,"1","true"].includes(song.is_pitcher_song??song.isPitcherSong);
-window.OuenkaQuizRules={chordPool,review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
+window.OuenkaQuizRules={review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
 })();

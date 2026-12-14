@@ -121,7 +121,7 @@
         }
       };
       edit.onclick = () => {
-        window.OuenkaNavigation.href = 'save.html?editSong=' + encodeURIComponent(song.id);
+        location.href = 'save.html?editSong=' + encodeURIComponent(song.id);
       };
       refresh();
       save.onclick = async () => {

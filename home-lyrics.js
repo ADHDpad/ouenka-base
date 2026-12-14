@@ -13,16 +13,7 @@ function draw(){
  matches=catalog.filter(s=>(!team.value||s.team===team.value)&&(active.value==='all'||(active.value==='active'?s.isActive:!s.isActive))&&terms.every(term=>normalize(s.lyrics).includes(term)));
  status.textContent=matches.length+'曲が見つかりました。';
  for(const song of matches.slice(0,limit)){
-  const actions=node('div');actions.hidden=true;
-  const play=async selected=>{window.ouenkaHomeQueue=matches;$('homeLyricsPlaybackStatus').textContent=selected.name+' の音源を読み込み中…';try{await window.playSongData(selected);$('homeLyricsPlaybackStatus').textContent=$('nowPlaying')?.textContent||selected.name}catch{$('homeLyricsPlaybackStatus').textContent='再生できませんでした。'}};
-  const card=window.OuenkaLyricCandidates.create(song,selected=>{
-   actions.hidden=!actions.hidden;
-   card.setAttribute('aria-expanded',String(!actions.hidden));
-   if(!actions.hidden)showPlayerActions(null,selected,actions,()=>play(selected));
-  });
-  card.setAttribute('aria-label',song.name+'の操作を表示');
-  card.setAttribute('aria-expanded','false');
-  list.append(card,actions);
+  const card=window.OuenkaLyricCandidates.create(song,async selected=>{window.ouenkaHomeQueue=matches;$('homeLyricsPlaybackStatus').textContent=selected.name+' の音源を読み込み中…';try{await window.playSongData(selected);$('homeLyricsPlaybackStatus').textContent=$('nowPlaying')?.textContent||selected.name}catch{$('homeLyricsPlaybackStatus').textContent='再生できませんでした。'}});list.append(card);
  }
  $('homeLyricsMore').hidden=matches.length<=limit;
 }

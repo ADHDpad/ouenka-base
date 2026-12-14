@@ -949,7 +949,7 @@ main {
     height: 100%;
 
     background-color:
-        var(--team-accent,var(--team-color));
+        var(--team-color);
 }
 
 
