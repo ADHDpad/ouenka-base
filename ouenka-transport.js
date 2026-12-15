@@ -23,7 +23,32 @@ function update(){if(!root||!adapter)return;const currentAdapter=adapter,s=state
   button.hidden=false;
   button.disabled=!key?.available||loading||!!s.locked||pending||Math.abs(key.steps+step)>key.limit;
  }
- root.dataset.playing=String(!!s.playing);const song=s.song||{},team=song.team||song.team_name||'その他',palette=window.OuenkaTeamColors;const color=palette?.get(team);if(color){const theme=window.OuenkaSiteTheme;const settings=theme?.read?.()||theme?.defaults||{};const gradient=settings.buttonBackground==='gradient'||(settings.buttonBackground==='titlebar'&&settings.gradient&&settings.menuBar!=='white');const bg=gradient&&theme?.gradientCSS?theme.gradientCSS({...settings,main:color[0],end:color[1],gradientTail:color[2]}):color[0];const ink=theme?.ink?.(color[0])||'#fff';for(const el of [root,sheet])if(el){el.style.setProperty('--ot-button-bg',bg);el.style.setProperty('--ot-button-ink',ink)}root.style.setProperty('--ot-team',color[0]);root.style.setProperty('--ot-gradient',palette.css(color,palette.getWidth(team)));if(sheet) {sheet.style.setProperty('--ot-team',color[0]);sheet.style.setProperty('--ot-gradient',palette.css(color,palette.getWidth(team)))}}root.querySelector('.ot-bpm').textContent='BPM '+(song.tempo||song.bpm||'—');root.querySelector('.ot-loop').textContent='LOOP '+(loop?'ON':'OFF');root.querySelector('[data-loop]').setAttribute('aria-pressed',String(loop));root.querySelector('.ot-mode').textContent=s.modeTitle||'個人再生';root.querySelector('.ot-elapsed').textContent=format(time/speed);root.querySelector('.ot-duration').textContent=format(duration/speed);
+ root.dataset.playing=String(!!s.playing);
+ const song=s.song||{};
+ applyTransportPalette(root,song);
+ if(sheet)applyTransportPalette(sheet,song,true);
+ root.querySelector('.ot-bpm').textContent='BPM '+(song.tempo||song.bpm||'—');root.querySelector('.ot-loop').textContent='LOOP '+(loop?'ON':'OFF');root.querySelector('[data-loop]').setAttribute('aria-pressed',String(loop));root.querySelector('.ot-mode').textContent=s.modeTitle||'個人再生';root.querySelector('.ot-elapsed').textContent=format(time/speed);root.querySelector('.ot-duration').textContent=format(duration/speed);
+}
+function applyTransportPalette(element,song,forceTeamGradient=false){
+ const team=song.team||song.team_name||'その他';
+ const palette=window.OuenkaTeamColors;
+ if(!palette)return;
+ const color=palette.get(team);
+ const teamGradient=palette.css(color,palette.getWidth(team));
+ const theme=window.OuenkaSiteTheme;
+ const settings=theme?.read?.()||theme?.defaults||{};
+ const useGradient=settings.buttonBackground==='gradient'||(settings.buttonBackground==='titlebar'&&settings.gradient&&settings.menuBar!=='white');
+ const background=forceTeamGradient?teamGradient:useGradient&&theme?.gradientCSS
+  ?theme.gradientCSS({...settings,main:color[0],end:color[1],gradientTail:color[2]}):color[0];
+ element.style.setProperty('--ot-team',color[0]);
+ element.style.setProperty('--ot-gradient',teamGradient);
+ element.style.setProperty('--ot-button-bg',background);
+ const ink=forceTeamGradient?palette.ink(color):theme?.ink?.(color[0])||'#fff';
+ element.style.setProperty('--ot-button-ink',ink);
+ if(forceTeamGradient){
+  element.style.setProperty('--ot-sheet-button-bg',background);
+  element.style.setProperty('--ot-sheet-button-ink',ink);
+ }
 }
 function cancelKey(){
  if(!keyAbort)return;
@@ -162,9 +187,7 @@ function openSheet(){
   sheetContent.append(preview);
   sheetContent.scrollTop=0;
  }else refreshSheet(state());
- for(const property of ['--ot-button-bg','--ot-button-ink','--ot-team','--ot-gradient']){
-  sheet.style.setProperty(property,root.style.getPropertyValue(property));
- }
+ applyTransportPalette(sheet,state().song||{},true);
  sheet.append(root);
  sheet.showModal();
  document.body.classList.add('ot-sheet-open');
@@ -211,13 +234,16 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
 ;(()=>{
  const style=document.createElement('style');
  style.textContent=`
- html body dialog.ot-sheet .ot-sheet-head button,
- html body dialog.ot-sheet .ouenka-transport button,
+ html body dialog.ot-sheet .ot-sheet-head>span>button,
+ html body dialog.ot-sheet .ouenka-transport .ot-buttons button{
+  background:var(--ot-sheet-button-bg,#064b91)!important;
+  color:var(--ot-sheet-button-ink,#fff)!important;
+ }
  html body dialog.ot-choice button{
   background:var(--ot-button-bg,#064b91)!important;
   color:var(--ot-button-ink,#fff)!important;
  }
- html body dialog.ot-sheet .ot-sheet-head button[aria-pressed=true]{box-shadow:inset 0 0 0 2px currentColor!important}
+ html body dialog.ot-sheet .ot-sheet-head>span>button[aria-pressed=true]{color:#ffdb39!important;box-shadow:inset 0 0 0 2px currentColor!important}
  @media (min-width:700px) and (pointer:coarse){
   html body dialog.ot-sheet{
    inset:0!important;
