@@ -376,6 +376,21 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
   html body dialog.ot-sheet .ot-song-lyrics{grid-area:2 / 2}
   html body dialog.ot-sheet .ouenka-transport:not([hidden]){width:76%!important}
  }
+ @media (min-width:700px) and (pointer:coarse){
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport){
+   width:min(620px,calc(100% - 32px))!important;
+  }
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) .ot-buttons{
+   width:min(100%,450px);
+   margin-inline:auto;
+   justify-items:center;
+  }
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) .ot-buttons button{
+   width:44px!important;
+   height:44px!important;
+   aspect-ratio:1!important;
+  }
+ }
  @media (min-width:760px) and (hover:hover) and (pointer:fine){
   html body dialog.ot-sheet{
    --sheet-width:min(1100px,calc(100vw - 48px));
