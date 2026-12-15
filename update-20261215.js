@@ -104,12 +104,6 @@ function setupToolbarSettings(){
 }
 function init(){apply();
 if(location.pathname.endsWith('medley.html')){const b=$('playlistSaveButton');if(b){const save=b.onclick;b.onclick=()=>{const d=dialog('プレイリスト');d.className='medley-playlist-dialog';const load=random=>{d.close();const p=dialog(random?'ランダムに読み込むプレイリスト':'読み込むプレイリスト');p.className='medley-playlist-dialog';const lists=OuenkaPlaylists.read().filter(list=>list.songs.length);if(!lists.length){const empty=document.createElement('p');empty.textContent='曲が入ったプレイリストがありません。';p.append(empty)}for(const list of lists){p.append(button(list.name+'（'+list.songs.length+'曲）',()=>{if(!list.songs.length)return;const songs=[...list.songs];if(random)for(let i=songs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[songs[i],songs[j]]=[songs[j],songs[i]]}if(!confirm('現在のメドレーを入れ替えますか？'))return;sessionStorage.setItem('ouenkaPlaylistImportV1',JSON.stringify({title:list.name,color:list.color,rows:songs.map(s=>({...s,name:s.name||s.player_name,productionNumber:String(s.productionNumber??s.production_number??1)}))}));window.OuenkaNavigation.href='medley.html?from=playlist'}))}p.append(button('閉じる',()=>p.close()));p.showModal()};d.append(button('プレイリストから読み込み',()=>load(false)),button('ランダム読み込み',()=>load(true)),button('プレイリストに登録',()=>{d.close();save()}),button('閉じる',()=>d.close()));d.showModal()}}}if($('homeMenuDialog')){
- document.addEventListener('click',event=>{
-  const link=event.target.closest('#homeMenuDialog a[href="#homeTeams"]');
-  if(!link||$('homeMenuDialog').open)return;
-  event.preventDefault();
-  openTeamPicker();
- });
  if(location.hash==='#teamPicker'){
   window.OuenkaNavigation.setHash('#homeTeams');
   openTeamPicker();
@@ -119,7 +113,8 @@ if(location.pathname.endsWith('medley.html')){const b=$('playlistSaveButton');if
 function openTeamPicker(){
  const colors=window.OuenkaTeamColors;
  const teamOrder=window.OUENKA_TEAM_ORDER;
- if(!colors||!teamOrder)return;
+ if(!colors||!teamOrder)return false;
+ if(document.querySelector(".team-picker-dialog[open]"))return true;
  const panel=dialog('球団一覧');
  panel.removeAttribute('style');
  panel.className='team-picker-dialog';
@@ -159,5 +154,7 @@ function openTeamPicker(){
   panel.append(section);
  }
  panel.showModal();
+ return true;
 }
+window.OuenkaOpenTeamPicker=openTeamPicker;
 if(location.pathname.endsWith('settings.html'))document.addEventListener('DOMContentLoaded',setupToolbarSettings,{once:true});else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0)})();

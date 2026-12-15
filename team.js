@@ -10,8 +10,6 @@ let teamAudioContext=null,teamSources=[],teamPlayToken=0,teamStartedAt=0,teamPau
 let teamSavedDuration=0,teamStoppedPosition=0;
 let teamEndTimer=null,teamRemainingMs=0,teamTimerStartedAt=0;
 const $=id=>document.getElementById(id);
-$("teamHeading").textContent=team;
-const filters=[...document.querySelectorAll(".filter")];
 const playerSearch=$("teamPlayerSearch");
 const readingOf=song=>song.reading||song.furigana||song.kana;
 const searchText=value=>window.OuenkaCatalog.norm(value).replace(/\s+/g,"");
@@ -47,11 +45,6 @@ async function loadSongs(){
  try{
    const catalog=await fetchTeamSongs();
    songs=catalog.filter(s=>String(s.team||"").trim()===team).map(normalizeSong);
-   const activeCount=songs.filter(song=>song.isActive).length;
-   const counts={all:songs.length,active:activeCount,ob:songs.length-activeCount};
-   filters.forEach(button=>{
-     button.querySelector(".filter-count").textContent="("+counts[button.dataset.filter]+"曲)";
-   });
    playerSearch.disabled=false;
    render(); preloadVisible();
  }catch(e){
@@ -84,9 +77,12 @@ function visibleSongs(query=searchText(playerSearch.value)){
 function render(){
  const list=$("songList"),status=$("teamStatus"),query=searchText(playerSearch.value);
  const arr=visibleSongs(query),showNumbers=filter==="active";
+ const counts={all:songs.length,active:songs.filter(s=>s.isActive).length,ob:songs.filter(s=>!s.isActive).length};
+ const filterLabels={all:'全曲',active:'使用中のみ',ob:'現在未使用のみ'};
+ document.querySelectorAll('.filter[data-filter]').forEach(b=>{const k=b.dataset.filter;b.replaceChildren(document.createTextNode(filterLabels[k]),document.createElement('br'),document.createTextNode('（'+counts[k]+'曲）'));});
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
- $("teamFavoriteCount").textContent="("+favoriteCount+"曲)";
- $("teamFavoritesButton").setAttribute("aria-label","お気に入り（"+favoriteCount+"曲）");
+ $("teamFavoriteCount").textContent=String(favoriteCount);
+ $("teamFavoritesButton").setAttribute("aria-label","お気に入り（"+favoriteCount+"件）");
  $("teamFavoritesButton").setAttribute("aria-pressed",String(favoritesOnly));
  list.innerHTML="";
  status.style.display=arr.length?"none":"block";
@@ -243,16 +239,7 @@ async function togglePause(){
 }
 function setMediaSession(s){if(!("mediaSession" in navigator))return;try{navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:team,album:"OUENKA BASE"});navigator.mediaSession.setActionHandler("play",()=>{if(paused)togglePause()});navigator.mediaSession.setActionHandler("pause",()=>{if(!paused)togglePause()});navigator.mediaSession.setActionHandler("stop",()=>stopAudio())}catch(e){console.warn("MediaSession",e)}}
 function preloadVisible(){visibleSongs().slice(0,4).forEach(s=>[s.audioUrl,s.accompanimentUrl].forEach(url=>{const a=new Audio();a.preload="metadata";a.src=url}))}
-filters.forEach(button=>button.addEventListener("click",()=>{
- filter=button.dataset.filter;
- filters.forEach(option=>{
-   const selected=option===button;
-   option.classList.toggle("active",selected);
-   option.setAttribute("aria-pressed",String(selected));
- });
- render();
- preloadVisible();
-}));
+document.querySelectorAll(".filter").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render();preloadVisible()}));
 $("miniPause").addEventListener("click",async()=>{
  if(!teamAudioContext||!teamBuffers||paused)return;
  await togglePause();
@@ -317,5 +304,5 @@ function attachTeamMedleyTransport(queue,starts){
   if(teamPauseOffset>=teamTotalDuration){teamStoppedPosition=teamTotalDuration;stopAudio();return}
   startSyncedBuffers(teamPauseOffset);updateTeamMedley();
  }
- window.OuenkaTransport?.mount({state:()=>{updateTeamMedley();const i=index();return {song:queue[i],title:queue[i].name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamMedleyPosition(),playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:i>0,hasNext:i<queue.length-1}},pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playTeamMedley(queue);if(at>0)seek(at);return}if(paused)return togglePause()},stop:()=>{stopAudio();teamStoppedPosition=0},previous:()=>seek(starts[Math.max(0,index()-1)]),next:()=>seek(starts[Math.min(starts.length-1,index()+1)]),keyAudio:()=>teamAudioContext&&({context:teamAudioContext,entries:teamTimeline}),seek});
+ window.OuenkaTransport?.mount({state:()=>{updateTeamMedley();const i=index();return {song:queue[i],trackStart:starts[i]||0,modeTitle:"全曲再生",title:queue[i].name,duration:teamTotalDuration||teamSavedDuration,currentTime:teamMedleyPosition(),playing:!!teamAudioContext&&!paused&&teamAudioContext.state==='running',paused,hasPrevious:i>0,hasNext:i<queue.length-1}},pause:()=>{if(!paused)return togglePause()},play:async()=>{if(!teamAudioContext){const at=teamStoppedPosition;await playTeamMedley(queue);if(at>0)seek(at);return}if(paused)return togglePause()},stop:()=>{stopAudio();teamStoppedPosition=0},previous:()=>seek(starts[Math.max(0,index()-1)]),next:()=>seek(starts[Math.min(starts.length-1,index()+1)]),keyAudio:()=>teamAudioContext&&({context:teamAudioContext,entries:teamTimeline}),seek});
 }

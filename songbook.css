@@ -133,3 +133,12 @@ html body #songs .info > .song-key-badge {
 }
 
 html body #teams .team-card :is(strong,small,.achievement-count){color:inherit!important;text-shadow:none!important}
+
+html body #songs .song-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}html body #songs .song-actions>button{grid-column:auto!important;width:100%!important;height:44px!important;min-height:44px!important;font-size:12px!important;padding:4px!important;margin:0!important}html body #songs .song-actions>.community-bars{grid-column:1/-1!important}.quiz-rate-row{cursor:pointer}.quiz-count-detail{font-size:12px;padding:5px 2px;grid-column:1/-1}
+
+html body #songs .song-actions > button{grid-row:auto;max-width:none;max-height:none;aspect-ratio:auto}
+html body #songs .song-actions > .community-bars{grid-row:auto}
+html body #songs button.quiz-rate-row{
+ width:100%; margin:0; padding:3px 0; min-height:32px; border:0; border-radius:4px;
+ background:transparent!important; color:inherit!important; font:inherit; text-align:left;
+}

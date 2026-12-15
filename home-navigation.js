@@ -13,7 +13,10 @@ dialog.addEventListener('click',e=>{
  const rect=dialog.getBoundingClientRect();
  const outside=e.target===dialog&&(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom);
  const action=e.target.closest('a,#homeMenuUpdate');
- if(outside||e.target.closest('#homeMenuClose')||action){e.preventDefault();e.stopImmediatePropagation();close().then(()=>{if(action){replaying=true;try{action.click()}finally{replaying=false}}})}
+ if(outside||e.target.closest('#homeMenuClose')||action){e.preventDefault();e.stopImmediatePropagation();close().then(()=>{
+  if(action?.matches('a[href="#homeTeams"]')&&window.OuenkaOpenTeamPicker?.())return;
+  if(action){replaying=true;try{action.click()}finally{replaying=false}}
+ })}
 },true);
 dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
 button.addEventListener('click',()=>{if(dialog.open){close();return}dialog.showModal();button.setAttribute('aria-expanded','true');document.body.classList.add('home-menu-open')});
