@@ -24,7 +24,7 @@ async function playlistBuffers(context,song,signal){
  if(!accompaniment)return [melody];
  return [melody,window.OuenkaPlaybackSpeed.tuneAccompaniment(context,song,accompaniment)];
 }
-function state(){const time=ctx?Math.min(timeline?.duration||0,Math.max(0,ctx.currentTime-started)):position;if(onTick)onTick(time);let i=0;const starts=timeline?.starts||[];while(i+1<starts.length&&time>=starts[i+1])i++;return {song:timeline?.songs?.[i],trackStart:starts[i]||0,modeTitle:starts.length>1?label:"個人再生",title:label,duration:timeline?.duration||0,currentTime:time,playing:!!ctx&&!paused&&ctx.state==='running',paused,hasPrevious:!!timeline?.starts&&time>timeline.starts[0]+.1,hasNext:!!timeline?.starts&&time<timeline.starts[timeline.starts.length-1]}}
+function state(){const time=ctx?Math.min(timeline?.duration||0,Math.max(0,ctx.currentTime-started)):position;if(onTick)onTick(time);let i=0;const starts=timeline?.starts||[];while(i+1<starts.length&&time>=starts[i+1])i++;return {song:timeline?.songs?.[i],title:label,duration:timeline?.duration||0,currentTime:time,playing:!!ctx&&!paused&&ctx.state==='running',paused,hasPrevious:!!timeline?.starts&&time>timeline.starts[0]+.1,hasNext:!!timeline?.starts&&time<timeline.starts[timeline.starts.length-1]}}
 function stop(){epoch++;controller?.abort();controller=null;for(const s of sources){s.onended=null;try{s.stop()}catch{}}sources=[];if(ctx)ctx.close().catch(()=>{});ctx=null;paused=false;position=0;onTick=null;endCallback=null;if(navigator.mediaSession)navigator.mediaSession.playbackState='none';window.OuenkaTransport?.hide()}
 function schedule(offset=0){
  const context=ctx,token=epoch;

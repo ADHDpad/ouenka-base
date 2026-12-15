@@ -2,118 +2,112 @@
 *{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans JP",sans-serif;background:var(--bg);color:var(--text)}
 .team-fixed{position:sticky;top:0;z-index:20;background:linear-gradient(180deg,var(--navy2),var(--navy));padding:max(8px,env(safe-area-inset-top)) 12px 10px;box-shadow:0 3px 12px #00182c33}
 .team-topline{height:42px;display:grid;grid-template-columns:42px 1fr 90px;align-items:center;max-width:1050px;margin:auto}.team-topline h1{margin:0;text-align:center;color:#fff;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.back{border:0;background:transparent;color:#fff;font-size:35px;line-height:1;cursor:pointer}.brand{color:#9eb7ca;font-size:9px;text-align:right;font-weight:800;letter-spacing:.08em}
-.filter-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-width:520px;margin:5px auto 0}.filter{height:32px;border:1px solid #66839c;border-radius:5px;background:#092944;color:#fff;font-size:13px;cursor:pointer}.filter.active{background:#0799e6;border-color:#21b0f5;font-weight:800;box-shadow:inset 0 0 8px #fff2}
 main{max-width:1050px;margin:auto;padding:10px 12px calc(84px + env(safe-area-inset-bottom))}.status{padding:18px;text-align:center;color:#61798d;font-size:13px}.song-list{border:1px solid #b9cad8;border-radius:7px;overflow:hidden;background:#fff;box-shadow:0 3px 12px #16365010}
 .song-row{display:grid;grid-template-columns:48px minmax(110px,190px) 48px minmax(120px,1fr) 38px 22px;align-items:center;min-height:48px;border-bottom:1px solid var(--line);background:#fff}.song-row:last-child{border-bottom:0}.number{text-align:center;font-size:16px;font-weight:900;color:#075a91}.name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 7px}.lyrics{padding:0 9px;border-left:1px solid #dce5ec;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}.play{width:30px;height:30px;border:0;border-radius:50%;background:#083d61;color:#fff;font-size:12px;cursor:pointer}.arrow{font-size:22px;color:#476a83}.song-row.playing{background:#eef8ff}.song-row.playing .number{color:#0098e8}
 .mini-player{position:fixed;z-index:30;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,560px);min-height:56px;padding:7px 10px;display:grid;grid-template-columns:42px 1fr 42px;gap:8px;align-items:center;border-radius:10px;background:#071d33;color:#fff;box-shadow:0 5px 22px #0005}.mini-player[hidden]{display:none}.mini-player button{width:36px;height:36px;border:1px solid #7891a5;border-radius:50%;background:#0b3556;color:#fff}.mini-player strong,.mini-player small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-player strong{font-size:13px}.mini-player small{margin-top:2px;color:#a9c0d1;font-size:10px}
 @media(max-width:650px){.team-fixed{padding-left:8px;padding-right:8px}.team-topline{grid-template-columns:34px 1fr 55px}.team-topline h1{font-size:16px}.brand{font-size:7px}.song-row{grid-template-columns:34px minmax(90px,125px) 40px minmax(80px,1fr) 34px 14px;min-height:45px}.number{font-size:14px}.name{font-size:13px;padding:0 4px}.tag{font-size:9px;padding:3px 5px}.lyrics{font-size:11px;padding:0 5px}.play{width:27px;height:27px}.arrow{font-size:17px}main{padding-left:7px;padding-right:7px}}
 
-.lyrics-link-wrap{display:flex;justify-content:flex-end;padding:5px 12px;background:#071d33}.lyrics-link{display:inline-block;color:#fff;background:#1268a6;border:1px solid #71b5e9;border-radius:8px;padding:7px 17px;text-decoration:none;font-size:13px;font-weight:800}
-
-/* r108: 共通の戻るラベルを収める */
-.team-topline{grid-template-columns:90px 1fr 90px}.team-topline .back{font-size:15px;font-weight:700;white-space:nowrap;padding:8px 4px}
-
-/* 球団内のお気に入りと行タップ再生 */
-.tap-hint{margin:5px auto;color:#fff;text-align:center;font-size:13px}
-.lyrics-link-wrap{gap:8px;flex-wrap:nowrap}.lyrics-link{cursor:pointer;font-family:inherit}
-#teamFavoritesButton[aria-pressed=true]{background:#ffe99b;color:#624000;border-color:#ffe99b}
 .song-row{grid-template-columns:48px minmax(110px,190px) 76px minmax(0,1fr) 48px;cursor:pointer}
 #songList .song-row .favorite-star{position:static;margin:4px;justify-self:center}
-#songList .song-row .name{padding-right:7px}
 .song-row:focus-visible{outline:2px solid #0799e6;outline-offset:-2px}
-@media(max-width:650px){.song-row{grid-template-columns:30px minmax(80px,1fr) 68px minmax(0,1fr) 48px}.tag{font-size:10px;padding:3px}.filter{font-size:12px}}
-
-.team-topline{display:flex;height:auto;min-height:38px}.lyrics-link-wrap{justify-content:flex-start}#teamPlayAll[aria-pressed=true]{background:#0799e6}
-
-/* Keep the three team actions on a single row. */
-.lyrics-link-wrap>.lyrics-link{display:flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;white-space:nowrap;text-align:center}
-@media(max-width:650px){.lyrics-link-wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(0,1fr);gap:6px;padding:5px 0}.lyrics-link-wrap>.lyrics-link{min-width:0;padding:7px 3px;font-size:clamp(11px,3.1vw,13px)}}
-
-/* Compact mobile header: keep safe area separate from the control rows. */
-@media(max-width:650px){
- body{padding-top:env(safe-area-inset-top,0px)}
- body::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--navy);z-index:21;pointer-events:none}
- .team-fixed{top:env(safe-area-inset-top,0px);display:grid;grid-template-columns:64px minmax(0,1fr);gap:5px 6px;padding:8px}
- .team-topline{grid-column:1;grid-row:1;height:36px;min-height:36px;margin:0;display:flex;align-items:center}
- .team-topline .back{box-sizing:border-box;width:64px;height:36px;min-height:36px;padding:0 5px;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;border:1px solid #66839c;border-radius:5px;background:#092944}
- .lyrics-link-wrap{grid-column:2;grid-row:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr);gap:5px;margin:0;padding:0;background:transparent}
- .lyrics-link-wrap>.lyrics-link{height:36px;min-height:36px;padding:0 2px;font-size:clamp(10px,2.8vw,12px);line-height:1.1}
- .tap-hint{grid-column:1/-1;grid-row:2;margin:0;line-height:16px;font-size:11px}
- .filter-tabs{grid-column:1/-1;grid-row:3;margin:0 auto;width:100%;gap:6px}
- .filter{height:32px;min-height:32px;padding:0 3px;line-height:1.2}
-}
-
-/* Give the lyric column more room while keeping long names readable. */
 #songList .song-row{grid-template-columns:42px minmax(88px,145px) 70px minmax(0,1fr) 48px}
 #songList .song-row .name{white-space:normal;overflow-wrap:anywhere;line-height:1.3;padding:6px 5px}
-@media(max-width:650px){#songList .song-row{grid-template-columns:28px minmax(66px,88px) 56px minmax(0,1fr) 46px}#songList .song-row .name{font-size:12px;padding:6px 3px}.song-row .tag{font-size:9px}}
-
-/* Button treatment applies to desktop, iPad and mobile alike. */
-.team-topline .back{box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;min-height:36px;height:36px;padding:0 10px;border:1px solid #66839c;border-radius:6px;background:#163b60;color:#fff;font-size:13px;font-weight:750;line-height:1;white-space:nowrap}
-
-html body #teamTitlebar .team-topline .lyrics-link-wrap{display:flex;align-items:center;justify-content:flex-start;width:auto;min-width:0;padding:0}
-html body #teamTitlebar .team-topline .lyrics-link{gap:5px}
-#teamFavoriteCount{font-variant-numeric:tabular-nums}
 @media(max-width:650px){
- html body.has-shared-navigation{padding-top:0}
- html body.has-shared-navigation #teamTitlebar.shared-titlebar{display:grid!important;grid-template-columns:54px minmax(0,1fr)!important;gap:6px!important;padding:calc(8px + env(safe-area-inset-top)) 8px 8px!important}
- html body #teamTitlebar .team-topline{grid-column:2!important;grid-row:1!important;width:100%;height:48px!important;min-height:48px!important}
- html body #teamTitlebar .tap-hint{grid-column:1/-1!important;grid-row:2!important}
- html body #teamTitlebar .filter-tabs{grid-column:1/-1!important;grid-row:3!important;width:100%;min-width:0}
- html body #teamTitlebar .filter{min-width:0!important;padding:0 2px!important;white-space:nowrap;font-size:clamp(10px,2.8vw,13px)!important}
+ #songList .song-row{grid-template-columns:28px minmax(66px,88px) 56px minmax(0,1fr) 46px}
+ #songList .song-row .name{font-size:12px;padding:6px 3px}
+ .song-row .tag{font-size:9px}
 }
 
-.team-player-search {
-  display: block;
-  width: 100%;
-  min-height: 44px;
-  margin: 0 0 10px;
-  padding: 6px 12px;
-  border: 1px solid var(--site-line, #b9cad8);
-  border-radius: 7px;
-  background: var(--site-surface, #fff);
-  color: var(--site-text, #102c43);
-  font: inherit;
-  font-size: 16px;
+html body.has-shared-navigation #teamTitlebar.shared-titlebar{
+ padding-inline:max(64px,calc(55px + env(safe-area-inset-left)),calc(55px + env(safe-area-inset-right)))!important;
 }
-.team-player-search:focus-visible {
-  outline: 2px solid #0799e6;
-  outline-offset: 1px;
+html body #teamTitlebar .team-topline{min-height:48px;display:flex;align-items:center;justify-content:center}
+html body #teamTitlebar #teamHeading{
+ margin:0;
+ color:var(--site-menu-ink,#fff);
+ font-size:clamp(14px,4vw,20px);
+ line-height:1.3;
+ white-space:normal;
+ overflow-wrap:anywhere;
 }
-
-@media(max-width:650px){
- html body #teamTitlebar .team-topline{gap:4px}
- html body #teamTitlebar .team-topline .lyrics-link-wrap{
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:2px;
-  flex:1 1 0;
- }
- html body #teamTitlebar .team-topline .lyrics-link{
-  display:flex!important;
-  flex-direction:column;
-  gap:2px;
-  width:100%;
-  min-width:0;
-  padding:0!important;
- }
- html body #teamTitlebar .team-topline .lyrics-link .team-action-icon{
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  gap:3px;
-  height:21px;
-  font-size:19px!important;
-  line-height:1!important;
- }
- html body #teamTitlebar .team-topline .lyrics-link .team-action-label{
-  font-size:clamp(10px,3vw,12px)!important;
-  line-height:1.2!important;
-  letter-spacing:0;
- }
- html body #teamTitlebar #teamFavoriteCount{font-size:12px!important}
- html body #teamTitlebar #sharedBackButton{width:50px!important;min-width:0!important;padding-inline:0!important}
+html body #teamTitlebar .team-topline :is(#sharedBackButton,.back){
+ position:absolute!important;
+ top:calc(10px + env(safe-area-inset-top))!important;
+ right:max(8px,env(safe-area-inset-right))!important;
+ min-height:44px;
+ padding-inline:5px!important;
+ font-size:13px!important;
 }
 
-html body #teamTitlebar .team-topline .lyrics-link{display:grid!important;grid-template-rows:24px 18px!important;align-content:center!important;justify-items:center!important;align-items:center!important;gap:3px!important;height:52px!important;min-height:52px!important;padding:0!important;line-height:1!important}html body #teamTitlebar .team-action-icon{height:24px!important;display:flex!important;align-items:center!important;justify-content:center!important;line-height:1!important}html body #teamTitlebar .team-action-label{height:18px!important;line-height:18px!important;white-space:nowrap!important}html body #teamTitlebar #sharedBackButton{height:52px!important;display:flex!important;align-items:center!important;justify-content:center!important}html body #teamTitlebar .filter{white-space:normal!important;line-height:1.2!important;height:40px!important;font-size:clamp(9px,2.6vw,13px)!important}
-html body #teamTitlebar .filter-tabs .filter{height:auto!important;min-height:48px!important;line-height:1.35!important;padding:5px 2px!important;white-space:normal!important;}
+.team-actions,.filter-tabs{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:5px;
+ width:100%;
+ max-width:none;
+ margin:0 0 8px;
+}
+.team-actions{
+ border:1px solid var(--site-line,#d9e3ec);
+ border-radius:10px;
+ padding:3px;
+ background:var(--site-surface,#fff);
+}
+.team-actions .lyrics-link{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ gap:4px;
+ min-height:44px;
+ min-width:0;
+ padding:0 2px;
+ border:1px solid transparent;
+ border-radius:7px;
+ background:transparent;
+ color:var(--site-text,#102c43);
+ line-height:1.2;
+ font-family:inherit;
+ font-size:clamp(11px,3vw,14px);
+ font-weight:700;
+ text-decoration:none;
+ white-space:nowrap;
+ cursor:pointer;
+}
+.team-actions .team-action-icon{display:inline-flex;align-items:center;gap:2px}
+#teamFavoritesButton{flex-direction:column;gap:2px}
+.team-action-title{display:inline-flex;align-items:center;gap:4px}
+.team-action-title .team-action-icon{display:grid;place-items:center;width:1em;height:1em}
+.team-action-title .team-action-icon svg{display:block;width:100%;height:100%}
+#teamFavoriteCount{font-size:10px;font-variant-numeric:tabular-nums}
+#teamFavoriteCount:empty{display:none}
+.team-actions button[aria-pressed=true]{background:#e3f2ff;border-color:#a8d0ec;color:#0a4875}
+.filter-tabs{background:#e7edf3;padding:3px;border-radius:9px}
+.filter-tabs .filter{
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ gap:2px;
+ height:auto;
+ min-height:44px;
+ padding:1px 0;
+ background:transparent;
+ border:1px solid transparent;
+ border-radius:7px;
+ color:#354c63;
+ font-size:clamp(11px,3vw,13px);
+ line-height:1.2;
+ font-weight:650;
+}
+.filter-tabs .filter.active{background:#fff;border-color:#a9bdcc;color:#102c43;box-shadow:none}
+.filter-count:empty{display:none}
+.filter-count{font-size:10px}
+.team-player-search{
+ display:block;width:100%;min-height:44px;margin:0;padding:6px 12px;
+ border:1px solid var(--site-line,#b9cad8);border-radius:7px;background:var(--site-surface,#fff);
+ color:var(--site-text,#102c43);font:inherit;font-size:16px;
+}
+.tap-hint{margin:5px 2px 8px;color:var(--site-muted,#536b7d);font-size:12px}
+.team-player-search:focus-visible,.team-actions .lyrics-link:focus-visible,.filter-tabs .filter:focus-visible{
+ outline:2px solid #0799e6;outline-offset:-2px;
+}
