@@ -257,7 +257,7 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
  html body :is(.ouenka-transport .ot-buttons,.ouenka-transport .ot-mini-fav,dialog.ot-sheet .ot-sheet-head) button[aria-pressed=true]{
   box-shadow:inset 0 0 0 2px currentColor!important;
  }
- @media (min-width:700px) and (pointer:coarse){
+ @media (min-width:700px) and (pointer:coarse), (min-width:760px) and (hover:hover) and (pointer:fine){
   html body dialog.ot-sheet{
    --sheet-width:min(calc(100vw - 24px), calc((100dvh - 24px) * .724));
    inset:0!important;
@@ -359,7 +359,7 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
   html body dialog.ot-sheet .ot-info{padding:6px 8px!important;font-size:13px!important}
   html body dialog.ot-sheet .ot-mode{margin:4px 0 0!important;font-size:16px!important}
  }
- @media (min-width:700px) and (pointer:coarse) and (orientation:landscape){
+ @media (min-width:700px) and (pointer:coarse) and (orientation:landscape), (min-width:760px) and (hover:hover) and (pointer:fine){
   html body dialog.ot-sheet{
    --sheet-width:min(calc(100vw - 24px), calc((100dvh - 24px) * 1.43));
    height:calc(var(--sheet-width) * .699)!important;
@@ -375,6 +375,51 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
   html body dialog.ot-sheet .ot-lyrics-label{grid-area:1 / 2;align-self:start;margin-top:10px}
   html body dialog.ot-sheet .ot-song-lyrics{grid-area:2 / 2}
   html body dialog.ot-sheet .ouenka-transport:not([hidden]){width:76%!important}
+ }
+ @media (min-width:760px) and (hover:hover) and (pointer:fine){
+  html body dialog.ot-sheet{
+   --sheet-width:min(1100px,calc(100vw - 48px));
+   height:min(760px,calc(100dvh - 32px))!important;
+   padding:14px clamp(16px,2vw,30px)!important;
+   gap:12px!important;
+  }
+  html body dialog.ot-sheet .ot-song-card:not([hidden]){
+   grid-template-columns:minmax(0,35fr) minmax(0,65fr);
+   column-gap:24px;
+   padding:16px 16px 12px!important;
+  }
+  html body dialog.ot-sheet .ot-song-team{
+   align-self:center;
+   font-size:clamp(14px,1.5vw,18px)!important;
+  }
+  html body dialog.ot-sheet .ot-name h3{
+   font-size:clamp(24px,3.6cqw,38px)!important;
+  }
+  html body dialog.ot-sheet .ot-lyrics-label{
+   margin-top:0;
+  }
+  html body dialog.ot-sheet .ot-song-lyrics{
+   min-height:0;
+   overflow-y:auto!important;
+   overscroll-behavior:contain;
+  }
+  html body dialog.ot-sheet .ouenka-transport:not([hidden]){
+   width:min(720px,100%)!important;
+  }
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport){
+   width:min(720px,calc(100vw - 48px))!important;
+   bottom:calc(16px + var(--ot-bottom-gap,0px));
+   border-radius:16px!important;
+  }
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) .ot-buttons{
+   width:min(100%,480px);
+   margin-inline:auto;
+   justify-items:center;
+  }
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) .ot-buttons button{
+   width:44px!important;
+   height:44px!important;
+  }
  }
  `;
  document.head.append(style);
