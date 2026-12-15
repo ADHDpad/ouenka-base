@@ -55,7 +55,7 @@ html body main .team-player-search{
 .song-list{border:1px solid #b9cddd;border-radius:9px;overflow:hidden;background:#fff}
 .song-list:empty{display:none}
 #songList .song-row{
- display:grid;grid-template-columns:24px minmax(66px,1.2fr) auto minmax(0,2fr) 40px;
+ display:grid;grid-template-columns:24px clamp(120px,32vw,145px) auto minmax(0,1fr) 40px;
  align-items:center;gap:clamp(4px,1.5vw,12px);min-height:54px;padding:5px 7px;
  border-bottom:1px solid #d7e3ed;background:#fff;cursor:pointer;touch-action:manipulation;
 }
@@ -73,7 +73,7 @@ html body #songList .song-row .favorite-star{
  color:#986a16!important;background:#fff3ce!important;
 }
 @media(max-width:360px){
- #songList .song-row{grid-template-columns:20px minmax(60px,1fr) auto minmax(0,1fr) 40px;gap:4px;padding-inline:5px}
+ #songList .song-row{grid-template-columns:20px 120px auto minmax(0,1fr) 40px;gap:4px;padding-inline:5px}
  #songList .name{font-size:12px}
 }
 
