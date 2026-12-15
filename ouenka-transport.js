@@ -399,6 +399,9 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
   }
   html body dialog.ot-sheet[open] .ot-sheet-head>span>button{
    width:min(58px,100%)!important;
+   height:58px!important;
+   min-height:58px!important;
+   max-height:58px!important;
    max-width:58px!important;
   }
   html body dialog.ot-sheet[open] .ot-buttons button{
@@ -426,8 +429,10 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
   }
   html body dialog.ot-sheet .ot-song-lyrics{
    box-sizing:border-box;
-   padding-block-start:clamp(16px,4dvh,40px);
-   align-content:start!important;
+   padding-block:0!important;
+   align-content:center!important;
+   align-content:safe center!important;
+   text-align:center!important;
   }
  }
  @media (min-width:760px) and (hover:hover) and (pointer:fine){
