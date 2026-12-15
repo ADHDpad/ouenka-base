@@ -144,6 +144,7 @@ function refreshSheet(s){if(!sheet||sheetPreview||(s.busy&&displayedSong))return
  const card=sheet.querySelector('.ot-song-card');
  card.style.color=teamName?'#fff':'';
  card.classList.toggle('ot-outlined-lyrics',outlinedLyrics(teamName));sheet.querySelector('.ot-number').textContent=song.uniform_number??song.uniformNumber??song.jerseyNumber??'';sheet.querySelector('.ot-song-card h3').textContent=song.name||s.title||'応援歌';sheet.querySelector('.ot-song-team').textContent=song.team||song.team_name||'';sheet.querySelector('.ot-song-lyrics').textContent=String(song.lyrics||song.lyric||s.lyrics||'歌詞は登録されていません。').replace(/<br\s*\/?\s*>/gi,'\n').replace(/\\n/g,'\n');sheetContent.scrollTop=0;
+ card.querySelector('.ot-song-lyrics').scrollTop=0;
  const name=song.player_name||song.name||s.title;
  if(s.busy||!name)return;
  const identity=JSON.stringify([teamName,name,song.production_number??song.productionNumber??null]);
@@ -235,7 +236,7 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
  document.head.appendChild(style);
  let target, observer, pending=false, last='';
  const probe=document.createElement('span');probe.style.cssText='position:fixed;visibility:hidden;pointer-events:none;white-space:pre;width:max-content;max-width:none;left:0;top:0;';
- function fit(){pending=false;if(!target||!target.clientWidth)return;const cs=getComputedStyle(target),width=target.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-4;const key=[target.textContent,width,cs.fontFamily,cs.fontWeight].join('|');if(key===last)return;last=key;probe.style.fontFamily=cs.fontFamily;probe.style.fontWeight=cs.fontWeight;probe.style.letterSpacing='normal';probe.style.fontSize='24px';document.body.appendChild(probe);let longest=0;for(const line of target.textContent.split(/\r?\n/)){probe.textContent=line;longest=Math.max(longest,probe.getBoundingClientRect().width)}probe.remove();const size=Math.max(1,Math.min(24,Math.floor(24*width/Math.max(1,longest)*10)/10));target.style.setProperty('--ot-lyrics-fit',size+'px');}
+ function fit(){pending=false;if(!target||!target.clientWidth)return;const cs=getComputedStyle(target),width=target.clientWidth-parseFloat(cs.paddingLeft||0)-parseFloat(cs.paddingRight||0)-4;const maxSize=parseFloat(cs.getPropertyValue('--ot-lyrics-max'))||24;const key=[target.textContent,width,cs.fontFamily,cs.fontWeight,maxSize].join('|');if(key===last)return;last=key;probe.style.fontFamily=cs.fontFamily;probe.style.fontWeight=cs.fontWeight;probe.style.letterSpacing='normal';probe.style.fontSize=maxSize+'px';document.body.appendChild(probe);let longest=0;for(const line of target.textContent.split(/\r?\n/)){probe.textContent=line;longest=Math.max(longest,probe.getBoundingClientRect().width)}probe.remove();const size=Math.max(1,Math.min(maxSize,Math.floor(maxSize*width/Math.max(1,longest)*10)/10));target.style.setProperty('--ot-lyrics-fit',size+'px');}
  function schedule(){if(!pending){pending=true;requestAnimationFrame(fit)}}
  function attach(){const el=document.querySelector('dialog.ot-sheet .ot-song-lyrics');if(!el||el===target)return;target=el;last='';observer?.disconnect();observer=new ResizeObserver(schedule);observer.observe(el);new MutationObserver(schedule).observe(el,{childList:true,characterData:true,subtree:true});schedule()}
  new MutationObserver(attach).observe(document.documentElement,{childList:true,subtree:true});window.addEventListener('resize',schedule);document.fonts?.ready.then(()=>{last='';schedule()});attach();
@@ -381,14 +382,52 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
    width:min(620px,calc(100% - 32px))!important;
   }
   html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) .ot-buttons{
-   width:min(100%,450px);
+   width:min(100%,480px);
    margin-inline:auto;
    justify-items:center;
   }
   html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) .ot-buttons button{
-   width:44px!important;
-   height:44px!important;
+   width:56px!important;
+   height:56px!important;
+   max-width:56px!important;
+   max-height:56px!important;
    aspect-ratio:1!important;
+  }
+  html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport) :is(.ot-mini-fav button,button.ot-expand){
+   width:56px!important;
+   height:56px!important;
+  }
+  html body dialog.ot-sheet[open] .ot-sheet-head>span>button{
+   width:min(58px,100%)!important;
+   max-width:58px!important;
+  }
+  html body dialog.ot-sheet[open] .ot-buttons button{
+   width:56px!important;
+   height:56px!important;
+   max-width:56px!important;
+   max-height:56px!important;
+  }
+ }
+ @media (min-width:700px) and (pointer:coarse){
+  html body dialog.ot-sheet .ot-song-card:not([hidden]){
+   background:rgba(0,20,40,.16)!important;
+   box-shadow:inset 0 0 0 1px #ffffff40;
+  }
+  html body dialog.ot-sheet .ot-song-lyrics{
+   --ot-lyrics-max:30;
+   min-height:0;
+   text-shadow:0 1px 3px #0008;
+  }
+ }
+ @media (min-width:700px) and (pointer:coarse) and (orientation:portrait){
+  html body dialog.ot-sheet{
+   --sheet-width:min(560px,calc(100vw - 32px));
+   height:min(770px,calc(100dvh - 32px))!important;
+  }
+  html body dialog.ot-sheet .ot-song-lyrics{
+   box-sizing:border-box;
+   padding-block-start:clamp(16px,4dvh,40px);
+   align-content:start!important;
   }
  }
  @media (min-width:760px) and (hover:hover) and (pointer:fine){
