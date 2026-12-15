@@ -1564,4 +1564,4 @@ main {
 .search-candidate .candidate-team { margin-top:3px; font-size:12px; font-weight:400; color:#526a7f; line-height:1.4; }
 .search-candidate .candidate-lyric { margin-top:4px; font-size:13px; font-weight:400; color:#263f58; line-height:1.45; }
 
-.team-button,.legacy-team-button{touch-action:manipulation}
+.team-button,.legacy-team-button{touch-action:manipulation;text-decoration:none}

@@ -243,7 +243,7 @@ window.OuenkaTransport={mount,update,hide,state,borrowed:()=>!!adapter?.isBorrow
   background:var(--ot-button-bg,#064b91)!important;
   color:var(--ot-button-ink,#fff)!important;
  }
- html body dialog.ot-sheet .ot-sheet-head>span>button[aria-pressed=true]{color:#ffdb39!important;box-shadow:inset 0 0 0 2px currentColor!important}
+ html body dialog.ot-sheet .ot-sheet-head>span>button[aria-pressed=true]{color:var(--ot-sheet-button-ink,#fff)!important;box-shadow:inset 0 0 0 2px currentColor!important}
  @media (min-width:700px) and (pointer:coarse){
   html body dialog.ot-sheet{
    inset:0!important;

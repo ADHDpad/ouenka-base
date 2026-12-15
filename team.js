@@ -15,6 +15,7 @@ const readingOf=song=>song.reading||song.furigana||song.kana;
 const searchText=value=>window.OuenkaCatalog.norm(value).replace(/\s+/g,"");
 
 document.title=team+" | OUENKA BASE";
+$("teamName").textContent=team;
 
 function activeOf(song){return window.OuenkaSongRegistrationFlags.inUse(song)}
 function normalizeSong(song){
@@ -79,9 +80,9 @@ function render(){
  const arr=visibleSongs(query),showNumbers=filter==="active";
  const counts={all:songs.length,active:songs.filter(s=>s.isActive).length,ob:songs.filter(s=>!s.isActive).length};
  const filterLabels={all:'全曲',active:'使用中のみ',ob:'現在未使用のみ'};
- document.querySelectorAll('.filter[data-filter]').forEach(b=>{const k=b.dataset.filter;b.replaceChildren(document.createTextNode(filterLabels[k]),document.createElement('br'),document.createTextNode('（'+counts[k]+'曲）'));});
+ document.querySelectorAll('.filter[data-filter]').forEach(b=>{const k=b.dataset.filter;b.setAttribute('aria-pressed',String(k===filter));b.replaceChildren(document.createTextNode(filterLabels[k]),Object.assign(document.createElement('small'),{textContent:'（'+counts[k]+'曲）'}));});
  const favoriteCount=songs.filter(s=>window.OuenkaFavorites?.has(s)).length;
- $("teamFavoriteCount").textContent=String(favoriteCount);
+ $("teamFavoriteCount").textContent="（"+favoriteCount+"曲）";
  $("teamFavoritesButton").setAttribute("aria-label","お気に入り（"+favoriteCount+"件）");
  $("teamFavoritesButton").setAttribute("aria-pressed",String(favoritesOnly));
  list.innerHTML="";
@@ -97,7 +98,7 @@ function render(){
    row.querySelector(".number").textContent=showNumbers
      ? (s.uniformNumber!==""?s.uniformNumber:"—")
      : (Array.from(searchText(readingOf(s)))[0]||"");
-   row.querySelector(".name").textContent=s.name;row.querySelector(".lyrics").textContent=String(s.lyrics).replace(/\n/g," ").replace(/\s+/g," ").trim();
+   row.querySelector(".name").textContent=s.name;row.querySelector(".lyrics").textContent=String(s.lyrics).replace(/<br\s*\/?\s*>|\\n|\s+/gi," ").trim()||"歌詞未登録";
    row.tabIndex=0;row.setAttribute("role","group");row.setAttribute("aria-label",s.name+"の応援歌、タップすると再生します");row.addEventListener("keydown",e=>{if(e.target===row&&(e.key==="Enter"||e.key===" ")){e.preventDefault();playSong(s)}});row.classList.toggle("playing",current?.name===s.name&&current?.productionNumber===s.productionNumber);row.addEventListener("click",()=>playSong(s));if(window.OuenkaFavorites)row.appendChild(window.OuenkaFavorites.button(s));list.appendChild(row);
  });
 }
