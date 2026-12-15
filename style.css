@@ -953,6 +953,7 @@ main {
 }
 
 
+@media(hover:hover){
 .team-button:hover {
     transform:
         translateY(-2px);
@@ -963,6 +964,7 @@ main {
     box-shadow:
         0 7px 16px
         rgba(12, 43, 71, 0.12);
+}
 }
 
 
@@ -1561,3 +1563,5 @@ main {
 .search-candidate .candidate-name { font-size:16px; font-weight:700; line-height:1.45; }
 .search-candidate .candidate-team { margin-top:3px; font-size:12px; font-weight:400; color:#526a7f; line-height:1.4; }
 .search-candidate .candidate-lyric { margin-top:4px; font-size:13px; font-weight:400; color:#263f58; line-height:1.45; }
+
+.team-button,.legacy-team-button{touch-action:manipulation}

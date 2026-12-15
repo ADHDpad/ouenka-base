@@ -15,7 +15,7 @@
       if(!proxy||loading)return;
       loading=true;
       const script=document.createElement('script');
-      script.src=new URL('ouenka-transport.js?v=20261216-team-lyrics',document.baseURI).href;
+      script.src=new URL('ouenka-transport.js?v=20261216-quick-team',document.baseURI).href;
       script.onload=()=>{loading=false;reflect(desired)};
       script.onerror=()=>{loading=false};
       document.head.append(script);

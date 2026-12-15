@@ -134,11 +134,26 @@ html body #songs .info > .song-key-badge {
 
 html body #teams .team-card :is(strong,small,.achievement-count){color:inherit!important;text-shadow:none!important}
 
-html body #songs .song-actions{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}html body #songs .song-actions>button{grid-column:auto!important;width:100%!important;height:44px!important;min-height:44px!important;font-size:12px!important;padding:4px!important;margin:0!important}html body #songs .song-actions>.community-bars{grid-column:1/-1!important}.quiz-rate-row{cursor:pointer}.quiz-count-detail{font-size:12px;padding:5px 2px;grid-column:1/-1}
-
-html body #songs .song-actions > button{grid-row:auto;max-width:none;max-height:none;aspect-ratio:auto}
-html body #songs .song-actions > .community-bars{grid-row:auto}
+html body #songs .song-actions{grid-template-columns:minmax(0,1fr)}
 html body #songs button.quiz-rate-row{
- width:100%; margin:0; padding:3px 0; min-height:32px; border:0; border-radius:4px;
- background:transparent!important; color:inherit!important; font:inherit; text-align:left;
+ width:100%;margin:0;padding:2px 0;min-height:24px;border:0;
+ background:transparent!important;color:inherit!important;font:inherit;text-align:left;
+ touch-action:pan-y;-webkit-touch-callout:none;user-select:none;
+}
+.quiz-rate-item{position:relative;min-width:0}
+.quiz-count-note{
+ position:absolute;z-index:2;inset:auto 0 calc(100% + 4px) auto;
+ width:max-content;max-width:100%;padding:7px 9px;border:1px solid #b9ccdc;border-radius:8px;
+ background:#fff;color:#163350;box-shadow:0 3px 12px #1233;font-size:12px;
+}
+.quiz-count-note[hidden]{display:none}
+.quiz-count-note::after{
+ content:"";position:absolute;right:16px;bottom:-5px;width:8px;height:8px;
+ transform:rotate(45deg);background:#fff;border:solid #b9ccdc;border-width:0 1px 1px 0;
+}
+html body #songs .record-line{justify-content:space-between}
+html body #songs .record-line .songbook-play{
+ display:grid;place-items:center;box-sizing:border-box;flex:0 0 44px;
+ width:44px;min-width:44px;height:44px;min-height:44px;margin:0;padding:0;
+ border-radius:8px;font-size:20px;line-height:1;
 }

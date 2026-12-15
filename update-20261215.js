@@ -104,10 +104,13 @@ function setupToolbarSettings(){
 }
 function init(){apply();
 if(location.pathname.endsWith('medley.html')){const b=$('playlistSaveButton');if(b){const save=b.onclick;b.onclick=()=>{const d=dialog('プレイリスト');d.className='medley-playlist-dialog';const load=random=>{d.close();const p=dialog(random?'ランダムに読み込むプレイリスト':'読み込むプレイリスト');p.className='medley-playlist-dialog';const lists=OuenkaPlaylists.read().filter(list=>list.songs.length);if(!lists.length){const empty=document.createElement('p');empty.textContent='曲が入ったプレイリストがありません。';p.append(empty)}for(const list of lists){p.append(button(list.name+'（'+list.songs.length+'曲）',()=>{if(!list.songs.length)return;const songs=[...list.songs];if(random)for(let i=songs.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[songs[i],songs[j]]=[songs[j],songs[i]]}if(!confirm('現在のメドレーを入れ替えますか？'))return;sessionStorage.setItem('ouenkaPlaylistImportV1',JSON.stringify({title:list.name,color:list.color,rows:songs.map(s=>({...s,name:s.name||s.player_name,productionNumber:String(s.productionNumber??s.production_number??1)}))}));window.OuenkaNavigation.href='medley.html?from=playlist'}))}p.append(button('閉じる',()=>p.close()));p.showModal()};d.append(button('プレイリストから読み込み',()=>load(false)),button('ランダム読み込み',()=>load(true)),button('プレイリストに登録',()=>{d.close();save()}),button('閉じる',()=>d.close()));d.showModal()}}}if($('homeMenuDialog')){
- if(location.hash==='#teamPicker'){
+ const openFromHash=()=>{
+  if(location.hash!=='#teamPicker')return;
   window.OuenkaNavigation.setHash('#homeTeams');
   openTeamPicker();
- }
+ };
+ window.addEventListener('hashchange',openFromHash);
+ openFromHash();
 }
 }
 function openTeamPicker(){
@@ -142,6 +145,12 @@ function openTeamPicker(){
    const edition=team==='日本代表'?'japan':team==='オールスター'?'allstar':'';
    link.href=edition?'team-editions.html?kind='+edition:'team.html?team='+encodeURIComponent(team);
    link.textContent=team;
+   link.addEventListener('click',event=>{
+    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    panel.close();
+    window.OuenkaNavigation.href=link.href;
+   });
    const colorTeam=extraColors[team]||team;
    const palette=colors.get(colorTeam);
    const useBlackText=team==='福岡ソフトバンクホークス'||team==='阪神タイガース';
@@ -156,5 +165,20 @@ function openTeamPicker(){
  panel.showModal();
  return true;
 }
-window.OuenkaOpenTeamPicker=openTeamPicker;
+if($('homeMenuDialog')){
+ document.addEventListener('click',event=>{
+  if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  const link=event.target.closest('a[href]');
+  if(!link)return;
+  const url=new URL(link.href,location.href);
+  if(url.origin!==location.origin||!['#homeTeams','#teamPicker'].includes(url.hash))return;
+  const menu=$('homeMenuDialog');
+  const palette=window.OuenkaTeamColors;
+  if(!palette||!window.OUENKA_TEAM_ORDER)return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  if(menu.open)menu.close();
+  openTeamPicker();
+ },true);
+}
 if(location.pathname.endsWith('settings.html'))document.addEventListener('DOMContentLoaded',setupToolbarSettings,{once:true});else if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',()=>setTimeout(init,0));else setTimeout(init,0)})();

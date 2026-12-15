@@ -18,6 +18,11 @@ dialog.addEventListener('click',e=>{
  const action=e.target.closest('nav a,nav button');
  if(!action||action.matches('[data-audio-reset],.menu-safari-recovery')||action.disabled)return;
  e.preventDefault();e.stopImmediatePropagation();
+ if(action.matches('a[href="index.html#teamPicker"]')){
+  dialog.close();
+  window.OuenkaNavigation.href=action.href;
+  return;
+ }
  close().then(()=>{replaying=true;try{action.click()}finally{replaying=false}});
 },true);
 dialog.addEventListener('cancel',e=>{e.preventDefault();close()});
