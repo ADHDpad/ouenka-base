@@ -30,14 +30,14 @@
     if (!response.ok || !result?.ok) throw Error(result?.error || '通信状態を確認して、もう一度お試しください。');
     return result;
   }
-  function open(song, kind) {
+  function open(song, kind, preset, presetLabel) {
     const panel = dialog(kind === 'report' ? '応援歌の誤りを報告' : 'リクエスト', song);
     const form = element('form');
     const category = element('select');
     category.setAttribute('aria-label', '報告内容');
     if (kind === 'report') {
       for (const key of ['lyrics', 'melody', 'chords', 'other']) category.add(new Option(categories[key], key));
-      form.append(category);
+      if(preset){category.value=preset;category.hidden=true;form.append(element("p",presetLabel||categories[preset]));}form.append(category);
     }
     const message = element('textarea');
     message.placeholder = kind === 'report' ? '詳しい内容（任意）' : 'リクエスト内容';
@@ -53,7 +53,7 @@
       event.preventDefault();
       if (send.disabled) return;
       const selected = kind === 'request' ? 'request' : category.value;
-      const details = message.value.trim();
+      const details = (presetLabel=== "選手情報の誤り" ? "選手情報の誤り：" : "") + message.value.trim();
       if (['request','other'].includes(selected) && !details) {
         status.textContent = '内容を入力してください。';message.focus();return;
       }

@@ -40,6 +40,7 @@ for(const [kind,title] of [['japan','日本代表設定'],['allstar','オール�
  const link=document.createElement('a');link.className='settings-data-link';link.textContent='年度別の登録を開く ›';
  link.href='team-editions.html?edit=1&kind='+kind;section.append(heading,link);admin.append(section);
 }
+window.OuenkaExplanationSettings?.install(admin);
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
 groups[1].items.unshift({id:'dataRegistration',title:'データ登録・編集を開く',panel:admin});
 const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';const headerBack=header.querySelector('.back');const heading=header.querySelector('.brand');headerBack?.addEventListener('click',event=>{if(!index.hidden)return;event.preventDefault();event.stopImmediatePropagation();showIndex()},true);toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
