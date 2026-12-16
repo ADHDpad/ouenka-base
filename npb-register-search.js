@@ -7,7 +7,7 @@ async function apply(player,query){
  if(el('playerName').value.trim()!==query)return run();
  el('playerName').value=player.name;if(player.reading)el('reading').value=kana(player).replace(/[・･\s　]/g,'');
  const select=el('team');let team=player.team;
- if(!team&&player.careerTeams?.length===1)team=teamAliases[normal(player.careerTeams[0])];
+ if(!team&&player.careerTeams?.length===1)team=Object.entries(teamAliases).find(([key])=>normal(key)===normal(player.careerTeams[0]))?.[1];
  if(team&&[...select.options].some(o=>o.value===team))select.value=team;
  if(player.uniform_number!==undefined&&player.uniform_number!==null&&String(player.uniform_number)!=='')el('number').value=player.uniform_number;
  await window.updateProductionNumber?.();const result=el('playerSearchResult');result.className='player-search-result success';result.replaceChildren();result.append(node('strong','✓ NPB公式名簿から取得しました'),node('div','選手名：'+player.name),node('div','読み仮名：'+(kana(player)||'取得なし')));
