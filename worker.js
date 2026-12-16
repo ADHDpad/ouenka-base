@@ -22,7 +22,7 @@ export default {
     try {
       const pathname = new URL(request.url).pathname;
       if (pathname === '/lyrics-web-search' && request.method === 'GET') {
-        return searchWebLyrics(new URL(request.url).searchParams);
+        return await searchWebLyrics(new URL(request.url).searchParams, env);
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
       const method = request.method;
@@ -1490,13 +1490,13 @@ const lyricTeams = [
   ['日本ハム', 'fighters'], ['ソフトバンク', 'hawks'], ['オリックス', 'buffaloes']
 ];
 
-async function searchWebLyrics(params) {
+async function searchWebLyrics(params, env) {
   const query = (params.get('q') || '').trim().slice(0, 100);
   if (!query) return json({error:'選手名が必要です。'}, 400);
   const normalize = value => value.normalize('NFKC').replace(/\s/g, '')
     .replace(/[ァ-ヶ]/g, char => String.fromCharCode(char.charCodeAt(0) - 96));
   const name = normalize(query);
-  const search = lyricSite + '?s=' + encodeURIComponent(name);
+  const search = lyricSite + '?s=' + encodeURIComponent(query);
   const team = params.get('team') || '';
   const slug = lyricTeams.find(([label]) => new RegExp(label).test(team))?.[1];
   const diagnostics = [];
@@ -1566,10 +1566,23 @@ async function searchWebLyrics(params) {
     }
     return {title,url,lyrics:[...new Set(lyrics)].slice(0, 6)};
   }));
+  if (env.YOUTUBE_API_KEY) {
+    try {
+      const u = new URL('https://www.googleapis.com/youtube/v3/search');
+      u.search = new URLSearchParams({part:'snippet',type:'video',maxResults:'5',q:[query,team,'応援歌'].filter(Boolean).join(' '),key:env.YOUTUBE_API_KEY}).toString();
+      const response = await fetch(u, {signal:AbortSignal.timeout(6500)});
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      const data = await response.json();
+      for (const item of data.items || []) {
+        if (!/^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId || '')) continue;
+        results.push({title:'YouTube: '+item.snippet.title,url:'https://www.youtube.com/watch?v='+item.id.videoId,lyrics:[]});
+      }
+    } catch (error) { diagnostics.push({source:'YouTube',error:'YouTube検索に失敗しました'}); }
+  } else { diagnostics.push({source:'YouTube',error:'YOUTUBE_API_KEY 未設定'}); }
   return json({
     results, diagnostics, searchUrl:search,
     partial:diagnostics.some(entry => entry.error || entry.status >= 400),
-    build:'20261203-lyrics-web-retry'
+    build:'20261216-lyrics-youtube'
   });
 }
 
