@@ -61,6 +61,7 @@
     status.setAttribute('role', 'status');
     box.append(status);
     const params = new URLSearchParams({q:query,team:$('team').value});
+    const links=el('p','関連検索： ');const term=query+' '+$('team').value+' 応援歌 歌詞';for(const [label,url] of [['YouTube','https://www.youtube.com/results?search_query='],['応援歌データベース検索','https://www.google.com/search?q=']]){const a=sourceLink(url+encodeURIComponent(label==='YouTube'?term:term+' 応援歌データベース'),label);a.target='_blank';a.rel='noopener';links.append(a,document.createTextNode('　'))}box.append(links);
     const fallback = 'https://www.yakyu-ouen.net/?s=' + encodeURIComponent(query);
     try {
       const response = await fetch(DATA_API + '/lyrics-web-search?' + params, {
