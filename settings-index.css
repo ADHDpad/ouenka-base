@@ -35,3 +35,8 @@ html body #settingsIndex{background:transparent!important;border:0!important;pad
 html body #sharedSpecificMenu nav button{display:grid!important;grid-template-columns:minmax(0,1fr) 14px!important;align-items:center!important;gap:8px!important;width:100%!important;max-width:100%!important;box-sizing:border-box!important;white-space:normal!important;height:auto!important;min-height:44px!important;text-align:left!important;font-size:clamp(12px,3.5vw,15px)!important}
 html body #sharedSpecificMenu nav button>span:first-child{min-width:0;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.4}
 html body #sharedSpecificMenu nav button>span:last-child{justify-self:end;white-space:nowrap!important}
+
+/* Settings controls follow action-button palette, not titlebar palette. */
+html[data-site-theme] body #settingsIndex .settings-category-tabs button[aria-selected=true],html[data-site-theme] body #settingsIndex .settings-row-icon{background:var(--site-action-background,var(--site-main,#075daf))!important;color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #settingsIndex .settings-row-icon,html body #settingsIndex .settings-row-icon svg{color:#fff!important;-webkit-text-fill-color:#fff!important}
+html body #settingsIndex .settings-row-icon svg{stroke:#fff!important}
