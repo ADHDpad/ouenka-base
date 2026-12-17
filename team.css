@@ -107,3 +107,7 @@ html body #songList .song-row>.song-row-content>.lyrics{width:100%!important;min
 html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,clamp(84px,28vw,180px)) 58px minmax(0,1fr)!important}
 html body #songList .song-row>.song-row-content>.name{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden!important;text-overflow:ellipsis!important;white-space:normal!important;max-height:2.6em!important;line-height:1.3!important}
 @media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,88px) 58px minmax(0,1fr)!important}}
+
+/* More room for lyric previews; names remain aligned and limited to two lines. */
+html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,clamp(72px,21vw,150px)) 58px minmax(0,1fr)!important}
+@media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,72px) 58px minmax(0,1fr)!important}}
