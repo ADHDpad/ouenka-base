@@ -102,3 +102,8 @@ html body #songList .song-row>.song-row-content>.name{width:100%!important;max-w
 html body #songList .song-row>.song-row-content>.tag{width:100%!important;min-width:0!important;box-sizing:border-box!important;text-align:center!important;white-space:nowrap!important}
 html body #songList .song-row>.song-row-content>.lyrics{width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
 @media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,100px) 58px minmax(0,1fr)!important}}
+
+/* Narrow aligned name column; allow two lines with ellipsis. */
+html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,clamp(84px,28vw,180px)) 58px minmax(0,1fr)!important}
+html body #songList .song-row>.song-row-content>.name{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden!important;text-overflow:ellipsis!important;white-space:normal!important;max-height:2.6em!important;line-height:1.3!important}
+@media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,88px) 58px minmax(0,1fr)!important}}
