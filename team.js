@@ -94,7 +94,7 @@ function render(){
    return;
  }
  arr.forEach((s,i)=>{const row=document.createElement("article");row.className="song-row";row.dataset.key=s.name+"#"+s.productionNumber;
-   row.innerHTML=`<div class="number"></div><div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div>`;
+   row.innerHTML=`<div class="number"></div><div class="song-row-content"><div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div></div>`;
    row.querySelector(".number").textContent=showNumbers
      ? (s.uniformNumber!==""?s.uniformNumber:"—")
      : (Array.from(searchText(readingOf(s)))[0]||"");
