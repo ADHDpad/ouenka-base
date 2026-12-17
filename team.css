@@ -95,3 +95,10 @@ html body #songList .song-row>.song-row-content>.name{display:block!important;fl
 html body #songList .song-row>.song-row-content>.tag{flex:none!important;margin:0!important;min-width:56px!important}
 html body #songList .song-row>.song-row-content>.lyrics{flex:1 1 0!important;min-width:0!important;margin:0!important}
 @media(max-width:360px){html body #songList .song-row{grid-template-columns:20px minmax(0,1fr) 40px!important}}
+
+/* Align name, usage status and lyrics across every row. */
+html body #songList .song-row>.song-row-content{display:grid!important;grid-template-columns:minmax(0,clamp(96px,34vw,210px)) 58px minmax(0,1fr)!important;gap:4px!important;align-items:center!important}
+html body #songList .song-row>.song-row-content>.name{width:100%!important;max-width:none!important;min-width:0!important;overflow-wrap:anywhere!important}
+html body #songList .song-row>.song-row-content>.tag{width:100%!important;min-width:0!important;box-sizing:border-box!important;text-align:center!important;white-space:nowrap!important}
+html body #songList .song-row>.song-row-content>.lyrics{width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+@media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,100px) 58px minmax(0,1fr)!important}}
