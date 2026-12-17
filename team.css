@@ -82,3 +82,8 @@ html body #songList .song-row .favorite-star{
 /* 003: compact player name column, preserve favorite column */
 html body #songList .song-row{grid-template-columns:24px fit-content(clamp(78px,23vw,145px)) auto minmax(0,1fr) 40px;gap:4px}
 @media(max-width:360px){html body #songList .song-row{grid-template-columns:20px fit-content(82px) auto minmax(0,1fr) 40px}}
+
+/* Approved name-width preview: use full name cell, keep star column. */
+html body #songList .song-row{grid-template-columns:24px clamp(90px,25vw,145px) auto minmax(0,1fr) 40px!important;gap:4px!important}
+html body #songList .song-row>.name{width:100%!important;max-width:none!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.3!important}
+@media(max-width:360px){html body #songList .song-row{grid-template-columns:20px 86px auto minmax(0,1fr) 40px!important}}
