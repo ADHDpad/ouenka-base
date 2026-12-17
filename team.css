@@ -78,3 +78,7 @@ html body #songList .song-row .favorite-star{
 }
 
 .mini-player{position:fixed;z-index:30;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,560px);min-height:56px;padding:7px 10px;display:grid;grid-template-columns:42px 1fr 42px;gap:8px;align-items:center;border-radius:10px;background:#071d33;color:#fff;box-shadow:0 5px 22px #0005}.mini-player[hidden]{display:none}.mini-player button{width:36px;height:36px;border:1px solid #7891a5;border-radius:50%;background:#0b3556;color:#fff}.mini-player strong,.mini-player small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-player strong{font-size:13px}.mini-player small{margin-top:2px;color:#a9c0d1;font-size:10px}
+
+/* 003: compact player name column, preserve favorite column */
+html body #songList .song-row{grid-template-columns:24px fit-content(clamp(78px,23vw,145px)) auto minmax(0,1fr) 40px;gap:4px}
+@media(max-width:360px){html body #songList .song-row{grid-template-columns:20px fit-content(82px) auto minmax(0,1fr) 40px}}
