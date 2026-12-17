@@ -147,7 +147,7 @@ body.row-dragging *{cursor:grabbing!important}
    <button id="resetButton" class="action reset" type="button">↻ リセット</button>
    <button id="medleyPlayButton" class="action create" type="button">▶ メドレーを作成・再生</button>
   </div>
-  <label hidden style="display:none;align-items:center;gap:8px;margin-top:14px;font-weight:700"><input id="medleyLoop" type="checkbox" disabled style="width:22px;height:22px">ループ再生</label>
+  <label for="medleyLoop" style="display:flex;align-items:center;gap:8px;margin:0 14px 14px;font-weight:700;cursor:pointer"><input id="medleyLoop" type="checkbox" style="width:22px;height:22px">ループ再生</label>
   <div id="status" class="status"></div>
   <section id="previewCard" class="preview-card">
    <div class="preview-head">1-9 プレビュー</div><div id="previewMeta" class="preview-meta"></div><ol id="previewList" class="preview-list"></ol>
@@ -681,8 +681,9 @@ async function prepareOneNineAudioContext(){
  return window.ouenkaAudioRecovery.consumeGestureContext();
 }
 
-function scheduleBuffer(ctx,buffer,when,gainNode=null){
+function scheduleBuffer(ctx,buffer,when,gainNode=null,timeline=null){
  const source=window.OuenkaPlaybackSpeed.source(ctx,buffer);
+ if(timeline)window.OuenkaMedleyLoop.configure(source,timeline,window.OuenkaPlaybackSpeed.bufferScale(ctx));
  window.OuenkaPlaybackSpeed.connect(source,ctx,gainNode||ctx.destination);
  source.start(when);
  liveMedleySources.push(source);
@@ -718,6 +719,9 @@ async function buildAndPlayOneNineMedley(){
  stopRowAudio();hideStatus();
 
  medleyBuilding=true;
+ const loopCheckbox=document.getElementById("medleyLoop");
+ const loop=loopCheckbox.checked;
+ loopCheckbox.disabled=true;
  const btn=document.getElementById("medleyPlayButton");
  if(btn){btn.disabled=true;btn.textContent="読み込み中…"}
 
@@ -728,7 +732,6 @@ async function buildAndPlayOneNineMedley(){
   const selected=await getSelectedMedleyPlayers();
   if(!selected.length)throw new window.OuenkaMedleyCore.PlaybackError('選手を1人以上選択してください。');
   const key=oneNineAudioKey();
-  const loop=false;
   let timeline=await makeOneNineAudio(ctx,selected,false,!loop);
   let playbackTimeline;
   if(loop){
@@ -744,8 +747,7 @@ async function buildAndPlayOneNineMedley(){
   liveMedleyContext=ctx;
   const mixed=playbackTimeline.buffer;
   const base=ctx.currentTime+0.06;
-  const masterSource=scheduleBuffer(ctx,mixed,base);
-  window.OuenkaMedleyLoop.configure(masterSource,playbackTimeline,window.OuenkaPlaybackSpeed.bufferScale(ctx));
+  const masterSource=scheduleBuffer(ctx,mixed,base,null,playbackTimeline);
   window.OuenkaLineupTransport?.attach(ctx,playbackTimeline,base);
 
   /* v49: 壁時計setTimeoutではなく、実際の音源終了を基準にする。
@@ -788,6 +790,7 @@ async function buildAndPlayOneNineMedley(){
  }finally{
   if(ctx)oneNineDecodedCache.delete(ctx);
   medleyBuilding=false;
+  loopCheckbox.disabled=false;
  }
 }
 async function playOneNineMedley(){return buildAndPlayOneNineMedley()}
