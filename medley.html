@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head><script src="short-share-client.js?v=20261103-r331"></script><script src="community-stats.js?v=20261204-mix"></script><script src="songbook-store.js?v=20261204-songbook-usage-fix"></script>
-<meta charset="UTF-8"><script src="site-navigation.js?v=20261216-r6"></script>
+<meta charset="UTF-8"><script src="site-navigation.js?v=20261218-tempo"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#071d33">
 <title>1-9作成 | OUENKA BASE</title>
@@ -85,7 +85,7 @@ body.row-dragging *{cursor:grabbing!important}
 @media(max-width:760px){.filters .chat{font-size:12px;padding:0 3px}}
 @media(hover:none),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 </style>
-<script src="./ouenka-transport.js?v=20261216-song-colors"></script>
+<script src="./ouenka-transport.js?v=20261218-tempo"></script>
 <script src="./ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
@@ -1066,7 +1066,7 @@ window.addEventListener("ouenka-team-order-change",renderTeamSelect);
 fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();queueMedleyPrefetch();
 </script>
 <script src="./active-roster.js?v=20261205-team-year"></script>
-<script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261216-r6"></script><script src="./lineup-controls.js?v=20261215-unified-controls"></script>
+<script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261218-tempo"></script><script src="./lineup-controls.js?v=20261218-tempo"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
 <script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261127-favorites-star"></script><script src="ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="medley-random.js?v=20261205-playback-messages"></script><script defer src="access-counts.js?v=20261126"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><script>const playlistSave=document.createElement("button");playlistSave.type="button";playlistSave.id="playlistSaveButton";playlistSave.className="chat top-menu-button";playlistSave.textContent="プレイリストに保存";playlistSave.onclick=()=>{const rows=currentRows().filter(r=>r.name&&r.productionNumber);if(rows.length)OuenkaPlaylists.promptAdd(rows);else alert("曲を追加してください")};document.getElementById("loadLineupButton").after(playlistSave);</script><script src="update-20261215.js?v=20261216-quick-team"></script></body>
 </html>
