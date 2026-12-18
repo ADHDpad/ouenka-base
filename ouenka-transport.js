@@ -37,7 +37,7 @@ function update(){if(!root||!adapter)return;const currentAdapter=adapter,s=state
   tempoSelect.value=String(bpm);
   tempoSelect.disabled=!tempo.available||loading||!!s.locked||pending;
   tempoReset.disabled=tempoSelect.disabled||tempo.speed===1;
-  tempoRow.querySelector('.ot-tempo-status').textContent=pending&&(tempoChanging||s.transformPending)?'変換中…':'';
+  tempoRow.querySelector('.ot-tempo-status').textContent=pending&&(tempoChanging||s.transformPending||tempo.progress!==null&&tempo.progress!==undefined)?(tempo.progress==null?'高音質変換中…':'高音質 '+tempo.progress+'%'):'';
  }
  root.querySelector('.ot-bpm').textContent='BPM '+(tempo?Math.round(tempo.original*tempo.speed):(song.tempo||song.bpm||'—'));root.querySelector('.ot-loop').textContent='LOOP '+(loop?'ON':'OFF');root.querySelector('[data-loop]').setAttribute('aria-pressed',String(loop));root.querySelector('.ot-mode').textContent=s.modeTitle||'個人再生';root.querySelector('.ot-elapsed').textContent=format(time/speed);root.querySelector('.ot-duration').textContent=format(duration/speed);
 }
@@ -144,7 +144,7 @@ function tempoStateFor(value,s){
  if(!value.tempoSupported||!engine?.prepareTempo)return null;
  const audio=value.keyAudio?.(),song=s.song||{};
  const original=Number(song.reuseName&&song.reuseTempo?song.reuseTempo:(song.tempo||song.bpm))||170;
- return {original,speed:s.speed||1,available:!!audio&&!!value.seek&&!!value.pause&&!!value.play};
+ return {original,speed:s.speed||1,progress:engine.getTempoProgress?.(audio?.entries)??null,available:!!audio&&!!value.seek&&!!value.pause&&!!value.play};
 }
 async function changeTempo(bpm){
  const current=adapter;

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="ja">
 <head><script src="short-share-client.js?v=20261103-r331"></script><script src="community-stats.js?v=20261204-mix"></script><script src="songbook-store.js?v=20261204-songbook-usage-fix"></script>
-<meta charset="UTF-8"><script src="site-navigation.js?v=20261218-tempo"></script>
+<meta charset="UTF-8"><script src="site-navigation.js?v=20261218-r3-hq"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
 <meta name="theme-color" content="#071d33">
 <title>1-9作成 | OUENKA BASE</title>
@@ -90,7 +90,7 @@ body.row-dragging *{cursor:grabbing!important}
 @media(max-width:760px){.filters .chat{font-size:12px;padding:0 3px}}
 @media(hover:none),(pointer:coarse){input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}}
 </style>
-<script src="./ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="./ouenka-transport.js?v=20261218-tempo"></script>
+<script src="./ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="./ouenka-transport.js?v=20261218-r3-hq"></script>
 <script src="./ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
@@ -1077,7 +1077,7 @@ fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();
 if(!IS_MEDLEY&&new URLSearchParams(location.search).get('from')==='draft'){try{const d=JSON.parse(sessionStorage.getItem('ouenkaDraftTransferV1')||'null');if(d&&Array.isArray(d.rows)){sessionStorage.removeItem('ouenkaDraftTransferV1');document.getElementById('lineupTitle').value=d.title;document.getElementById('yearSelect').value='';document.getElementById('teamSelect').value='';renderRows(d.rows);updateAllInputFieldColors();saveDraft();setStatus('ドラフトを読み込みました。再生ボタンを押してください。','ok');document.getElementById('medleyPlayButton').focus();}}catch(e){setStatus('ドラフトを読み込めませんでした。','error')}}
 </script>
 <script src="./active-roster.js?v=20261205-team-year"></script>
-<script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261218-tempo"></script><script src="./lineup-controls.js?v=20261218-tempo"></script>
+<script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261218-r3-hq"></script><script src="./lineup-controls.js?v=20261218-tempo"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
 <script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261204-lineup-mono-icon"></script><script defer src="access-counts.js?v=20261126"></script><script src="update-20261215.js?v=20261216-quick-team"></script></body>
 </html>

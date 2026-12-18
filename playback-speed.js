@@ -206,7 +206,7 @@
   // Each playback's stable entries array owns its tempo. New songs and quiz
   // sessions start at the original rate; source PCM and registered BPM stay intact.
   const tempoSessions = new WeakMap();
-  const tempoURL = new URL('tempo-worker.js?v=20261218-wsola', document.currentScript.src);
+  const tempoURL = new URL('tempo-r3-worker.js?v=20261218-r3-hq', document.currentScript.src);
   const tempoState = entries => {
     if (!entries) return null;
     if (!tempoSessions.has(entries)) tempoSessions.set(entries, {speed:1});
@@ -248,17 +248,16 @@
     if (!entries?.length) throw Error('音源がありません。');
     if (speed === 1) return prepareKey(context,entries,steps,loopStart,signal);
     const record=tempoState(entries);
+    record.progress=0;
     if (record.ready?.speed===speed && record.ready.steps===steps) return;
     // Keep the previous render until the transport commits the new speed.
     const original=mixedBuffer(context,entries);
     if (original.length/speed*original.numberOfChannels*4>128*1024*1024)
       throw Error('音源が長すぎます。曲数を減らしてください。');
-    let buffer=original;
-    if(steps) {
-      await prepareKey(context,[{buffer:original}],steps,loopStart,signal);
-      buffer=cached(original,steps);
-      if(!buffer) throw Error('キー変換に失敗しました。');
-    }
+    // Use the original PCM and both ratios in one R3 pass.
+    // Do not pitch-shift a previously stretched recording.
+    const buffer=original;
+    const pitch=2**(steps/12);
     signal?.throwIfAborted();
     const input=channels(buffer,true);
     const data=await new Promise((resolve,reject)=>{
@@ -270,9 +269,13 @@
       };
       const abort=()=>finish(reject,signal.reason||new DOMException('中止','AbortError'));
       signal?.addEventListener('abort',abort,{once:true});
-      stretchWorker.onmessage=({data})=>data.error?finish(reject,Error(data.error)):finish(resolve,data.output);
+      stretchWorker.onmessage=({data})=>{
+        if(data.error)finish(reject,Error(data.error));
+        else if(data.output)finish(resolve,data.output);
+        else if(Number.isFinite(data.progress))record.progress=data.progress;
+      };
       stretchWorker.onerror=error=>finish(reject,Error(error.message));
-      try {stretchWorker.postMessage({input,rate:buffer.sampleRate,speed,loopStart},input.map(ch=>ch.buffer));}
+      try {stretchWorker.postMessage({input,rate:buffer.sampleRate,speed,pitch,loopStart},input.map(ch=>ch.buffer));}
       catch(error){finish(reject,error);}
     });
     signal?.throwIfAborted();
@@ -281,7 +284,7 @@
     record.previous=record.ready;
     record.ready={speed,steps,buffer:rendered,originalDuration:original.duration,start:entries[0].start};
   }
-  function finalizeTempo(entries){const record=tempoSessions.get(entries);if(record){record.previous=null;if(record.speed===1)record.ready=null;}}
+  function finalizeTempo(entries){const record=tempoSessions.get(entries);if(record){record.previous=null;record.progress=null;if(record.speed===1)record.ready=null;}}
   function playbackPlan(context,entries,mix=true) {
     const speed=getTempo(entries),scale=1/speed;
     if(speed!==1) {
@@ -343,5 +346,5 @@
     }
   }
 
-  window.OuenkaPlaybackSpeed = {getTempo,setTempo,finalizeTempo,clearTempo:entries=>tempoSessions.delete(entries),prepareTempo,playbackPlan,plannedSource,source, prepare, prepareKey, needsKeyRender, connect, retire, startTime, duringSwitch, switchLead, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
+  window.OuenkaPlaybackSpeed = {getTempo,getTempoProgress:entries=>tempoSessions.get(entries)?.progress??null,setTempo,finalizeTempo,clearTempo:entries=>tempoSessions.delete(entries),prepareTempo,playbackPlan,plannedSource,source, prepare, prepareKey, needsKeyRender, connect, retire, startTime, duringSwitch, switchLead, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
 })();

@@ -3,6 +3,9 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const vm=require('node:vm');
+const {RubberBandInterface}=require('../vendor/rubberband/index.umd.js');
+const {renderR3}=require('../tempo-r3-worker.js');
+const r3Module=WebAssembly.compile(fs.readFileSync(path.join(__dirname,'../vendor/rubberband/rubberband.wasm')));
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
 class AudioBuffer {
  constructor(channels,length,sampleRate){this.numberOfChannels=channels;this.length=length;this.sampleRate=sampleRate;this.duration=length/sampleRate;this.data=Array.from({length:channels},()=>new Float32Array(length));}
@@ -21,10 +24,18 @@ class Context {
  async decodeAudioData(){const b=this.createBuffer(2,44100*4,44100);for(let i=0;i<b.length;i++){const x=.15*Math.sin(i*2*Math.PI*440/44100);b.data[0][i]=b.data[1][i]=x;}return b;}
 }
 class Worker {
- constructor(url){this.name=String(url).includes('tempo-worker')?'tempo-worker.js':'pitch-worker.js';}
- postMessage(data){setImmediate(()=>{
+ constructor(url){this.name=String(url).includes('tempo-r3-worker')?'tempo-r3-worker.js':'pitch-worker.js';}
+ postMessage(data){setImmediate(async()=>{
   if(this.ended)return;
   try{
+   if(this.name==='tempo-r3-worker.js'){
+    const rb=await RubberBandInterface.initialize(await r3Module);
+    if(this.ended)return;
+    const {input,rate,speed,pitch,loopStart}=data;
+    const output=renderR3(rb,input,rate,speed,pitch,loopStart,p=>{if(!this.ended)this.onmessage({data:{progress:Math.floor(p*100)}});});
+    if(!this.ended)this.onmessage({data:{output}});
+    return;
+   }
    const s={postMessage:message=>{if(!this.ended)this.onmessage({data:message});}};
    vm.runInNewContext(read(this.name),{self:s,Float32Array,Float64Array,Uint32Array,Math,Number,Error,Array});
    s.onmessage({data});
