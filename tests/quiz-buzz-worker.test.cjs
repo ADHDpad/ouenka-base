@@ -26,5 +26,21 @@ const q={song:{name:'A',team:'T',productionNumber:'1',tempo:140},choices:['A','B
  await call('/'+single.code+'/buzz',{token:single.token,at:0,elapsedMs:2345});r=await call('/'+single.code+'/answer',{token:single.token,at:0,choice:0});assert.equal(r.members[0].score,1);
  const old=await call('',{name:'host',settings:{version:2,kind:'audio'},questions:[q]});assert(!old.settings.buzz);assert.equal((await call('/'+old.code+'/start',{token:old.token,at:0})).status,400);
  const old2=await call('/'+old.code+'/join',{name:'other'});await call('/'+old.code+'/start',{token:old.token,at:0});await call('/'+old.code+'/answer',{token:old.token,at:0,choice:0});r=await call('/'+old.code+'/answer',{token:old2.token,at:0,choice:0});assert.deepEqual(r.members.map(m=>m.score),[4,4]);
+ for(const kind of ['lyrics','chord']){
+  const question={...q,lyricLines:2,hints:[{prompt:'歌詞の出題',accepted:['別名']},{prompt:'追加の歌詞',accepted:['A']}]};
+  for(const buzz of [true,false]){
+   const a=await call('',{name:'host',settings:{version:2,kind,buzz,lyricLines:2,answerMode:kind==='lyrics'?'search':'choices'},questions:[question]});assert.equal(a.settings.buzz,buzz);assert.equal(a.settings.kind,kind);
+   const b=await call('/'+a.code+'/join',{name:'other'});const req=(act,token,extra={})=>call('/'+a.code+'/'+act,{token,at:0,...extra});
+   let state=await req('start',a.token);assert.equal(state.stage,'question');if(kind==='lyrics'){assert.equal(state.question.prompt,'歌詞の出題');assert.equal(state.question.canExtendLyrics,!buzz);}
+   const answer=kind==='lyrics'?{answer:'別名'}:{choice:0};
+   if(buzz){
+    assert.equal((await req('answer',a.token,answer)).status,400);
+    await req('buzz',a.token,{elapsedMs:1000});await req('buzz',b.token,{elapsedMs:500});
+    state=await req('hint',a.token,{level:2});assert.equal(state.hintLevel,1);
+   }else assert.equal((await req('buzz',a.token,{elapsedMs:100})).status,400);
+   await req('answer',a.token,answer);state=await req('answer',b.token,answer);
+   assert.deepEqual(state.members.map(m=>m.score),buzz?[0,1]:kind==='lyrics'?[3,3]:[4,4]);
+  }
+ }
  console.log('PASS Worker: fastest correct, faster wrong, one-shot, hidden other times, ties, skip, reset, one player, old quiz scoring');
 })().catch(e=>{console.error(e);process.exitCode=1});
