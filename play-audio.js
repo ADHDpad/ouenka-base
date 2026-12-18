@@ -72,7 +72,7 @@ async function play(song,options={}){
   const excerpt=options.replayExcerpt?{...options.replayExcerpt}:options.full?{start:0,duration}:window.OuenkaQuizRules.excerpt(duration,options,barSeconds),clip=excerpt.duration,start=excerpt.start+bodyOffset;excerpt.bodyOffset=bodyOffset;
   const entries=buffers.filter(b=>b.duration>start).map(buffer=>({buffer,start:-start}));
   timeline={duration:clip,songs:options.mask?[]:[song],trackSongs:[song],entries};
-  label=options.mask?'応援歌クイズ':song.name;replay=()=>play(song,options);endCallback=options.onEnded||null;schedule(0);trackPlayback([song],[0],context,token);if(!options.mask)mount(options);
+  label=options.mask?'応援歌クイズ':song.name;replay=()=>play(song,options);endCallback=options.onEnded||null;schedule(0);if(typeof options.onScheduled==='function')options.onScheduled({startAt:performance.now()+Math.max(0,started-context.currentTime)*1000});trackPlayback([song],[0],context,token);if(!options.mask)mount(options);
   if(navigator.mediaSession){navigator.mediaSession.metadata=new MediaMetadata({title:label,artist:options.mask?'応援歌BASE':song.team||'応援歌BASE'});navigator.mediaSession.playbackState='playing'}
   return excerpt;
  }catch(error){if(token!==epoch||signal.aborted)return null;stop();throw error}

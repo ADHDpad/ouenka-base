@@ -1,0 +1,30 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
+const html=fs.readFileSync(require('node:path').join(__dirname,'..','quiz-room.html'),'utf8'),src=fs.readFileSync(require('node:path').join(__dirname,'..','quiz-room.js'),'utf8');
+class El {constructor(){this.value='';this.hidden=false;this.disabled=false;this.textContent='';this.children=[];this.parentElement=null;this.classList={add(){}};}append(...a){this.children.push(...a);a.forEach(x=>x.parentElement=this)}replaceChildren(...a){this.children=[];this.append(...a)}closest(){return new El()}focus(){}}
+const els={};const e=id=>els[id]??=new El();
+for(const m of html.matchAll(/\bid="([^"]+)"/g))e(m[1]);
+for(const [id,value] of Object.entries({roomKind:'audio',roomQuestionCount:'5',roomAnswerMode:'choices',roomChoiceCount:'4',roomExcerpt:'random',roomStartBar:'1',roomActive:'all',roomLyricLines:'1'}))e(id).value=value;
+const document={getElementById:e,createElement:()=>new El(),body:{dataset:{}},hidden:false,addEventListener(){}};
+let clock=1000,loadCount=0,lastSong,stats=0;
+const songs=Array.from({length:6},(_,i)=>({name:'選手'+i,team:'球団',production_number:1,tempo:170}));
+const timers=[];const storage=new Map();
+const window={OuenkaPlayAudio:{stop(){},async play(song,opts){lastSong=song;clock+=2000;opts.onScheduled?.({startAt:clock+40});return {start:0,duration:4};}},OuenkaTeamMulti:{init(){},get(){return null}},OuenkaQuizRules:{setPlayerNames(){},isPitcherSong(){return false},audioAlternatives(song,pool,n){return pool.filter(s=>s.name!==song.name).slice(0,n)},sameBody(){return false}},OuenkaStats:{quiz(){stats++}},addEventListener(){}};
+const ctx=vm.createContext({window,document,sessionStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)},location:{search:'?kind=buzz'},URLSearchParams,performance:{now:()=>clock,timeOrigin:1e9},Date,Math,AbortSignal,fetch:async(url)=>{assert(url.endsWith('/songs'));loadCount++;return {ok:true,json:async()=>({songs})}},setInterval:fn=>timers.push(fn),console});
+vm.runInContext(src,ctx);
+(async()=>{
+ assert(!e('roomPractice').hidden);
+ await e('roomPractice').onclick();
+ assert(!e('roomBattle').hidden);assert(e('roomCodeBar').hidden);assert(e('roomAnswers').hidden);
+ assert.equal(e('roomProgress').textContent,'第 1 問 / 5問');
+ await e('roomListen').onclick();assert(e('roomBuzz').disabled);assert(e('roomListen').disabled);
+ clock+=40+1234;timers.at(-1)();assert.equal(e('roomBuzzTime').textContent,'1.234 秒');assert(!e('roomBuzz').disabled);
+ await e('roomBuzz').onclick();assert.equal(e('roomBuzzTime').textContent,'1.234 秒');assert(e('roomBuzz').disabled);assert(!e('roomAnswers').hidden);
+ const correct=e('roomAnswers').children.find(x=>x.textContent.endsWith(lastSong.name));assert(correct);await correct.onclick();
+ assert(e('roomFeedback').textContent.includes('正解！'));assert(e('roomFeedback').textContent.includes('＋1点'));assert(e('roomMembers').children[0].children[1].textContent.includes('1点'));
+ assert.equal(e('roomBuzzHistoryList').children[0].children[1].textContent,'1.234 秒');
+ await e('roomNext').onclick();assert.equal(e('roomProgress').textContent,'第 2 問 / 5問');assert(!e('roomListen').disabled);assert(e('roomAnswers').hidden);
+ await e('roomListen').onclick();clock+=40+800;timers.at(-1)();await e('roomBuzz').onclick();
+ const wrong=e('roomAnswers').children.find(x=>!x.textContent.endsWith(lastSong.name));await wrong.onclick();assert(e('roomFeedback').textContent.includes('不正解'));assert(e('roomFeedback').textContent.includes('+0点'));assert.equal(stats,0);
+ await e('roomNext').onclick();await e('roomSkip').onclick();assert(e('roomFeedback').textContent.includes('未回答'));assert.equal(e('roomBuzzHistoryList').children.length,3);
+ assert.equal(loadCount,1);console.log('PASS practice: no room API, load delay excluded, timer freeze, answer gate, right/wrong/skip, history, no public stats');
+})().catch(e=>{console.error(e);process.exitCode=1});
