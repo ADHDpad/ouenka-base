@@ -666,15 +666,54 @@ main .player-search-row,main .lyric-search-controls{display:grid;grid-template-c
 main .player-search-row input,main .lyric-search-controls input{min-width:0;width:100%}
 main .lyric-search-controls>div{grid-column:1/-1}main .lyric-search-controls{margin-bottom:10px}
 main .mode-button,main .lyric-search-controls button{width:100%}main input[type=file]{max-width:100%;min-width:0}
-#registrationPlans summary{cursor:pointer;padding:12px;border-radius:9px;background:#edf2f7;font-weight:700}
-#registrationPlans .plan-tools{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
-#registrationPlans .plan-tools select{grid-column:1/-1;width:100%}
-#planList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:10px}
-#planList .plan-card{padding:14px;border-radius:12px;min-width:0;overflow-wrap:anywhere}
-#planList .plan-name{font-size:17px;font-weight:800}#planList .plan-meta{font-size:13px;margin:5px 0 12px}
-#planList .plan-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px}
-#planList .plan-actions button{width:100%;background:#fff!important;color:#18334d!important;border:1px solid #d8e0e8!important;padding:8px 6px!important}
-#planList .plan-actions button:last-child{color:#a32424!important}
+#registrationPlanEntry{padding:12px}
+#openRegistrationPlans{display:block;width:100%;text-align:left}
+#registrationPlanNotice{margin:8px 4px 0;font-size:14px;overflow-wrap:anywhere}
+#registrationPlans[hidden],#registrationPlans [hidden]{display:none!important}
+html.plan-screen #creatorContent main > :not(#registrationPlans){display:none!important}
+html.plan-screen #creatorContent main{max-width:850px;padding-bottom:100px}
+#registrationPlans{color:#173451;min-width:0}
+.plan-page-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 12px}
+.plan-page-heading h1{font-size:clamp(20px,4.7vw,28px);margin:0;overflow-wrap:anywhere;color:var(--site-text,#173451)}
+.plan-page-heading button{flex:none;font-size:13px!important}
+.plan-toolbar{padding:14px;background:#fff;border:1px solid #dce5ed;border-radius:13px;display:grid;gap:12px}
+#registrationPlans .plan-label,.plan-filters label{font-size:13px;font-weight:700;color:#173451}
+#registrationPlans input[type=search],#registrationPlans select{width:100%;margin:0;min-height:44px;min-width:0;border:1px solid #b7c9da;border-radius:8px;padding:9px 10px;font-size:16px;box-sizing:border-box;color:#173451;background:#fff}
+#registrationPlans .plan-label{margin-bottom:-8px}
+.plan-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.plan-filters label{display:grid;gap:5px;min-width:0}
+.plan-file-actions,.plan-bulk{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.plan-file-actions button{flex:1;min-width:0}
+#registrationPlans .plan-count{font-size:14px;font-weight:700;margin:16px 2px 8px;color:var(--site-text,#173451)}
+#planFeedback{background:#fff;border:1px solid #dce5ed;padding:10px 12px;border-radius:8px;overflow-wrap:anywhere;color:#173451;font-size:14px}
+#registrationPlans .plan-bulk button{flex:1;min-width:0;padding:8px 5px;font-size:13px}
+#registrationPlans button:disabled{opacity:.42;cursor:not-allowed}
+#planDeleteSelected:not(:disabled){background:#fff!important;color:#a11d2b!important;border:1px solid #e6abb0!important}
+#planReorderHelp{color:var(--site-text,#52697d);font-size:12px;margin:12px 2px 6px}
+#planList{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#planList .plan-card{display:grid;grid-template-columns:24px minmax(0,1fr);gap:4px 10px;padding:13px 14px 12px 12px;border:1px solid #dce5ed;border-left:7px solid var(--plan-team-color,#57718b);border-radius:12px;min-width:0;overflow-wrap:anywhere;background:#fff;color:#173451}
+#planList .plan-check{width:22px;height:22px;margin:2px 0 0;accent-color:var(--site-main,#124b70)}
+#planList .plan-info{min-width:0}
+#planList .plan-name{font-size:18px;font-weight:800;line-height:1.35}
+#planList .plan-meta{font-size:13px;color:#536b80;margin-top:3px}
+#planList .plan-badges{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+#planList .plan-badge{font-size:12px;font-weight:700;border-radius:5px;padding:3px 7px;color:#164f77;background:#e9f3fc}
+#planList .plan-badge[data-state=done],#planList .plan-badge[data-state=active]{background:#e5f4e9;color:#216245}
+#planList .plan-badge[data-state=inactive],#planList .plan-badge[data-state=unknown]{background:#edf0f3;color:#53616e}
+#planList .plan-actions{grid-column:1/-1;display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}
+#planList .plan-actions button{flex:1;min-width:60px;padding:8px 6px!important;font-size:13px;border:1px solid #d8e0e8!important}
+#planList .plan-actions button.secondary{background:#fff!important;color:#18334d!important}
+#planList .plan-actions button.plan-delete{background:#fff!important;color:#a32424!important}
+#planList .plan-actions button.plan-move{flex:0 0 44px;min-width:44px;font-size:20px;padding:4px!important}
+#planList .plan-empty{margin:6px 0;padding:24px 12px;text-align:center;background:#fff;border:1px dashed #bccddd;border-radius:12px;color:#52697d}
+.plan-edit-dialog{width:min(480px,94vw);max-height:85dvh;overflow:auto;border:0;border-radius:14px;padding:18px;background:#fff;color:#173451}
+.plan-edit-dialog::backdrop{background:#071d3388}
+.plan-edit-dialog label{display:grid;gap:5px;margin:10px 0;font-weight:700}
+.plan-edit-dialog input,.plan-edit-dialog select,.plan-edit-dialog textarea{width:100%;min-width:0;min-height:44px;padding:8px;border:1px solid #b7c9da;border-radius:8px;font-size:16px}
+.plan-edit-dialog textarea{min-height:100px}
+.plan-edit-dialog .plan-edit-actions{display:flex;gap:8px}
+.plan-edit-dialog .plan-edit-actions button{flex:1;min-height:44px}
+@media(max-width:520px){.plan-toolbar{padding:10px}.plan-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.plan-filters label:last-child{grid-column:1/-1}#planList .plan-card{padding:10px;gap:4px 8px}.plan-page-heading button{padding:8px!important}#planList .plan-actions button{min-width:54px}.plan-page-heading h1{font-size:20px}}
 @media(max-width:480px){main .card{padding:14px}}
 </style></head>
 
@@ -735,7 +774,28 @@ GarageBand ZIPと応援歌音源を選択して、選手情報を共通データ
  <button type="button" id="newModeButton" class="mode-button active" onclick="showNewRegisterMode()">＋ 新規登録</button>
  <button type="button" id="editModeButton" class="mode-button" onclick="showExistingEditMode()">登録済みデータを編集</button>
 </div>
-<section class="card" id="registrationPlans"><div class="card-title">応援歌登録予定一覧</div><details><summary>予定一覧を開く</summary><p>JSONを取り込むとZIPの選手名から登録情報を照合します。この端末に保存されます。</p><div class="plan-tools"><input type="file" id="planImport" accept=".json,application/json"><button type="button" id="planExport">JSON出力</button><select id="planFilter"><option value="all">すべて</option><option value="pending">未登録</option><option value="done">登録済み（未公開含む）</option></select></div><div class="plan-tools"><button type="button" id="planSelectAll">表示中を全選択</button><button type="button" id="planDeleteSelected" disabled>選択削除（0件）</button><button type="button" id="planClearSelection">選択解除</button></div><p id="planStatus" role="status"></p><div id="planList"></div></details></section>
+<section class="card" id="registrationPlanEntry">
+ <button type="button" id="openRegistrationPlans" aria-controls="registrationPlans">応援歌登録予定一覧　›</button>
+ <p id="registrationPlanNotice" role="status" hidden></p>
+</section>
+<section id="registrationPlans" hidden aria-labelledby="planPageTitle">
+ <div class="plan-page-heading"><h1 id="planPageTitle" tabindex="-1">応援歌登録予定一覧</h1><button type="button" class="secondary" id="planBack">データ登録へ</button></div>
+ <div class="plan-toolbar">
+  <label for="planSearch" class="plan-label">選手を検索</label>
+  <input type="search" id="planSearch" placeholder="選手名・フリガナ・球団・背番号" autocomplete="off">
+  <div class="plan-filters">
+   <label>登録状況<select id="planFilter"><option value="all">すべて</option><option value="pending">未登録</option><option value="done">登録済み（未公開含む）</option></select></label>
+   <label>使用状況<select id="planUsageFilter"><option value="all">すべて</option><option value="active">使用中</option><option value="inactive">未使用</option><option value="unknown">未設定</option></select></label>
+   <label>並び順<select id="planSort"><option value="manual">登録予定順（手動）</option><option value="name">名前順（フリガナ）</option><option value="team">球団・背番号順</option><option value="pending">未登録を先頭に</option><option value="active">使用中を先頭に</option></select></label>
+  </div>
+  <div class="plan-file-actions"><button type="button" id="planImportButton">JSON取り込み</button><input type="file" id="planImport" accept=".json,application/json" hidden><button type="button" id="planExport" class="secondary">JSON出力</button></div>
+ </div>
+ <p id="planStatus" role="status" class="plan-count"></p>
+ <p id="planFeedback" role="status" hidden></p>
+ <div class="plan-bulk"><button type="button" id="planSelectAll" class="secondary">表示中を全選択</button><button type="button" id="planClearSelection" class="secondary">選択解除</button><button type="button" id="planDeleteSelected" disabled>選択削除（0件）</button></div>
+ <p id="planReorderHelp">↑・↓ で登録予定順を変更できます。</p>
+ <div id="planList" role="list" aria-label="登録予定の選手"></div>
+</section>
 <div id="newModeGuide" class="mode-guide">新しい選手・新しい応援歌を登録します。下のフォームへ入力してください。</div>
 
 
@@ -895,6 +955,7 @@ NPBから取得
 
 <label class="form-label" for="playerType">使用状況 <span class="required">*</span></label>
 <select id="playerType" name="playerType" required>
+  <option value="" disabled>使用状況を選択</option>
   <option value="現在使用" selected>使用中</option>
   <option value="未使用">未使用</option>
 </select>
@@ -2114,6 +2175,8 @@ if(!name){
     return;
   }
 
+
+  if(!type){showError("使用状況（使用中・未使用）を選択してください。");return;}
 
   if(!selectedAudioFile){
 
@@ -3342,8 +3405,8 @@ document.addEventListener('DOMContentLoaded',()=>{
 
 <script defer src="access-counts.js?v=20261126"></script><script src="register-lyric-search.js?v=20261217-ocr"></script><script>
 window.RegistrationPlans=(()=>{
-const key='ouenka-registration-plans-v1', e=id=>document.getElementById(id), norm=v=>String(v??'').normalize('NFKC').replace(/[\s・･]/g,'').toLowerCase();
-// Registration, palette settings and published song metadata use the full team name.
+'use strict';
+const key='ouenka-registration-plans-v1',e=id=>document.getElementById(id),norm=v=>String(v??'').normalize('NFKC').replace(/[\s・･]/g,'').toLowerCase();
 const teamAliases={
  '福岡ソフトバンクホークス':['ソフトバンク','福岡ソフトバンク','ソフトバンクホークス','ホークス','SB'],
  '北海道日本ハムファイターズ':['日本ハム','北海道日本ハム','日本ハムファイターズ','ファイターズ','日ハム'],
@@ -3365,53 +3428,193 @@ for(const option of e('team').options){
 }
 const resolveTeam=value=>teamLookup.get(norm(value))||'';
 const normalizeTeam=value=>resolveTeam(value)||String(value??'').trim();
-let rows=[], active=null;const selected=new Set();
-try{rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))rows=[];}catch{}
-// Migrate existing plans in place, without changing IDs, lyrics or completion status.
-let teamMigrated=false;
-rows=rows.map(p=>{
- const team=resolveTeam(p.team);
- if(!team||team===p.team)return p;
- teamMigrated=true;
- return {...p,team};
-});
-if(teamMigrated){
- try{localStorage.setItem(key,JSON.stringify(rows));}
- catch(err){console.warn('登録予定一覧の球団名の保存に失敗しました',err);}
+
+let rows=[],active=null;const selected=new Set();
+const screen=e('registrationPlans'),planHash='#registrationPlans';
+let openedFromForm=false,formScroll=0,previousHash='',isPlanScreen=false;
+const searchNorm=v=>norm(v).replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60));
+function parseUsage(value){
+ if(value===true||value===1)return true;
+ if(value===false||value===0)return false;
+ const v=norm(value);
+ if(['true','1','active','current','使用中','現在使用','現役','使用'].includes(v))return true;
+ if(['false','0','inactive','unused','未使用','使用終了','不使用','ob','引退'].includes(v))return false;
+ return null;
 }
-const status=t=>e('planStatus').textContent=t;
+function usageOf(p){
+ for(const value of [p.active,p.player_type,p.usage_status,p.usageStatus,p.is_active,p.isActive,p.usage,p['使用状況'],p.status]){
+  const usage=parseUsage(value);if(usage!==null)return usage;
+ }
+ return null;
+}
+const usageLabel=p=>usageOf(p)===true?'使用中':usageOf(p)===false?'未使用':'使用状況未設定';
+try{rows=JSON.parse(localStorage.getItem(key)||'[]');if(!Array.isArray(rows))rows=[];}catch{}
+let migrated=false;
+rows=rows.map(p=>{
+ const team=normalizeTeam(p.team),usage=usageOf(p);
+ if(team===p.team&&(p.active===usage||usage===null&&p.active===undefined))return p;
+ migrated=true;return {...p,team,active:usage};
+});
+if(migrated)try{localStorage.setItem(key,JSON.stringify(rows))}catch(err){console.warn('登録予定一覧の移行に失敗しました',err)}
+function feedback(t){e('planFeedback').textContent=t||'';e('planFeedback').hidden=!t;}
+function formFeedback(t){e('registrationPlanNotice').textContent=t||'';e('registrationPlanNotice').hidden=!t;}
 function save(next){localStorage.setItem(key,JSON.stringify(next));rows=next;render();}
-function clean(p){if(!p||typeof p!=='object')throw Error('選手データが不正です');const name=String(p.player_name??p.name??'').trim();if(!name)throw Error('選手名がありません');const number=String(p.uniform_number??p.number??'');if(number&&!/^\d{1,3}$/.test(number))throw Error('背番号が不正です：'+name);return {id:crypto.randomUUID(),player_name:name,reading:String(p.reading??p.furigana??''),team:normalizeTeam(p.team),uniform_number:number,lyrics:String(p.lyrics??''),usage_years:p.usage_years??[],number_history:p.number_history??[],sources:p.sources??[],aliases:Array.isArray(p.aliases)?p.aliases.map(String):[],done:false};}
+function clean(p){
+ if(!p||typeof p!=='object')throw Error('選手データが不正です');
+ const name=String(p.player_name??p.name??'').trim();
+ if(!name)throw Error('選手名がありません');
+ const number=String(p.uniform_number??p.number??'').trim();
+ if(number&&!/^\d{1,3}$/.test(number))throw Error('背番号が不正です：'+name);
+ const year=Number(p.year);
+ return {id:crypto.randomUUID(),player_name:name,reading:String(p.reading??p.furigana??''),team:normalizeTeam(p.team),uniform_number:number,lyrics:String(p.lyrics??''),active:usageOf(p),...(Number.isInteger(year)&&year>=1900?{year}:{}),usage_years:p.usage_years??(Number.isInteger(year)&&year>=1900?[year]:[]),number_history:p.number_history??[],sources:p.sources??[],aliases:Array.isArray(p.aliases)?p.aliases.map(String):[],done:p.done===true};
+}
+function setHash(hash){const target=location.pathname+location.search+hash;if(window.OuenkaNavigation?.setHash)window.OuenkaNavigation.setHash(target);else history.replaceState(null,'',target);}
+function displayScreen(show){
+ isPlanScreen=show;screen.hidden=!show;document.documentElement.classList.toggle('plan-screen',show);
+ document.title=(show?'応援歌登録予定一覧':'応援歌データ登録')+' | OUENKA BASE';
+}
+function showPlans({search,fromForm=true}={}){
+ if(!isPlanScreen&&fromForm){openedFromForm=true;formScroll=scrollY;previousHash=location.hash===planHash?'':location.hash;}
+ displayScreen(true);setHash(planHash);
+ if(typeof search==='string'){e('planSearch').value=search;e('planFilter').value='pending';e('planUsageFilter').value='all';selected.clear();e('planSearch').dispatchEvent(new Event('input',{bubbles:true}));}
+ render();scrollTo(0,0);
+}
+function showRegistration({restoreScroll=true}={}){
+ displayScreen(false);setHash(previousHash===planHash?'':previousHash);openedFromForm=false;
+ requestAnimationFrame(()=>{if(restoreScroll)scrollTo(0,formScroll);});
+}
+e('openRegistrationPlans').onclick=()=>{feedback('');showPlans()};
+e('planBack').onclick=()=>showRegistration();
+window.addEventListener('click',event=>{
+ if(!isPlanScreen||!event.target.closest?.('#sharedBackButton, .top-menu .back-button'))return;
+ if(openedFromForm){event.preventDefault();event.stopImmediatePropagation();showRegistration();}
+},true);
+window.addEventListener('hashchange',()=>{if(location.hash===planHash){displayScreen(true);render();scrollTo(0,0);}else if(isPlanScreen)displayScreen(false);});
 function apply(p){
- if(editingSong){status('新規登録モードで使用してください');return;}
+ if(editingSong){feedback('新規登録モードで使用してください。');formFeedback('予定情報の反映は新規登録モードで使用してください。');return;}
  if(p.done)return;
  const team=resolveTeam(p.team);
- if(!team){status('球団名を確認してください：'+(p.team||'未選択')+'（予定一覧の編集から球団を選択してください）');return;}
- // The plan list can also be opened from settings or the registered-song search screen.
- // Show the new-song form without clearing any already selected audio or ZIP files.
- setRegisterMode('new');
- active=p.id;
+ if(!team){const message='球団名を確認してください：'+(p.team||'未選択')+'（予定一覧の編集から球団を選択してください）';feedback(message);formFeedback(message);return;}
+ setRegisterMode('new');active=p.id;
  e('playerName').value=p.player_name;e('reading').value=p.reading;e('team').value=team;
  e('number').value=p.uniform_number;e('lyrics').value=p.lyrics;
- status(p.player_name+' の予定情報を反映しました');
- updateProductionNumber();
+ const usage=usageOf(p);e('playerType').value=usage===true?'現在使用':usage===false?'未使用':'';
+ // Existing field-state refresh updates the form styling without running unrelated change handlers.
+ const message=p.player_name+' の予定情報を反映しました。'+(usage===null?' 使用状況を選択してください。':' 使用状況：'+usageLabel(p));
+ formFeedback(message);feedback(message);updateProductionNumber();
+ if(isPlanScreen){showRegistration({restoreScroll:false});requestAnimationFrame(()=>e('playerName').scrollIntoView({block:'center'}));}
 }
-function button(t,fn){const b=document.createElement('button');b.type='button';b.textContent=t;b.onclick=fn;return b;}
-function updateSelection(){e('planDeleteSelected').disabled=!selected.size;e('planDeleteSelected').textContent='選択削除（'+selected.size+'件）';}
-function visible(){const f=e('planFilter').value;return rows.filter(p=>f==='all'||(f==='done')===p.done)}
-function editPlan(p){const dialog=document.createElement('dialog');dialog.style.cssText='width:min(480px,94vw);max-height:85dvh;overflow:auto;border:0;border-radius:14px;padding:18px';const form=document.createElement('form');const fields={player_name:'選手名',reading:'フリガナ',team:'球団',uniform_number:'背番号',lyrics:'歌詞'};const inputs={};for(const [key,label] of Object.entries(fields)){const wrap=document.createElement('label');wrap.style.cssText='display:grid;gap:5px;margin:10px 0';wrap.textContent=label;const input=document.createElement(key==='lyrics'?'textarea':key==='team'?'select':'input');if(key==='team'){for(const o of e('team').options)input.add(new Option(o.text,o.value));if(![...input.options].some(o=>o.value===p.team))input.add(new Option(p.team,p.team));}input.value=p[key]||'';inputs[key]=input;wrap.append(input);form.append(wrap)}const err=document.createElement('p');form.append(err,button('保存',()=>{try{const n=clean({...p,...Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]))});save(rows.map(x=>x.id===p.id?{...n,id:p.id,done:p.done}:x));dialog.close()}catch(ex){err.textContent=ex.message}}),button('キャンセル',()=>dialog.close()));form.onsubmit=ev=>ev.preventDefault();dialog.append(form);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal()}
-function render(){const list=e('planList');list.replaceChildren();const filter=e('planFilter').value;for(const p of rows.filter(p=>filter==='all'||(filter==='done')===p.done)){const d=document.createElement('div');d.className='plan-card';const team=resolveTeam(p.team);d.dataset.team=team;const colors=window.OuenkaTeamColors;const palette=team&&colors?.get(team);d.style.background=palette?colors.css(palette,colors.getWidth(team)):'#42566c';d.style.color=palette&&['阪神タイガース','福岡ソフトバンクホークス'].includes(team)?'#111':'#fff';d.style.textShadow='none';const title=document.createElement('div');title.className='plan-name';title.textContent=p.player_name;const meta=document.createElement('div');meta.className='plan-meta';meta.textContent=p.team+' / '+p.uniform_number+' / '+(p.done?'登録済み':'未登録');const actions=document.createElement('div');actions.className='plan-actions';const check=document.createElement('input');check.type='checkbox';check.checked=selected.has(p.id);check.setAttribute('aria-label',p.player_name+'を選択');check.style.cssText='width:22px;height:22px;float:right';check.onchange=()=>{if(check.checked)selected.add(p.id);else selected.delete(p.id);updateSelection()};d.append(check,title,meta,actions);if(!p.done)actions.append(button('入力する',()=>apply(p)));actions.append(button('編集',()=>editPlan(p)),button('削除',()=>{if(confirm(p.player_name+' を予定一覧から削除しますか？'))save(rows.filter(x=>x.id!==p.id));}));list.append(d);}for(const id of selected)if(!rows.some(p=>p.id===id))selected.delete(id);updateSelection();status('未登録 '+rows.filter(p=>!p.done).length+' 件 / 登録済み '+rows.filter(p=>p.done).length+' 件');}
-e('planImport').onchange=async ev=>{try{const f=ev.target.files[0];if(!f)return;const data=JSON.parse(await f.text());const arr=Array.isArray(data)?data:data.players;if(!Array.isArray(arr))throw Error('players 配列が必要です');const next=[...rows];for(const p of arr.map(clean)){if(!next.some(x=>norm(x.player_name)===norm(p.player_name)&&x.team===p.team&&x.uniform_number===p.uniform_number&&x.lyrics===p.lyrics))next.push(p);}save(next);}catch(err){status('取り込み失敗：'+err.message);}finally{ev.target.value='';}};
-e('planSelectAll').onclick=()=>{visible().forEach(p=>selected.add(p.id));render()};e('planClearSelection').onclick=()=>{selected.clear();render()};e('planDeleteSelected').onclick=()=>{if(selected.size&&confirm('選択した'+selected.size+'件を予定一覧から削除しますか？')){save(rows.filter(p=>!selected.has(p.id)));selected.clear();render()}};e('planFilter').onchange=()=>{selected.clear();render()};e('planExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,players:rows},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ouenka-registration-plans.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
-render();return {match(name){active=null;const q=norm(name);if(!q)return;const exact=rows.filter(p=>!p.done&&[p.player_name,...p.aliases].some(n=>norm(n)===q));const candidates=exact.length?exact:rows.filter(p=>!p.done&&norm(p.player_name).startsWith(q));if(candidates.length===1)apply(candidates[0]);else if(candidates.length>1){e('registrationPlans').querySelector('details').open=true;status('複数候補があります。予定一覧から選択してください。');}},complete(meta){const p=rows.find(x=>x.id===active);active=null;if(p&&norm(p.player_name)===norm(meta.player_name)&&resolveTeam(p.team)===meta.team){try{save(rows.map(x=>x.id===p.id?{...x,done:true}:x));}catch(err){status('登録済み状態の保存に失敗：'+err.message);}}}};
+function button(t,fn,cls=''){const b=document.createElement('button');b.type='button';b.textContent=t;if(cls)b.className=cls;b.onclick=fn;return b;}
+function updateSelection(){e('planDeleteSelected').disabled=!selected.size;e('planDeleteSelected').textContent='選択削除（'+selected.size+'件）';e('planClearSelection').disabled=!selected.size;}
+const nameKey=p=>String(p.reading||p.player_name||'');
+const cmpName=(a,b)=>nameKey(a).localeCompare(nameKey(b),'ja')||String(a.player_name).localeCompare(String(b.player_name),'ja');
+function visible(){
+ const f=e('planFilter').value,u=e('planUsageFilter').value,q=searchNorm(e('planSearch').value);
+ const result=rows.filter(p=>{
+  const usage=usageOf(p),state=usage===true?'active':usage===false?'inactive':'unknown';
+  if(f!=='all'&&(f==='done')!==Boolean(p.done)||u!=='all'&&u!==state)return false;
+  const synonyms=teamAliases[normalizeTeam(p.team)]||[];
+  return !q||[p.player_name,p.reading,p.team,p.uniform_number,usageLabel(p),...(Array.isArray(p.aliases)?p.aliases:[]),...synonyms].some(x=>searchNorm(x).includes(q));
+ });
+ const sort=e('planSort').value;
+ if(sort==='name')result.sort(cmpName);
+ if(sort==='team')result.sort((a,b)=>String(a.team).localeCompare(String(b.team),'ja')||(a.uniform_number===''?Infinity:Number(a.uniform_number))-(b.uniform_number===''?Infinity:Number(b.uniform_number))||cmpName(a,b));
+ if(sort==='pending')result.sort((a,b)=>Number(Boolean(a.done))-Number(Boolean(b.done)));
+ if(sort==='active')result.sort((a,b)=>(usageOf(a)===true?0:usageOf(a)===false?1:2)-(usageOf(b)===true?0:usageOf(b)===false?1:2));
+ return result;
+}
+function movePlan(id,delta){
+ if(e('planSort').value!=='manual')return;
+ const shown=visible(),i=shown.findIndex(p=>p.id===id),other=shown[i+delta];
+ if(i<0||!other)return;
+ const next=[...rows],a=next.findIndex(p=>p.id===id),b=next.findIndex(p=>p.id===other.id);
+ if(a<0||b<0)return;
+ [next[a],next[b]]=[next[b],next[a]];
+ try{save(next);feedback('登録予定順を保存しました。');const moved=[...e('planList').querySelectorAll('.plan-card')].find(card=>card.dataset.id===id);const btn=moved?.querySelector(delta<0?'.plan-move-up':'.plan-move-down');if(btn&&!btn.disabled)btn.focus({preventScroll:true});}
+ catch(err){feedback('並び替えの保存に失敗：'+err.message);}
+}
+function editPlan(p){
+ const dialog=document.createElement('dialog');dialog.className='plan-edit-dialog';
+ const form=document.createElement('form'),heading=document.createElement('h2');heading.textContent='予定情報を編集';form.append(heading);
+ const fields={player_name:'選手名',reading:'フリガナ',team:'球団',uniform_number:'背番号',active:'使用状況',lyrics:'歌詞'},inputs={};
+ for(const [field,label] of Object.entries(fields)){
+  const wrap=document.createElement('label');wrap.textContent=label;
+  const input=document.createElement(field==='lyrics'?'textarea':field==='team'||field==='active'?'select':'input');
+  if(field==='team'){for(const o of e('team').options)input.add(new Option(o.text,o.value));if(p.team&&![...input.options].some(o=>o.value===p.team))input.add(new Option(p.team,p.team));}
+  if(field==='active'){input.add(new Option('未設定',''));input.add(new Option('使用中','true'));input.add(new Option('未使用','false'));input.value=usageOf(p)===null?'':String(usageOf(p));}
+  else input.value=p[field]??'';
+  inputs[field]=input;wrap.append(input);form.append(wrap);
+ }
+ const err=document.createElement('p');err.setAttribute('role','alert');
+ const actions=document.createElement('div');actions.className='plan-edit-actions';
+ const submit=button('保存',null);submit.type='submit';
+ actions.append(submit,button('キャンセル',()=>dialog.close(),'secondary'));form.append(err,actions);
+ form.onsubmit=ev=>{ev.preventDefault();try{
+  const values=Object.fromEntries(Object.entries(inputs).map(([k,v])=>[k,v.value]));
+  const usage=parseUsage(values.active),n=clean({...p,...values,active:usage,player_type:null,usage_status:null,usageStatus:null,is_active:null,isActive:null,usage:null,'使用状況':null,status:null});
+  save(rows.map(x=>x.id===p.id?{...n,id:p.id,done:p.done}:x));dialog.close();feedback('予定情報を保存しました。');
+ }catch(ex){err.textContent=ex.message;}};
+ dialog.append(form);document.body.append(dialog);dialog.onclose=()=>dialog.remove();dialog.showModal();
+}
+function badge(text,state){const b=document.createElement('span');b.className='plan-badge';b.dataset.state=state;b.textContent=text;return b;}
+function render(){
+ const list=e('planList');list.replaceChildren();const shown=visible(),manual=e('planSort').value==='manual';
+ e('planReorderHelp').hidden=!manual;
+ for(const [i,p] of shown.entries()){
+  const card=document.createElement('article');card.className='plan-card';card.dataset.id=p.id;card.setAttribute('role','listitem');
+  const team=resolveTeam(p.team),palette=team&&window.OuenkaTeamColors?.get(team);
+  card.style.setProperty('--plan-team-color',palette?.[1]||'#57718b');
+  const check=document.createElement('input');check.type='checkbox';check.className='plan-check';check.checked=selected.has(p.id);check.setAttribute('aria-label',p.player_name+'を選択');
+  check.onchange=()=>{if(check.checked)selected.add(p.id);else selected.delete(p.id);updateSelection()};
+  const info=document.createElement('div');info.className='plan-info';
+  const title=document.createElement('div');title.className='plan-name';title.textContent=p.player_name;
+  const meta=document.createElement('div');meta.className='plan-meta';meta.textContent=[p.team||'球団未設定',p.uniform_number!==''&&p.uniform_number!=null?'#'+p.uniform_number:'背番号未設定'].join(' / ');
+  const badges=document.createElement('div');badges.className='plan-badges';const usage=usageOf(p);
+  badges.append(badge(p.done?'登録済み':'未登録',p.done?'done':'pending'),badge(usageLabel(p),usage===true?'active':usage===false?'inactive':'unknown'));
+  info.append(title,meta,badges);
+  const actions=document.createElement('div');actions.className='plan-actions';
+  if(!p.done)actions.append(button('入力する',()=>apply(p)));
+  actions.append(button('編集',()=>editPlan(p),'secondary'),button('削除',()=>{if(confirm(p.player_name+' を予定一覧から削除しますか？'))try{save(rows.filter(x=>x.id!==p.id));feedback('削除しました。')}catch(err){feedback('削除に失敗：'+err.message)}},'plan-delete'));
+  if(manual){const up=button('↑',()=>movePlan(p.id,-1),'secondary plan-move plan-move-up'),down=button('↓',()=>movePlan(p.id,1),'secondary plan-move plan-move-down');up.disabled=i===0;down.disabled=i===shown.length-1;up.setAttribute('aria-label',p.player_name+'を上へ移動');down.setAttribute('aria-label',p.player_name+'を下へ移動');actions.append(up,down);}
+  card.append(check,info,actions);list.append(card);
+ }
+ if(!shown.length){const empty=document.createElement('p');empty.className='plan-empty';empty.textContent=rows.length?'条件に一致する選手がいません。':'登録予定の選手はいません。JSONを取り込んで追加できます。';list.append(empty);}
+ for(const id of selected)if(!rows.some(p=>p.id===id))selected.delete(id);
+ updateSelection();e('planSelectAll').disabled=!shown.length;
+ e('planStatus').textContent='表示 '+shown.length+' / '+rows.length+' 件　｜　未登録 '+rows.filter(p=>!p.done).length+' 件・登録済み '+rows.filter(p=>p.done).length+' 件';
+}
+e('planImportButton').onclick=()=>e('planImport').click();
+e('planImport').onchange=async ev=>{
+ try{
+  const f=ev.target.files[0];if(!f)return;
+  const data=JSON.parse(await f.text()),arr=Array.isArray(data)?data:data?.players;
+  if(!Array.isArray(arr))throw Error('players 配列が必要です');
+  const incoming=arr.map(clean),next=[...rows];let added=0,updated=0;
+  for(const p of incoming){
+   const existing=next.findIndex(x=>norm(x.player_name)===norm(p.player_name)&&normalizeTeam(x.team)===p.team&&String(x.uniform_number??'')===p.uniform_number&&String(x.lyrics??'')===p.lyrics);
+   if(existing<0){next.push(p);added++;continue;}
+   const old=next[existing];if(p.active!==null&&usageOf(old)!==p.active){next[existing]={...old,active:p.active};updated++;}
+  }
+  save(next);feedback('取り込み完了：新規 '+added+' 件・使用状況更新 '+updated+' 件'+(incoming.some(p=>p.active===null)?'（使用状況がないデータは未設定のまま）':'')+'。');
+ }catch(err){feedback('取り込み失敗：'+err.message);}finally{ev.target.value='';}
+};
+e('planSelectAll').onclick=()=>{visible().forEach(p=>selected.add(p.id));render()};
+e('planClearSelection').onclick=()=>{selected.clear();render()};
+e('planDeleteSelected').onclick=()=>{if(selected.size&&confirm('選択した'+selected.size+'件を予定一覧から削除しますか？'))try{const count=selected.size;save(rows.filter(p=>!selected.has(p.id)));selected.clear();render();feedback(count+' 件を削除しました。');}catch(err){feedback('削除に失敗：'+err.message);}};
+for(const id of ['planSearch','planFilter','planUsageFilter'])e(id).addEventListener(id==='planSearch'?'input':'change',()=>{selected.clear();render()});
+e('planSort').onchange=render;
+e('planExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,players:rows},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ouenka-registration-plans.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+displayScreen(location.hash===planHash);render();
+return {match(name){
+ active=null;formFeedback('');const q=norm(name);if(!q)return;
+ const exact=rows.filter(p=>!p.done&&[p.player_name,...(Array.isArray(p.aliases)?p.aliases:[])].some(n=>norm(n)===q));
+ const candidates=exact.length?exact:rows.filter(p=>!p.done&&norm(p.player_name).startsWith(q));
+ if(candidates.length===1)apply(candidates[0]);
+ else if(candidates.length>1){showPlans({search:name});feedback('複数候補があります。予定一覧から選択してください。');}
+ },complete(meta){
+ const p=rows.find(x=>x.id===active);active=null;
+ if(p&&norm(p.player_name)===norm(meta.player_name)&&resolveTeam(p.team)===meta.team){try{save(rows.map(x=>x.id===p.id?{...x,done:true,active:parseUsage(meta.player_type)??usageOf(x)}:x));formFeedback('');}catch(err){formFeedback('登録済み状態の保存に失敗：'+err.message);}}
+ }};
 })();
-</script><script>
-window.addEventListener('load', () => {
- if(location.hash !== '#registrationPlans') return;
- const panel=document.getElementById('registrationPlans');
- if(!panel)return;
- panel.querySelector('details').open=true;
- panel.scrollIntoView({block:'start'});
-});
 </script></body>
 </html>
