@@ -24,7 +24,7 @@ let homeAudioSources = [];
 let homePlaybackActive = false;
 let homePaused = false;
 let homeEndTimer = null;
-let homeTimeline=[],homeTotalDuration=0,homeStartedAt=0,homeTransportOffset=0,homeSeekEpoch=0;
+let homeTimeline=[],homeTotalDuration=0,homeStartedAt=0,homeClockSpeed=1,homeTransportOffset=0,homeSeekEpoch=0;
 
 function setNowPlaying(text) {
     const now = document.getElementById("nowPlaying");
@@ -46,7 +46,7 @@ function destroyAudio(audio) {
 function stopCurrentSong() {
     window.ouenkaAudioRecovery?.hideRetry();
     playAttemptId++;
-    homeSeekEpoch++;homeTimeline=[];homeTotalDuration=0;homeTransportOffset=0;
+    homeSeekEpoch++;homeClockSpeed=1;homeTimeline=[];homeTotalDuration=0;homeTransportOffset=0;
     audioPlayers.forEach(destroyAudio);
     audioPlayers = [];
 
@@ -275,7 +275,7 @@ async function playSongData(player, gestureCtx=null) {
         else {setNowPlaying("音声エンジンの起動待ち…");ctx.addEventListener("statechange",()=>{if(ctx.state==="running"&&attemptId===playAttemptId)setNowPlaying(playingLabel)})}
         let unfinished=sources.length;
         for(const source of sources)source.addEventListener('ended',()=>{
-            if(!homeAudioSources.includes(source)||attemptId!==playAttemptId||--unfinished>0)return;homeTransportOffset=homeTotalDuration;
+            if(!homeAudioSources.includes(source)||attemptId!==playAttemptId||--unfinished>0)return;if(window.OuenkaTransport?.shouldRepeat(homeTimeline)){seekHomePlayback(0);return}homeTransportOffset=homeTotalDuration;
             setNowPlaying('');homePlaybackActive=false;homePaused=false;homeAudioSources=[];
             if(homeAudioContext===ctx)homeAudioContext=null;
             ctx.close().catch(()=>{});
@@ -364,16 +364,16 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)recoverHom
 window.addEventListener("pageshow",recoverHomeAudio);
 window.addEventListener("focus",recoverHomeAudio);
 
-function homePosition(){return homeAudioContext?Math.min(homeTotalDuration,Math.max(0,homeAudioContext.currentTime-homeStartedAt)):homeTransportOffset}
+function homePosition(){return homeAudioContext?Math.min(homeTotalDuration,Math.max(homeTransportOffset,(homeAudioContext.currentTime-homeStartedAt)*homeClockSpeed)):homeTransportOffset}
 function homeQueue(){return window.ouenkaHomeQueue||((typeof d1Players!=='undefined'&&Object.keys(d1Players).length)?Object.values(d1Players):[])}
 function homeQueueIndex(){const song=homeRecoverySong;return homeQueue().findIndex(p=>p.name===song?.name&&String(p.productionNumber)===String(song?.productionNumber))}
-function attachHomeTransport(ctx,timeline,base,player){window.OuenkaSongbook?.track(ctx,player,()=>homeAudioContext===ctx&&!homePaused&&homeAudioSources.length>0,base);homeTimeline=timeline;homeTotalDuration=Math.max(...timeline.map(x=>x.start+x.buffer.duration));homeStartedAt=base;homeTransportOffset=0;
+function attachHomeTransport(ctx,timeline,base,player){window.OuenkaSongbook?.track(ctx,player,()=>homeAudioContext===ctx&&!homePaused&&homeAudioSources.length>0,base);homeTimeline=timeline;homeTotalDuration=Math.max(...timeline.map(x=>x.start+x.buffer.duration));homeStartedAt=base;homeClockSpeed=window.OuenkaPlaybackSpeed.getTempo(timeline);homeTransportOffset=0;
  window.ouenkaAudioRecovery?.watchPlayback(ctx,()=>homeAudioContext===ctx&&homePlaybackActive&&!homePaused,(fresh,clock)=>{
-  const at=Math.min(homeTotalDuration,Math.max(0,clock-homeStartedAt));
+  const at=Math.min(homeTotalDuration,Math.max(0,(clock-homeStartedAt)*homeClockSpeed));
   homeAudioContext=fresh;seekHomePlayback(at);
   attachHomeTransport(fresh,homeTimeline,homeStartedAt,player);
  });
  window.OuenkaTransport?.mount({
- state:()=>({song:homeRecoverySong||player,title:homeTotalDuration?(homeRecoverySong?.name||player.name):"音源を検索中…",busy:!homeTotalDuration,duration:homeTotalDuration,currentTime:homePosition(),playing:homePlaybackActive&&!homePaused&&homeAudioContext?.state==='running',paused:homePaused,hasPrevious:homeQueueIndex()>0,hasNext:homeQueueIndex()>=0&&homeQueueIndex()<homeQueue().length-1}),pause:pauseHomePlayback,play:async()=>{if(homePlaybackActive)return resumeHomePlayback();const at=homeTransportOffset;await playSongData(homeRecoverySong);if(at>0)seekHomePlayback(at)},stop:stopHomePlayback,previous:()=>{const i=homeQueueIndex();if(i>0)return playSongData(homeQueue()[i-1])},next:()=>{const i=homeQueueIndex();if(i>=0&&i+1<homeQueue().length)return playSongData(homeQueue()[i+1])},keyAudio:()=>homeAudioContext&&({context:homeAudioContext,entries:homeTimeline}),seek:seekHomePlayback});
+ state:()=>({speed:homeClockSpeed,song:homeRecoverySong||player,title:homeTotalDuration?(homeRecoverySong?.name||player.name):"音源を検索中…",busy:!homeTotalDuration,duration:homeTotalDuration,currentTime:homePosition(),playing:homePlaybackActive&&!homePaused&&homeAudioContext?.state==='running',paused:homePaused,hasPrevious:homeQueueIndex()>0,hasNext:homeQueueIndex()>=0&&homeQueueIndex()<homeQueue().length-1}),pause:pauseHomePlayback,play:async()=>{if(homePlaybackActive)return resumeHomePlayback();const at=homeTransportOffset;await playSongData(homeRecoverySong);if(at>0)seekHomePlayback(at)},stop:stopHomePlayback,previous:()=>{const i=homeQueueIndex();if(i>0)return playSongData(homeQueue()[i-1])},next:()=>{const i=homeQueueIndex();if(i>=0&&i+1<homeQueue().length)return playSongData(homeQueue()[i+1])},tempoSupported:true,keyAudio:()=>homeAudioContext&&({context:homeAudioContext,entries:homeTimeline}),seek:seekHomePlayback});
 }
-function seekHomePlayback(position){if(!homeAudioContext){homeTransportOffset=Math.min(homeTotalDuration,Math.max(0,Number(position)||0));return}if(!homeTimeline.length)return;const ctx=homeAudioContext,epoch=++homeSeekEpoch,offset=Math.max(0,Math.min(Number(position)||0,homeTotalDuration)),wasPaused=homePaused;if(offset<homeTotalDuration)window.OuenkaPlaybackSpeed.prepare(ctx,homeTimeline);const base=window.OuenkaPlaybackSpeed.startTime(ctx,.04);window.OuenkaPlaybackSpeed.retire(homeAudioSources,ctx,base);homeAudioSources=[];homeTransportOffset=offset;if(offset>=homeTotalDuration){homePlaybackActive=false;homePaused=false;homeAudioContext=null;ctx.close().catch(()=>{});return}const output=window.OuenkaPlaybackSpeed.mixOutput(ctx,homeTimeline);homeStartedAt=base-offset;homePlaybackActive=true;const entries=homeTimeline.filter(x=>x.start+x.buffer.duration>offset);let pending=entries.length;for(const item of entries){const source=window.OuenkaPlaybackSpeed.source(ctx,item.buffer);source.connect(output);source.start(base+Math.max(0,item.start-offset),Math.max(0,offset-item.start)*window.OuenkaPlaybackSpeed.bufferScale(ctx));homeAudioSources.push(source);source.onended=()=>{if(epoch!==homeSeekEpoch||--pending>0)return;homeTransportOffset=homeTotalDuration;homePlaybackActive=false;homeAudioSources=[];homeAudioContext=null;ctx.close().catch(()=>{})}}if(!wasPaused&&ctx.state!=='running')window.ouenkaAudioRecovery?.unlock(ctx)}
+function seekHomePlayback(position){if(!homeAudioContext){homeTransportOffset=Math.min(homeTotalDuration,Math.max(0,Number(position)||0));return}if(!homeTimeline.length)return;const ctx=homeAudioContext,epoch=++homeSeekEpoch,offset=Math.max(0,Math.min(Number(position)||0,homeTotalDuration)),wasPaused=homePaused;const engine=window.OuenkaPlaybackSpeed,plan=offset<homeTotalDuration?engine.playbackPlan(ctx,homeTimeline):null;const base=window.OuenkaPlaybackSpeed.startTime(ctx,.04);window.OuenkaPlaybackSpeed.retire(homeAudioSources,ctx,base);homeAudioSources=[];homeTransportOffset=offset;if(offset>=homeTotalDuration){homePlaybackActive=false;homePaused=false;homeAudioContext=null;ctx.close().catch(()=>{});return}const {output,speed,scale}=plan;homeClockSpeed=speed;homeStartedAt=base-offset/speed;homePlaybackActive=true;const entries=plan.entries.filter(x=>x.start+x.duration>offset);let pending=entries.length;for(const item of entries){const source=engine.plannedSource(ctx,item);engine.connect(source,ctx,output,base+Math.max(0,item.start-offset)/speed);source.start(base+Math.max(0,item.start-offset)/speed,Math.max(0,offset-item.start)*scale);homeAudioSources.push(source);source.onended=()=>{if(epoch!==homeSeekEpoch||!homeAudioSources.includes(source)||--pending>0)return;if(window.OuenkaTransport?.shouldRepeat(homeTimeline)){seekHomePlayback(0);return}homeTransportOffset=homeTotalDuration;homePlaybackActive=false;homeAudioSources=[];homeAudioContext=null;ctx.close().catch(()=>{})}}if(!wasPaused&&ctx.state!=='running')window.ouenkaAudioRecovery?.unlock(ctx)}

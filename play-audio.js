@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const BASE='https://adhdpad.github.io/ouenka-base/';let ctx=null,sources=[],epoch=0,controller=null,timeline=null,started=0,paused=false,position=0,label='',onTick=null,replay=null,endCallback=null;const cache=new Map();
+const BASE='https://adhdpad.github.io/ouenka-base/';let ctx=null,sources=[],epoch=0,controller=null,timeline=null,started=0,clockSpeed=1,paused=false,position=0,label='',onTick=null,replay=null,endCallback=null;const cache=new Map();
 function urls(song,file){const n=encodeURIComponent(song.name),p=encodeURIComponent(song.productionNumber||'1'),root=BASE+'%E3%83%87%E3%83%BC%E3%82%BF/';return [...new Set([root+n+'/'+p+'/'+file,root+n+'_'+p+'/'+file,root+n+'/'+file,root+n+'/'+p+'_'+file])]}
 async function decode(context,song,file,signal,candidates=urls(song,file)){
  let last;
@@ -24,26 +24,25 @@ async function playlistBuffers(context,song,signal){
  if(!accompaniment)return [melody];
  return [melody,window.OuenkaPlaybackSpeed.tuneAccompaniment(context,song,accompaniment)];
 }
-function state(){const time=ctx?Math.min(timeline?.duration||0,Math.max(0,ctx.currentTime-started)):position;if(onTick)onTick(time);let i=0;const starts=timeline?.starts||[];while(i+1<starts.length&&time>=starts[i+1])i++;return {song:timeline?.songs?.[i],trackStart:starts[i]||0,modeTitle:starts.length>1?label:"個人再生",title:label,duration:timeline?.duration||0,currentTime:time,playing:!!ctx&&!paused&&ctx.state==='running',paused,hasPrevious:!!timeline?.starts&&time>timeline.starts[0]+.1,hasNext:!!timeline?.starts&&time<timeline.starts[timeline.starts.length-1]}}
-function stop(){epoch++;controller?.abort();controller=null;for(const s of sources){s.onended=null;try{s.stop()}catch{}}sources=[];if(ctx)ctx.close().catch(()=>{});ctx=null;paused=false;position=0;onTick=null;endCallback=null;if(navigator.mediaSession)navigator.mediaSession.playbackState='none';window.OuenkaTransport?.hide()}
+function state(){const time=ctx?Math.min(timeline?.duration||0,Math.max(position,(ctx.currentTime-started)*clockSpeed)):position;if(onTick)onTick(time);let i=0;const starts=timeline?.starts||[];while(i+1<starts.length&&time>=starts[i+1])i++;return {speed:clockSpeed,song:timeline?.songs?.[i],trackStart:starts[i]||0,modeTitle:starts.length>1?label:"個人再生",title:label,duration:timeline?.duration||0,currentTime:time,playing:!!ctx&&!paused&&ctx.state==='running',paused,hasPrevious:!!timeline?.starts&&time>timeline.starts[0]+.1,hasNext:!!timeline?.starts&&time<timeline.starts[timeline.starts.length-1]}}
+function stop(){epoch++;controller?.abort();controller=null;for(const s of sources){s.onended=null;try{s.stop()}catch{}}sources=[];if(ctx)ctx.close().catch(()=>{});ctx=null;paused=false;position=0;clockSpeed=1;onTick=null;endCallback=null;if(navigator.mediaSession)navigator.mediaSession.playbackState='none';window.OuenkaTransport?.hide()}
 function schedule(offset=0){
  const context=ctx,token=epoch;
- const output=timeline.starts?context.destination:window.OuenkaPlaybackSpeed.mixOutput(context,timeline.entries);
- window.OuenkaPlaybackSpeed.prepare(context,timeline.entries);
+ const engine=window.OuenkaPlaybackSpeed,plan=engine.playbackPlan(context,timeline.entries,!timeline.starts);
+ const {output,scale,speed}=plan;
  const base=window.OuenkaPlaybackSpeed.startTime(context,.04);
  for(const s of sources)s.onended=null;
  window.OuenkaPlaybackSpeed.retire(sources,context,base);sources=[];
- started=base-offset;position=offset;
- const scale=window.OuenkaPlaybackSpeed.bufferScale(context);
- let pending=0;for(const item of timeline.entries){if(offset>=item.start+item.buffer.duration)continue;const source=window.OuenkaPlaybackSpeed.source(context,item.buffer);window.OuenkaPlaybackSpeed.connect(source,context,output,base+Math.max(0,item.start-offset));source.start(base+Math.max(0,item.start-offset),Math.max(0,offset-item.start)*scale,Math.max(0,Math.min(item.buffer.duration-Math.max(0,offset-item.start),timeline.duration-Math.max(offset,item.start)))*scale);sources.push(source);pending++;source.onended=()=>{if(token!==epoch||context!==ctx||!sources.includes(source)||--pending>0)return;position=timeline.duration;context.close().catch(()=>{});ctx=null;paused=false;onTick?.(position);const callback=endCallback;endCallback=null;callback?.();if(navigator.mediaSession)navigator.mediaSession.playbackState='none'}}
+ clockSpeed=speed;started=base-offset/speed;position=offset;
+ let pending=0;for(const item of plan.entries){if(offset>=item.start+item.duration)continue;const source=engine.plannedSource(context,item);window.OuenkaPlaybackSpeed.connect(source,context,output,base+Math.max(0,item.start-offset)/speed);source.start(base+Math.max(0,item.start-offset)/speed,Math.max(0,offset-item.start)*scale,Math.max(0,Math.min(item.duration-Math.max(0,offset-item.start),timeline.duration-Math.max(offset,item.start)))*scale);sources.push(source);pending++;source.onended=()=>{if(token!==epoch||context!==ctx||!sources.includes(source)||--pending>0)return;if(window.OuenkaTransport?.shouldRepeat(timeline.entries)){schedule(0);return}position=timeline.duration;context.close().catch(()=>{});ctx=null;paused=false;onTick?.(position);const callback=endCallback;endCallback=null;callback?.();if(navigator.mediaSession)navigator.mediaSession.playbackState='none'}}
  window.ouenkaAudioRecovery?.watchPlayback(context,()=>ctx===context&&!paused&&sources.length>0,(fresh,clock)=>{
-  const at=Math.min(timeline.duration,Math.max(0,clock-started));
+  const at=Math.min(timeline.duration,Math.max(position,(clock-started)*clockSpeed));
   ctx=fresh;schedule(at);trackPlayback(timeline.trackSongs||timeline.songs,timeline.starts||[0],fresh,token);
  });
 
 }
 function mount(options={}){window.OuenkaTransport?.mount({
- state,pause:async()=>{if(ctx){paused=true;await ctx.suspend()}},play:async()=>{if(ctx){paused=false;await ctx.resume()}else await replay?.()},stop:options.onStop||stop,previous:timeline?.starts?.length>1?()=>jump(-1):undefined,next:timeline?.starts?.length>1?()=>jump(1):undefined,keyAudio:()=>ctx&&({context:ctx,entries:timeline.entries}),seek:value=>{if(!ctx)return;const at=Math.max(0,Math.min(timeline.duration-.001,Number(value)||0));schedule(at)}},{host:document.getElementById('playTransport')})}
+ state,pause:async()=>{if(ctx){paused=true;await ctx.suspend()}},play:async()=>{if(ctx){paused=false;await ctx.resume()}else await replay?.()},stop:options.onStop||stop,previous:timeline?.starts?.length>1?()=>jump(-1):undefined,next:timeline?.starts?.length>1?()=>jump(1):undefined,tempoSupported:true,keyAudio:()=>ctx&&({context:ctx,entries:timeline.entries}),seek:value=>{if(!ctx)return;const at=Math.max(0,Math.min(timeline.duration-.001,Number(value)||0));schedule(at)}},{host:document.getElementById('playTransport')})}
 async function play(song,options={}){
  stop();const token=epoch;timeline=null;controller=new AbortController();const signal=controller.signal;label=options.mask?'応援歌クイズ':song.name;let context;if(!options.mask)window.OuenkaTransport?.mount({state:()=>({busy:true,title:'音源を検索中…'}),stop:options.onStop||stop},{host:document.getElementById('playTransport')});
  try{
@@ -80,7 +79,7 @@ async function play(song,options={}){
 }
 
 function jump(direction){if(!ctx||!timeline?.starts)return;const at=state().currentTime;let i=0;while(i+1<timeline.starts.length&&at>=timeline.starts[i+1])i++;schedule(timeline.starts[Math.max(0,Math.min(timeline.starts.length-1,i+direction))])}
-function trackPlayback(songs,starts,context,token){window.OuenkaSongbook?.watch(()=>token!==epoch||ctx!==context||context.state==='closed'?null:{playing:!paused&&context.state==='running',clock:context.currentTime,position:(context.currentTime-started),entries:starts.map((start,i)=>({song:songs[i],start,end:starts[i+1]??timeline.duration}))})}
+function trackPlayback(songs,starts,context,token){window.OuenkaSongbook?.watch(()=>token!==epoch||ctx!==context||context.state==='closed'?null:{playing:!paused&&context.state==='running',clock:context.currentTime*clockSpeed,position:(context.currentTime-started)*clockSpeed,entries:starts.map((start,i)=>({song:songs[i],start,end:starts[i+1]??timeline.duration}))})}
 async function playMedley(input,options={}){
  stop();let songs=input.map(s=>({...s}));if(!songs.length)return null;
  const token=epoch;timeline=null;controller=new AbortController();const signal=controller.signal;label=options.title||'応援歌メドレー';
