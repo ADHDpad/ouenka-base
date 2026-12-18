@@ -1,5 +1,5 @@
 /* Shared controls; adapters retain their original decoded audio and mixing. */
-(()=>{'use strict';let adapter=null,root=null,timer=0,scrubbing=false,lastState={},lastPosition=0,lastAdvance=0,sheet=null,sheetContent=null,sheetSongKey='',keyPending=null,keyAbort=null,tempoChanging=false,sheetPreview=null,previewAnchor=null,loop=false,looping=false;
+(()=>{'use strict';let adapter=null,root=null,timer=0,scrubbing=false,lastState={},lastPosition=0,lastAdvance=0,sheet=null,sheetContent=null,sheetSongKey='',keyPending=null,keyAbort=null,sheetPreview=null,previewAnchor=null,loop=false,looping=false;
 let displayedSong='',songSlide=null;
 const svg=body=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+body+'</svg>';
 const labels=[['previous','前の曲',svg('<path d="M12 4v16L2 12zm10 0v16l-10-8z"/>')],['pause','一時停止',svg('<path d="M5 4h5v16H5zm9 0h5v16h-5z"/>')],['play','再生',svg('<path d="M6 3v18l16-9z"/>')],['stop','停止',svg('<path d="M4 4h16v16H4z"/>')],['next','次の曲',svg('<path d="M2 4v16l10-8zm10 0v16l10-8z"/>')]];
@@ -18,7 +18,7 @@ function update(){if(!root||!adapter)return;const currentAdapter=adapter,s=state
  const key=adapter.keyState?.() || (engine?.getKey && adapter.seek ? {steps:engine.getKey(),limit:6,available:true}:null);
  const status=root.querySelector('.ot-key');
  status.hidden=!key;
- if(key)status.textContent=pending?(tempoChanging?'テンポ変更中…':'キー変更中…'):'KEY '+(key.steps>0?'+':'')+key.steps;
+ if(key)status.textContent=pending?'キー変更中…':'KEY '+(key.steps>0?'+':'')+key.steps;
  for(const button of root.querySelectorAll('[data-key-step]')){
   const step=Number(button.dataset.keyStep);
   button.hidden=false;
@@ -28,18 +28,7 @@ function update(){if(!root||!adapter)return;const currentAdapter=adapter,s=state
  const song=s.song||{};
  applyTransportPalette(root,song);
  if(sheet)applyTransportPalette(sheet,song,true);
- const tempo=tempoStateFor(currentAdapter,s);
- const tempoRow=root.querySelector('.ot-tempo-row'),tempoSelect=tempoRow.querySelector('select'),tempoReset=tempoRow.querySelector('[data-tempo-reset]');
- tempoRow.hidden=!tempo;
- if(tempo){
-  const bpm=Math.round(tempo.original*tempo.speed);
-  if(!Array.from(tempoSelect.options).some(option=>Number(option.value)===bpm))tempoSelect.add(new Option(String(bpm),String(bpm)));
-  tempoSelect.value=String(bpm);
-  tempoSelect.disabled=!tempo.available||loading||!!s.locked||pending;
-  tempoReset.disabled=tempoSelect.disabled||tempo.speed===1;
-  tempoRow.querySelector('.ot-tempo-status').textContent=pending&&(tempoChanging||s.transformPending)?'変換中…':'';
- }
- root.querySelector('.ot-bpm').textContent='BPM '+(tempo?Math.round(tempo.original*tempo.speed):(song.tempo||song.bpm||'—'));root.querySelector('.ot-loop').textContent='LOOP '+(loop?'ON':'OFF');root.querySelector('[data-loop]').setAttribute('aria-pressed',String(loop));root.querySelector('.ot-mode').textContent=s.modeTitle||'個人再生';root.querySelector('.ot-elapsed').textContent=format(time/speed);root.querySelector('.ot-duration').textContent=format(duration/speed);
+ root.querySelector('.ot-bpm').textContent='BPM '+(song.tempo||song.bpm||'—');root.querySelector('.ot-loop').textContent='LOOP '+(loop?'ON':'OFF');root.querySelector('[data-loop]').setAttribute('aria-pressed',String(loop));root.querySelector('.ot-mode').textContent=s.modeTitle||'個人再生';root.querySelector('.ot-elapsed').textContent=format(time/speed);root.querySelector('.ot-duration').textContent=format(duration/speed);
 }
 function applyTransportPalette(element,song,isSheet=false){
  const team=song.team||song.team_name||'その他';
@@ -65,7 +54,7 @@ function cancelKey(){
  if(!keyAbort)return;
  keyAbort.abort();
  keyAbort=null;
- keyPending=null;tempoChanging=false;
+ keyPending=null;
 }
 function keyStateFor(value){
  const engine=window.OuenkaPlaybackSpeed;
@@ -83,8 +72,6 @@ function borrowedControls(value){
  };
  proxy.keyState=()=>adapter===value?keyStateFor(value):null;
  proxy.changeKey=step=>adapter===value?changeKey({disabled:false,dataset:{keyStep:String(step)}}):undefined;
- proxy.tempoState=()=>adapter===value?tempoStateFor(value,state()):null;
- proxy.changeTempo=bpm=>adapter===value?changeTempo(bpm):undefined;
  return proxy;
 }
 async function changeKey(button){
@@ -104,8 +91,7 @@ async function changeKey(button){
    const old=engine.getKey();
    const target=old+Number(button.dataset.keyStep);
    const audio=current.keyAudio?.();
-   const tempo=audio?engine.getTempo(audio.entries):1;
-   if (audio && (tempo!==1||engine.needsKeyRender(audio.entries,target))) {
+   if (audio && engine.needsKeyRender(audio.entries,target)) {
     const playback=state();
     if (playback.playing && !playback.paused) {
      resumeAudio=audio;
@@ -113,15 +99,15 @@ async function changeKey(button){
      if (cancellation.signal.aborted || adapter!==current || current.keyAudio?.()?.context!==audio.context) return;
      if (audio.context.state==='running') throw Error('再生を一時停止できませんでした。');
     }
-    await engine.prepareTempo(audio.context,audio.entries,tempo,target,audio.loopStart,cancellation.signal);
+    await engine.prepareKey(audio.context,audio.entries,target,audio.loopStart,cancellation.signal);
    }
    if (cancellation.signal.aborted || adapter!==current) return;
    if (audio && current.keyAudio?.()?.entries!==audio.entries) return;
    const playback=state();
-   const lead=playback.playing ? engine.switchLead*(playback.speed||1) : 0;
+   const lead=playback.playing ? engine.switchLead : 0;
    const position=Math.min(Math.max(0,(playback.duration||0)-.001),(playback.currentTime||0)+lead);
    engine.setKey(target);
-   try { await engine.duringSwitch(()=>current.seek(position)); if(audio&&tempo!==1)engine.finalizeTempo(audio.entries); }
+   try { await engine.duringSwitch(()=>current.seek(position)); }
    catch (error) { if (adapter===current) engine.setKey(old); throw error; }
   }
  }
@@ -133,58 +119,6 @@ async function changeKey(button){
    catch { if (adapter===current) errorMessage.textContent='再生を再開できませんでした。'; }
   }
   if(keyAbort===cancellation){keyAbort=null;keyPending=null;}
-  update();
- }
-}
-// Source time remains in the original musical timeline; the transport merely
-// converts it to elapsed wall time using the active session's tempo ratio.
-function tempoStateFor(value,s){
- if(value.tempoState)return value.tempoState();
- const engine=window.OuenkaPlaybackSpeed;
- if(!value.tempoSupported||!engine?.prepareTempo)return null;
- const audio=value.keyAudio?.(),song=s.song||{};
- const original=Number(song.reuseName&&song.reuseTempo?song.reuseTempo:(song.tempo||song.bpm))||170;
- return {original,speed:s.speed||1,available:!!audio&&!!value.seek&&!!value.pause&&!!value.play};
-}
-async function changeTempo(bpm){
- const current=adapter;
- if(!current||keyPending===current||state().transformPending)return;
- const initial=state(),info=tempoStateFor(current,initial);
- if(!info?.available)return;
- if(current.changeTempo){await current.changeTempo(bpm);update();return;}
- const engine=window.OuenkaPlaybackSpeed,audio=current.keyAudio?.();
- const target=bpm===null?1:Number(bpm)/info.original;
- if(!Number.isFinite(target)||target<.4||target>2||!audio?.entries?.length)return;
- const old=engine.getTempo(audio.entries);
- if(Math.abs(target-old)<1e-8)return;
- const cancellation=new AbortController();
- keyAbort=cancellation;keyPending=current;tempoChanging=true;
- const errorMessage=root.querySelector('.ot-error');
- errorMessage.textContent='';
- let resume=false;
- const valid=()=>!cancellation.signal.aborted&&adapter===current&&
-  current.keyAudio?.()?.context===audio.context&&current.keyAudio?.()?.entries===audio.entries;
- update();
- try{
-  if(initial.playing&&!initial.paused){
-   resume=true;await current.pause();
-   if(!valid())return;
-   if(audio.context.state==='running')throw Error('一時停止できませんでした。');
-  }
-  await engine.prepareTempo(audio.context,audio.entries,target,engine.getKey(),audio.loopStart,cancellation.signal);
-  if(!valid())return;
-  const playback=state();
-  const position=Math.min(Math.max(0,(playback.duration||0)-.001),playback.currentTime||0);
-  engine.setTempo(audio.entries,target);
-  try{await current.seek(position);engine.finalizeTempo(audio.entries);}
-  catch(error){engine.setTempo(audio.entries,old);throw error;}
- }catch(error){
-  if(valid())errorMessage.textContent=error.message||'テンポを変更できませんでした。';
- }finally{
-  if(resume&&valid()&&state().paused){
-   try{await current.play();}catch{if(valid())errorMessage.textContent='再生を再開できませんでした。';}
-  }
-  if(keyAbort===cancellation){keyAbort=null;keyPending=null;tempoChanging=false;}
   update();
  }
 }
@@ -287,16 +221,8 @@ html body .ouenka-transport.fixed{box-sizing:border-box!important;padding:10px 1
 html body .ouenka-transport .ot-mini-head{display:flex;align-items:center;gap:12px;min-height:36px}.ot-mini-fav{flex:none}.ot-mini-fav:empty{display:none}.ot-mini-fav button,.ot-expand{border:1px solid #ffffffbd!important;border-radius:7px!important;width:38px!important;height:34px!important;min-height:0!important;padding:0!important;font-size:24px!important}.ot-expand{border:0!important;font-size:32px!important;margin-left:auto!important}.ot-mini-head .ot-title{flex:1;text-align:left!important;line-height:1.2!important;margin:0!important;min-width:0;display:flex!important;flex-direction:column;gap:3px}.ot-title-name{font-size:17px;overflow:hidden;text-overflow:ellipsis}.ot-title-team{font-size:11px;overflow:hidden;text-overflow:ellipsis}.ouenka-transport:not(.ot-sheet .ouenka-transport) .ot-info{display:none!important}
 html body .ouenka-transport .ot-seek input{height:18px!important;min-height:18px!important}.ot-times{font-size:12px!important;font-weight:650}.ouenka-transport .ot-buttons{align-items:center!important;gap:clamp(4px,1.5vw,10px)!important}.ouenka-transport .ot-buttons button{position:relative!important;overflow:visible!important;aspect-ratio:1.15!important;height:auto!important;min-height:0!important;max-height:48px!important;border:1px solid #ffffffbf!important;border-radius:8px!important;font-size:22px!important}.ouenka-transport .ot-buttons button[data-action=play]{aspect-ratio:1!important;max-height:54px!important;border-radius:50%!important}.ouenka-transport:not(.ot-sheet .ouenka-transport) .ot-buttons small{display:none!important}
 html body dialog.ot-sheet{width:min(760px,calc(100% - 20px))!important;inset:auto 0 max(8px,env(safe-area-inset-bottom))!important;height:calc(100dvh - max(12px,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))!important;max-height:96dvh!important;border-radius:16px!important;padding:10px!important;background:var(--ot-sheet-bg,linear-gradient(110deg,#062e55,#1392c6,#07549a))!important;gap:8px!important}.ot-sheet .ot-sheet-head{display:grid!important;grid-template-columns:repeat(6,minmax(0,1fr))!important;padding:0!important;gap:6px!important}.ot-sheet .ot-sheet-head>span{display:flex!important;align-items:center!important;gap:4px!important}.ot-sheet .ot-sheet-head>span[hidden]{visibility:hidden!important;display:flex!important}.ot-sheet .ot-sheet-head button{width:100%!important;max-width:58px!important;height:auto!important;aspect-ratio:1.15!important;flex:none!important;font-size:25px!important}.ot-sheet .ot-sheet-head small{font-size:clamp(8px,2.65vw,13px)!important;font-weight:700}.ot-sheet .ot-sheet-body{padding:0!important;overflow:hidden!important}.ot-sheet .ot-song-card{border-radius:12px!important;padding:9px 16px 12px!important;background:transparent!important}.ot-sheet .ot-song-team{font-size:clamp(12px,3.3vw,19px)!important}.ot-sheet .ot-name{min-height:clamp(70px,13dvh,120px)!important}.ot-sheet .ot-number{font-size:clamp(76px,21vw,150px)!important;transform:skewX(-12deg);opacity:.28!important}.ot-sheet .ot-name h3{font-size:clamp(28px,8vw,48px)!important;margin:24px 0 0!important}.ot-sheet .ot-lyrics-label{padding:8px 0 5px!important;font-weight:bold}.ot-sheet .ot-song-lyrics{font-size:clamp(14px,3.8vw,24px)!important;line-height:1.8!important;letter-spacing:.025em;text-align:center!important}.ot-sheet .ouenka-transport.fixed{padding:0 2px 4px!important;background:transparent!important;border-radius:0!important;gap:7px!important}.ot-sheet .ot-mini-head{display:none!important}.ot-sheet .ot-buttons{padding-bottom:18px!important}.ot-sheet .ot-buttons button small{position:absolute;top:calc(100% + 5px);font-size:clamp(8px,2.6vw,13px)!important;font-weight:700!important;color:white!important}.ot-sheet .ot-info{display:block!important;border:1px solid white!important;text-align:center;padding:10px 8px!important;font-weight:700;font-size:clamp(12px,3.5vw,18px)!important}.ot-sheet .ot-mode{margin:8px 0 0!important;font-size:clamp(16px,4.5vw,23px)!important}
-`;style.textContent+=`
-html body .ouenka-transport .ot-tempo-row{display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;line-height:1.2;margin:3px 0 0;color:inherit}
-html body .ouenka-transport .ot-tempo-row[hidden]{display:none!important}
-html body:has(> .ouenka-transport.fixed:not([hidden]) .ot-tempo-row:not([hidden])){padding-bottom:calc(205px + env(safe-area-inset-bottom, 0px) + var(--ot-bottom-gap, 0px))!important}
-html body .ouenka-transport .ot-tempo-row select,html body .ouenka-transport .ot-tempo-row button{width:auto!important;min-width:0!important;min-height:30px!important;height:30px!important;padding:3px 8px!important;margin:0!important;border:1px solid currentColor!important;border-radius:7px!important;background:transparent!important;color:inherit!important;font:600 13px system-ui!important}
-html body .ouenka-transport .ot-tempo-row select option{color:#111;background:white}
-html body .ouenka-transport .ot-tempo-row :disabled{opacity:.45}
-html body .ouenka-transport.ot-yellow-controls .ot-tempo-row{color:#111!important}
-`;style.textContent+=`html body dialog.ot-sheet .ot-sheet-head>span>button{box-sizing:border-box!important;position:static!important;display:grid!important;place-items:center!important;width:min(100%,48px)!important;height:auto!important;aspect-ratio:1 / 1!important;min-width:0!important;min-height:0!important;max-width:48px!important;max-height:none!important;flex:none!important;margin:0!important;padding:0!important;line-height:1!important;border-radius:8px!important;font-size:24px!important}html body dialog.ot-sheet .ot-sheet-head>span{min-width:0!important;justify-content:flex-start!important}html body dialog.ot-sheet .ot-sheet-head>span>small{height:16px;line-height:16px!important;white-space:nowrap}html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport){width:min(760px,100%)!important;box-sizing:border-box!important;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;gap:5px!important;font-family:system-ui,sans-serif!important}html body .ouenka-transport .ot-buttons button{position:relative!important;box-sizing:border-box!important;min-width:0!important;flex:none!important;line-height:1!important}html body .ouenka-transport .ot-buttons button:disabled{opacity:.35!important;cursor:default!important}html body .ouenka-transport .ot-buttons button>span{color:inherit!important}html body .ouenka-transport .ot-buttons button svg{fill:currentColor!important}html body .ouenka-transport .ot-mini-head .ot-title{color:white!important}html body .ouenka-transport .ot-times{color:white!important}html body .ouenka-transport .ot-buttons button small{white-space:nowrap!important}html body .ouenka-transport .ot-mini-fav button{position:static!important;margin:0!important}html body .ouenka-transport .ot-buttons{grid-template-columns:repeat(7,minmax(0,1fr))!important}`;document.head.append(style);root=document.createElement('section');root.className='ouenka-transport';root.setAttribute('aria-label','共通プレイヤー');root.innerHTML='<div class="ot-mini-head"><span class="ot-mini-fav"></span><span class="ot-title"><strong class="ot-title-name"></strong><small class="ot-title-team"></small></span><button type="button" class="ot-expand" aria-label="再生画面を開く">⌃</button></div><div class="ot-buttons"><button type="button" data-key-step="-1" aria-label="キーを半音下げる" hidden><span>−1</span><small>キー↓</small></button>'+labels.filter(x=>x[0]!=='pause').map(([key,label,icon])=>(key==='play'?'<button type="button" data-loop aria-label="ループ"><span>⟳</span><small>ループ</small></button>':'')+'<button type="button" data-action="'+key+'" aria-label="'+label+'"><span>'+icon+'</span><small>'+label+'</small></button>').join('')+'<button type="button" data-key-step="1" aria-label="キーを半音上げる" hidden><span>＋1</span><small>キー↑</small></button></div><div class="ot-seek"><span class="ot-time" hidden></span><input type="range" min="0" max="0" step="0.01" value="0" aria-label="再生位置（秒）"><div class="ot-times"><span class="ot-elapsed"></span><span class="ot-duration"></span></div></div><div class="ot-tempo-row" hidden><label for="ot-tempo-select">テンポ</label><select id="ot-tempo-select" aria-label="テンポ BPM">'+Array.from({length:29},(_,i)=>80+i*5).map(bpm=>'<option value="'+bpm+'">'+bpm+'</option>').join('')+'</select><span>BPM</span><button type="button" data-tempo-reset>原曲</button><span class="ot-tempo-status" role="status"></span></div><div class="ot-info"><div><span class="ot-bpm"></span><span class="ot-key"></span><span class="ot-loop"></span></div><p class="ot-mode"></p></div><div class="ot-error" role="status"></div>';
- const title=root.querySelector('.ot-title');title.tabIndex=0;title.setAttribute('role','button');title.setAttribute('aria-label','再生画面を開く');title.onclick=openSheet;root.querySelector('.ot-expand').onclick=openSheet;title.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSheet()}};root.addEventListener('click',async e=>{const keyButton=e.target.closest('[data-key-step]');if(keyButton)return changeKey(keyButton);if(e.target.closest('[data-tempo-reset]'))return changeTempo(null);if(e.target.closest('.ot-tempo-row'))return;if(!e.target.closest('button,input,.ot-title,.ot-mini-fav'))openSheet();if(e.target.closest('[data-loop]')){if(state().allowLoop===false)return;loop=!loop;update();return}let action=e.target.closest('[data-action]')?.dataset.action;if(action==='play'&&state().playing)action='pause';if(!action||(!adapter?.[action]&&action!=='previous')||((keyPending===adapter||state().transformPending)&&action!=='stop'))return;try{root.querySelector('.ot-error').textContent='';if(action==='previous'){const s=state(),start=s.trackStart||0;if((s.currentTime-start)/(s.speed||1)>=3||s.hasPrevious===false||!adapter.previous)await adapter.seek?.(start);else await adapter.previous()}else if(action==='stop'){loop=false;cancelKey();window.OuenkaPlaybackSpeed?.setKey(0);await adapter.stop()}else await adapter[action]();update()}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??(error.message||'操作できませんでした')}});root.querySelector('#ot-tempo-select').addEventListener('change',e=>changeTempo(Number(e.target.value)));const range=root.querySelector('input');range.addEventListener('input',()=>{scrubbing=true;root.querySelector('.ot-time').textContent=format(range.value)+' / '+format(range.max)});range.addEventListener('change',async()=>{try{if(keyPending!==adapter&&!state().transformPending)await adapter?.seek?.(Number(range.value)*(lastState.speed||1))}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??error.message}finally{scrubbing=false;update()}});
+`;style.textContent+=`html body dialog.ot-sheet .ot-sheet-head>span>button{box-sizing:border-box!important;position:static!important;display:grid!important;place-items:center!important;width:min(100%,48px)!important;height:auto!important;aspect-ratio:1 / 1!important;min-width:0!important;min-height:0!important;max-width:48px!important;max-height:none!important;flex:none!important;margin:0!important;padding:0!important;line-height:1!important;border-radius:8px!important;font-size:24px!important}html body dialog.ot-sheet .ot-sheet-head>span{min-width:0!important;justify-content:flex-start!important}html body dialog.ot-sheet .ot-sheet-head>span>small{height:16px;line-height:16px!important;white-space:nowrap}html body .ouenka-transport.fixed:not(.ot-sheet .ouenka-transport){width:min(760px,100%)!important;box-sizing:border-box!important;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))!important;gap:5px!important;font-family:system-ui,sans-serif!important}html body .ouenka-transport .ot-buttons button{position:relative!important;box-sizing:border-box!important;min-width:0!important;flex:none!important;line-height:1!important}html body .ouenka-transport .ot-buttons button:disabled{opacity:.35!important;cursor:default!important}html body .ouenka-transport .ot-buttons button>span{color:inherit!important}html body .ouenka-transport .ot-buttons button svg{fill:currentColor!important}html body .ouenka-transport .ot-mini-head .ot-title{color:white!important}html body .ouenka-transport .ot-times{color:white!important}html body .ouenka-transport .ot-buttons button small{white-space:nowrap!important}html body .ouenka-transport .ot-mini-fav button{position:static!important;margin:0!important}html body .ouenka-transport .ot-buttons{grid-template-columns:repeat(7,minmax(0,1fr))!important}`;document.head.append(style);root=document.createElement('section');root.className='ouenka-transport';root.setAttribute('aria-label','共通プレイヤー');root.innerHTML='<div class="ot-mini-head"><span class="ot-mini-fav"></span><span class="ot-title"><strong class="ot-title-name"></strong><small class="ot-title-team"></small></span><button type="button" class="ot-expand" aria-label="再生画面を開く">⌃</button></div><div class="ot-buttons"><button type="button" data-key-step="-1" aria-label="キーを半音下げる" hidden><span>−1</span><small>キー↓</small></button>'+labels.filter(x=>x[0]!=='pause').map(([key,label,icon])=>(key==='play'?'<button type="button" data-loop aria-label="ループ"><span>⟳</span><small>ループ</small></button>':'')+'<button type="button" data-action="'+key+'" aria-label="'+label+'"><span>'+icon+'</span><small>'+label+'</small></button>').join('')+'<button type="button" data-key-step="1" aria-label="キーを半音上げる" hidden><span>＋1</span><small>キー↑</small></button></div><div class="ot-seek"><span class="ot-time" hidden></span><input type="range" min="0" max="0" step="0.01" value="0" aria-label="再生位置（秒）"><div class="ot-times"><span class="ot-elapsed"></span><span class="ot-duration"></span></div></div><div class="ot-info"><div><span class="ot-bpm"></span><span class="ot-key"></span><span class="ot-loop"></span></div><p class="ot-mode"></p></div><div class="ot-error" role="status"></div>';
+ const title=root.querySelector('.ot-title');title.tabIndex=0;title.setAttribute('role','button');title.setAttribute('aria-label','再生画面を開く');title.onclick=openSheet;root.querySelector('.ot-expand').onclick=openSheet;title.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openSheet()}};root.addEventListener('click',async e=>{const keyButton=e.target.closest('[data-key-step]');if(keyButton)return changeKey(keyButton);if(!e.target.closest('button,input,.ot-title,.ot-mini-fav'))openSheet();if(e.target.closest('[data-loop]')){if(state().allowLoop===false)return;loop=!loop;update();return}let action=e.target.closest('[data-action]')?.dataset.action;if(action==='play'&&state().playing)action='pause';if(!action||(!adapter?.[action]&&action!=='previous')||((keyPending===adapter||state().transformPending)&&action!=='stop'))return;try{root.querySelector('.ot-error').textContent='';if(action==='previous'){const s=state(),start=s.trackStart||0;if(s.currentTime-start>=3||s.hasPrevious===false||!adapter.previous)await adapter.seek?.(start);else await adapter.previous()}else if(action==='stop'){loop=false;cancelKey();window.OuenkaPlaybackSpeed?.setKey(0);await adapter.stop()}else await adapter[action]();update()}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??(error.message||'操作できませんでした')}});const range=root.querySelector('input');range.addEventListener('input',()=>{scrubbing=true;root.querySelector('.ot-time').textContent=format(range.value)+' / '+format(range.max)});range.addEventListener('change',async()=>{try{if(keyPending!==adapter&&!state().transformPending)await adapter?.seek?.(Number(range.value)*(lastState.speed||1))}catch(error){root.querySelector('.ot-error').textContent=adapter?.errorMessage?.(error)??error.message}finally{scrubbing=false;update()}});
  }root.querySelector('.ot-title').setAttribute('aria-label',adapter.getSheetPreview?'動画プレビューを開く':'再生画面を開く');if(sheet?.open)sheet.append(root);else document.body.append(root);root.classList.add('fixed');root.hidden=false;if(timer)clearInterval(timer);timer=setInterval(update,200);update();return root}
 function shouldRepeat(entries){return loop&&!keyPending&&adapter?.keyAudio?.()?.entries===entries&&state().allowLoop!==false}
 function hide(){const previous=adapter;cancelKey();if(sheet?.open)sheet.close();for(const id of ['homeMiniPlayer','miniPlayer']){const legacy=document.getElementById(id);if(legacy)legacy.hidden=true}if(root)root.hidden=true;adapter=null;lastState={};lastPosition=0;lastAdvance=0;scrubbing=false;clearInterval(timer);timer=0;if(previous&&!previous.isBorrowed)window.OuenkaNavigation?.release(previous)}

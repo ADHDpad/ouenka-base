@@ -203,103 +203,6 @@
     return node;
   }
 
-  // Each playback's stable entries array owns its tempo. New songs and quiz
-  // sessions start at the original rate; source PCM and registered BPM stay intact.
-  const tempoSessions = new WeakMap();
-  const tempoURL = new URL('tempo-worker.js?v=20261218-wsola', document.currentScript.src);
-  const tempoState = entries => {
-    if (!entries) return null;
-    if (!tempoSessions.has(entries)) tempoSessions.set(entries, {speed:1});
-    return tempoSessions.get(entries);
-  };
-  const getTempo = entries => entries ? tempoSessions.get(entries)?.speed || 1 : 1;
-  function setTempo(entries, speed) {
-    if (!entries || !Number.isFinite(speed) || speed < .4 || speed > 2) throw Error('テンポが範囲外です。');
-    const record = tempoState(entries);
-    record.speed = speed;
-  }
-  function mixedBuffer(context, entries) {
-    if (entries.length === 1) return entries[0].buffer;
-    const start = entries[0].start;
-    if (entries.some(item => item.start !== start || item.buffer.sampleRate !== entries[0].buffer.sampleRate))
-      throw Error('同期できない音源です。');
-    const rate = entries[0].buffer.sampleRate;
-    const length = Math.max(...entries.map(item=>item.buffer.length));
-    const count = Math.max(...entries.map(item=>item.buffer.numberOfChannels));
-    if(length*count*4>128*1024*1024)throw Error('音源が長すぎます。曲数を減らしてください。');
-    const buffer = context.createBuffer(count,length,rate);
-    let peak = 0;
-    for (let ch=0;ch<count;ch++) {
-      const dst=buffer.getChannelData(ch);
-      for (const item of entries) {
-        const src=item.buffer.getChannelData(Math.min(ch,item.buffer.numberOfChannels-1));
-        for(let i=0;i<src.length;i++) dst[i]+=src[i];
-      }
-      for (const value of dst) peak=Math.max(peak,Math.abs(value));
-    }
-    if (peak>.98) for(let ch=0;ch<count;ch++) {
-      const dst=buffer.getChannelData(ch);
-      for(let i=0;i<dst.length;i++) dst[i]*=.98/peak;
-    }
-    return buffer;
-  }
-  async function prepareTempo(context, entries, speed, steps, loopStart, signal) {
-    signal?.throwIfAborted();
-    if (!entries?.length) throw Error('音源がありません。');
-    if (speed === 1) return prepareKey(context,entries,steps,loopStart,signal);
-    const record=tempoState(entries);
-    if (record.ready?.speed===speed && record.ready.steps===steps) return;
-    // Keep the previous render until the transport commits the new speed.
-    const original=mixedBuffer(context,entries);
-    if (original.length/speed*original.numberOfChannels*4>128*1024*1024)
-      throw Error('音源が長すぎます。曲数を減らしてください。');
-    let buffer=original;
-    if(steps) {
-      await prepareKey(context,[{buffer:original}],steps,loopStart,signal);
-      buffer=cached(original,steps);
-      if(!buffer) throw Error('キー変換に失敗しました。');
-    }
-    signal?.throwIfAborted();
-    const input=channels(buffer,true);
-    const data=await new Promise((resolve,reject)=>{
-      const stretchWorker=new Worker(tempoURL);
-      const finish=(callback,value)=>{
-        stretchWorker.terminate();
-        signal?.removeEventListener('abort',abort);
-        callback(value);
-      };
-      const abort=()=>finish(reject,signal.reason||new DOMException('中止','AbortError'));
-      signal?.addEventListener('abort',abort,{once:true});
-      stretchWorker.onmessage=({data})=>data.error?finish(reject,Error(data.error)):finish(resolve,data.output);
-      stretchWorker.onerror=error=>finish(reject,Error(error.message));
-      try {stretchWorker.postMessage({input,rate:buffer.sampleRate,speed,loopStart},input.map(ch=>ch.buffer));}
-      catch(error){finish(reject,error);}
-    });
-    signal?.throwIfAborted();
-    const rendered=context.createBuffer(data.length,data[0].length,buffer.sampleRate);
-    data.forEach((channel,index)=>rendered.copyToChannel(channel,index));
-    record.previous=record.ready;
-    record.ready={speed,steps,buffer:rendered,originalDuration:original.duration,start:entries[0].start};
-  }
-  function finalizeTempo(entries){const record=tempoSessions.get(entries);if(record){record.previous=null;if(record.speed===1)record.ready=null;}}
-  function playbackPlan(context,entries,mix=true) {
-    const speed=getTempo(entries),scale=1/speed;
-    if(speed!==1) {
-      const record=tempoState(entries);
-      const ready=[record.ready,record.previous].find(item=>item?.speed===speed&&item.steps===semitones);
-      if(!ready) throw Error('テンポ変換音源がありません。');
-      return {speed,scale,output:context.destination,entries:[{buffer:ready.buffer,start:ready.start,duration:ready.originalDuration}]};
-    }
-    prepare(context,entries);
-    return {speed,scale,output:mix?mixOutput(context,entries):context.destination,
-      entries:entries.map(item=>({buffer:shift(context,item.buffer),start:item.start,duration:item.buffer.duration}))};
-  }
-  function plannedSource(context,item) {
-    const node=context.createBufferSource();
-    node.buffer=item.buffer;
-    return node;
-  }
-
   const switchLead = .04;
   const fadeTime = .015;
   const connections = new WeakMap();
@@ -343,5 +246,5 @@
     }
   }
 
-  window.OuenkaPlaybackSpeed = {getTempo,setTempo,finalizeTempo,clearTempo:entries=>tempoSessions.delete(entries),prepareTempo,playbackPlan,plannedSource,source, prepare, prepareKey, needsKeyRender, connect, retire, startTime, duringSwitch, switchLead, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
+  window.OuenkaPlaybackSpeed = {source, prepare, prepareKey, needsKeyRender, connect, retire, startTime, duringSwitch, switchLead, getKey:()=>semitones, setKey:value=>{semitones=Math.max(-6,Math.min(6,Math.round(Number(value)||0)))}, bufferScale: () => 1, mixOutput, tuneAccompaniment};
 })();
