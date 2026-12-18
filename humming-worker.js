@@ -1,5 +1,5 @@
 'use strict';
-importScripts('humming-match.js?v=20261210-stable');
+importScripts('humming-match.js?v=20261218-two-bars');
 self.onmessage=({data})=>{
   const {samples,sampleRate,songs}=data;
   try {
