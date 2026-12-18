@@ -96,4 +96,4 @@ html body .quiz-lyric-actions>button{min-height:44px;padding:8px 6px;margin:0;li
 #quizSkip,#roomSkip{min-height:44px}
 .quiz-lyric-actions>button:is(#quizSkip,#roomSkip){grid-column:2;background:transparent;color:var(--site-text,#153451);border:1px solid currentColor}
 
-html body #quizHub .quiz-mode-cards button[data-mode="buzz"]{background:#bd6111!important}html body #quizHub .quiz-mode-cards button[hidden]{display:none!important}
+html body #quizHub .quiz-mode-cards button[hidden]{display:none!important}
