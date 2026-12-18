@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys-buzz-20261218";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys-buzz-option-20261218";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -1166,13 +1166,13 @@ async function handleQuizRoom(request,env){
    const q=room.questions[room.at],revealed=room.stage==='reveal'||room.stage==='finished',buzz=room.settings.buzz===true;
    return {ok:true,code:room.code,stage:room.stage,at:room.at,total:room.questions.length,expires:room.expires,host:me.id===room.host,me:me.id,settings:room.settings,endedEarly:!!room.endedEarly,
     members:room.members.map(m=>({id:m.id,name:m.name,score:m.score,answered:!!room.answers[m.id],choice:revealed?room.answers[m.id]?.choice:undefined,correct:revealed?!!correctAnswer(room,room.answers[m.id]):undefined,...(buzz?{buzzed:Number.isInteger(room.buzzes?.[m.id]),buzzMs:revealed||m.id===me.id?room.buzzes?.[m.id]??null:undefined,awarded:revealed?room.answers[m.id]?.awarded??0:undefined}:{})})),
-    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,correct:revealed?q.correct:undefined}:null};
+    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:!buzz&&hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,correct:revealed?q.correct:undefined}:null};
   };
   if(url.pathname===base){
    if(!name)fail('参加名を入力してください。');
    if(!Array.isArray(body.questions)||!body.questions.length||body.questions.length>100)fail('問題数は1〜100問です。');
    const input=body.settings||{},modern=input.version===2;
-   const settings={version:modern?2:1,kind:['lyrics','chord'].includes(input.kind)?input.kind:'audio',buzz:modern&&input.kind==='audio'&&input.buzz===true,
+   const settings={version:modern?2:1,kind:['lyrics','chord'].includes(input.kind)?input.kind:'audio',buzz:modern&&input.buzz===true,
     answerMode:modern&&input.answerMode==='search'?'search':'choices',
     unit:modern||input.unit==='bars'?'bars':'seconds',bars:modern?1:([1,2,4,8,16].includes(Number(input.bars))?Number(input.bars):1),
     seconds:[5,10,20].includes(Number(input.seconds))?Number(input.seconds):10,
