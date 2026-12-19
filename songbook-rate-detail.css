@@ -1,0 +1,65 @@
+/* Only the interaction affordance and temporary note are styled here.
+   The existing progress tracks, dimensions, colors and layout stay untouched. */
+#songs .songbook-rate-detail-trigger {
+  cursor: pointer;
+  touch-action: pan-y;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+#songs .songbook-rate-detail-trigger:focus-visible {
+  outline: 2px solid #0877b7;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+html body #songbookQuizRateDetail {
+  position: fixed;
+  z-index: 10010;
+  width: max-content;
+  min-width: min(200px, calc(100vw - 16px));
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 10px 12px;
+  border: 1px solid #cbd5dc;
+  border-radius: 9px;
+  background: #fff;
+  color: #153451;
+  box-shadow: 0 5px 20px rgba(15,38,61,.19);
+  font: 14px/1.5 system-ui,sans-serif;
+  box-sizing: border-box;
+}
+html body #songbookQuizRateDetail[hidden] { display: none !important; }
+#songbookQuizRateDetail .songbook-rate-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+  padding-bottom: 5px;
+  border-bottom: 1px solid #e4e9ee;
+}
+#songbookQuizRateDetail .songbook-rate-detail-heading {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+html body #songbookQuizRateDetail .songbook-rate-detail-dismiss {
+  flex: 0 0 30px;
+  width: 30px;
+  min-height: 30px;
+  height: 30px;
+  line-height: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: #153451;
+  background: #edf2f6;
+  box-shadow: none;
+  font-size: 18px;
+}
+#songbookQuizRateDetail .songbook-rate-detail-counts { padding-top: 6px; }
+#songbookQuizRateDetail .songbook-rate-detail-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 3px 0;
+}
+#songbookQuizRateDetail .songbook-rate-detail-line strong { font-variant-numeric: tabular-nums; }
+#songbookQuizRateDetail .songbook-rate-detail-unavailable { margin: 3px 0; }
