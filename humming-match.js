@@ -4,7 +4,7 @@
   const hop = 80;
   const frameLength = 288;
   const minimumLag = 9;
-  const maximumLag = 123;
+  const maximumLag = 106;
   const median = values => values.slice().sort((a,b) => a-b)[Math.floor(values.length/2)];
 
   function estimatePitch(samples, offset, difference, energyFloor) {
@@ -25,13 +25,6 @@
         while (lag+1<maximumLag && difference[lag+1]<difference[lag]) lag++;
         selected = lag;
         break;
-      }
-    }
-    // Breathier or quieter humming may have a less pronounced periodic minimum.
-    // Use the first reasonably confident local minimum instead of an octave-later minimum.
-    if (!selected) {
-      for (let lag=minimumLag; lag<maximumLag; lag++) {
-        if (difference[lag]<.28 && difference[lag]<difference[lag-1] && difference[lag]<=difference[lag+1]) {selected=lag;break;}
       }
     }
     if (!selected) return {amplitude};
@@ -71,8 +64,8 @@
       const {pitch,amplitude}=smoothed[i];
       if (pitch===undefined) continue;
       const close=group && i-group.last<=3 && Math.abs(pitch-median(group.values.slice(-7)))<.95;
-      const reattack=close && i-group.start>=7 && amplitude>group.lastAmplitude*1.65 &&
-        group.lastAmplitude<group.peak*.42;
+      const reattack=close && i-group.start>=7 && amplitude>group.lastAmplitude*1.9 &&
+        group.lastAmplitude<group.peak*.33;
       if (!close || reattack) {
         group={start:i,last:i,values:[],peak:amplitude,lastAmplitude:amplitude};
         groups.push(group);
@@ -82,7 +75,7 @@
       group.peak=Math.max(amplitude,group.peak);
       group.lastAmplitude=amplitude;
     }
-    return groups.filter(group=>group.values.length>=4 && group.last-group.start>=3)
+    return groups.filter(group=>group.values.length>=5 && group.last-group.start>=4)
       .map(group=>[median(group.values),group.start*hop/rate]).slice(0,32);
   }
 
@@ -146,79 +139,12 @@
     return best;
   }
 
-  // Short phrases need more discrimination than unrestricted edit distance.
-  // Compare a contiguous portion of each melody, ignoring transposition and
-  // absolute tempo. Permit one missed or extra note, but charge for the edit.
-  function shortMatch(query, reference) {
-    const n=query.length;
-    let best=Infinity;
-    const offsets=new Float64Array(n),ratios=new Float64Array(n-1);
-    function compare(start, skipQuery=-1, skipRef=-1) {
-      const matched=n-(skipQuery>=0?1:0), span=matched+(skipRef>=0?1:0);
-      if (start+span>reference.length||matched<3) return;
-      let i=0,j=start,k=0,priorQ=-1,priorR=-1,r=0;
-      while(i<n&&j<start+span) {
-        if(i===skipQuery){i++;continue;}
-        if(j-start===skipRef){j++;continue;}
-        offsets[k++]=query[i][0]-reference[j][0];
-        if(priorQ>=0){
-          const a=query[i][1]-query[priorQ][1],b=reference[j][1]-reference[priorR][1];
-          if(a>0&&b>0)ratios[r++]=Math.log2(a/b);
-        }
-        priorQ=i++;priorR=j++;
-      }
-      if(k!==matched)return;
-      // Estimate a single fractional semitone shift for the whole fragment.
-      const center=median(Array.from(offsets.subarray(0,k)));
-      let pitch=0;
-      for(let a=0;a<k;a++)pitch+=Math.min(2.6,Math.max(0,Math.abs(offsets[a]-center)-.28)*.68);
-      pitch/=k;
-      let edit=0;
-      if(skipQuery>=0) {
-        const p=query[skipQuery][0];
-        const duplicate=(skipQuery>0&&Math.abs(p-query[skipQuery-1][0])<.8)||(skipQuery+1<n&&Math.abs(p-query[skipQuery+1][0])<.8);
-        edit=(duplicate ? .60 : 1.20)/n;
-      }
-      if(skipRef>=0) {
-        const pos=start+skipRef,p=reference[pos][0];
-        const duplicate=(pos>start&&p===reference[pos-1][0])||(pos+1<start+span&&p===reference[pos+1][0]);
-        edit=(duplicate ? .52 : 1.07)/n;
-      }
-      if(pitch+edit>=best)return;
-      let rhythm=0;
-      if(r>=2){
-        const tempo=median(Array.from(ratios.subarray(0,r)));
-        for(let a=0;a<r;a++)rhythm+=Math.min(2,Math.max(0,Math.abs(ratios[a]-tempo)-.09));
-        rhythm=rhythm/r*.68;
-      }
-      best=Math.min(best,pitch+rhythm+edit);
-    }
-    for(let start=0;start<reference.length;start++){
-      compare(start);
-      if(n>=4){
-        // Reference note missed by the singer (especially same-pitch syllables).
-        for(let skip=1;skip<n;skip++)compare(start,-1,skip);
-      }
-      if(n>=5){
-        // A brief extra detected note (e.g. reattack or vocal slide).
-        for(let skip=0;skip<n;skip++)compare(start,skip);
-      }
-    }
-    return best;
-  }
-
   function rank(query, songs) {
-    if (query.length<3) return [];
-    const duration=query.at(-1)[1]-query[0][1];
-    const short=query.length<=10||(query.length<=20&&duration<=4.7);
-    // Three notes often match multiple songs. Keep more candidates without
-    // claiming that any one result is uniquely identified.
-    const limit=short?(query.length<=4?12:10):6;
-    return songs.filter(song=>Array.isArray(song.notes)&&song.notes.length>=3)
-      .map(song=>({song,distance:short?shortMatch(query,song.notes):match(query,song.notes)}))
-      .filter(result=>result.distance<(short ? .68 : .64))
+    if (query.length<5) return [];
+    return songs.map(song=>({song,distance:match(query,song.notes)}))
+      .filter(result=>result.distance<.64)
       .sort((a,b)=>a.distance-b.distance)
-      .slice(0,limit);
+      .slice(0,6);
   }
 
   globalThis.OuenkaHummingMatch={extract,rank};
