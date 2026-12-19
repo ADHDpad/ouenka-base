@@ -12,7 +12,6 @@
   const maxSeconds=12;
   let recording=null;
   let indexPromise=null;
-  let indexRefresh=null;
   let playing=null;
   let sessionGeneration=0;
 
@@ -39,7 +38,7 @@
       index.songs.push({id:song.id,name:song.name,team:song.team,number:song.productionNumber,audio:audioUrl,notes,source:'midi'});
     }
     for (const song of unseen) {
-      if (cached[song.id]?.length>=3) add(song,cached[song.id]);
+      if (cached[song.id]?.length>=5) add(song,cached[song.id]);
       else toLoad.push(song);
     }
     showCoverage(index);
@@ -58,7 +57,7 @@
         const song=toLoad[cursor++];
         try {
           const notes=await window.OuenkaGarageBandMidi.readMelody(song);
-          if (notes.length<3) continue;
+          if (notes.length<5) continue;
           add(song,notes);
           cached[song.id]=notes;
           showCoverage(index);
@@ -79,7 +78,7 @@
       .then(index=>{
         if (!index.songs?.length) throw Error('検索用の応援歌データがありません。');
         showCoverage(index);
-        indexRefresh=addNewSongs(index).catch(()=>{}).finally(()=>{indexRefresh=null;});
+        addNewSongs(index).catch(()=>{});
         return index;
       }).catch(error=>{indexPromise=null;throw error});
     return indexPromise;
@@ -95,8 +94,8 @@
   }
 
   function showResults(ranked, count, songs) {
-    if (count<3) {
-      status.textContent='音程を3音以上拾えませんでした。音が変化する2小節程度を、はっきり歌ってみてください。';
+    if (count<5) {
+      status.textContent='音程を5音以上拾えませんでした。少し長めに、はっきり歌ってみてください。';
       return;
     }
     if (!ranked.length) {
@@ -143,12 +142,12 @@
     }
     results.hidden=false;
     results.scrollIntoView({block:"nearest"});
-    status.textContent=ranked.length+'件の候補が見つかりました。'+(count<=4?' 短い鼻歌のため、試聴して確認してください。':'');
+    status.textContent=ranked.length+'件の候補が見つかりました。';
   }
 
   function analyze(samples,sampleRate,songs) {
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('./humming-worker.js?v=20261218-two-bars');
+      const worker=new Worker('./humming-worker.js?v=20261219-humming-original');
       const timeout=setTimeout(()=>finish(Error('検索に時間がかかりすぎました。もう一度お試しください。')),22000);
       function finish(error,value) {
         clearTimeout(timeout);
@@ -197,14 +196,6 @@
         offset+=chunk.length;
       }
       const index=await loadIndex();
-      // Give newly registered songs a brief chance to finish indexing without
-      // making the user wait for all GarageBand downloads on every search.
-      if(indexRefresh) {
-        status.textContent='検索対象を確認中…';
-        await Promise.race([indexRefresh,new Promise(resolve=>setTimeout(resolve,3500))]);
-      }
-      if (generation!==sessionGeneration) return;
-      status.textContent='音程とリズムを照合中…';
       const songs=index.songs.slice();
       const {results,count}=await analyze(samples,session.sampleRate,songs);
       if (generation===sessionGeneration) showResults(results,count,songs);
@@ -282,7 +273,7 @@
       button.disabled=false;
       button.dataset.recording='true';
       label.textContent='録音を止めて検索';
-      status.textContent='録音中。まずは2小節（3〜4秒程度）歌ったら停止して検索。最長12秒。';
+      status.textContent='録音中です。最長12秒で検索を始めます。';
     } catch (error) {
       stream?.getTracks().forEach(track=>track.stop());
       context?.close().catch(()=>{});
