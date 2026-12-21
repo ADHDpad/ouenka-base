@@ -2,6 +2,7 @@
   'use strict';
 
   const $ = id => document.getElementById(id);
+  const keyLabel = window.OuenkaKeyFilter.label;
   const api = 'https://ouenka-base-data.ninzin5600.workers.dev/songs';
   const dirty = new Map();
   const candidates = new Map();
@@ -39,14 +40,14 @@
       const detail = document.createElement('small');
       const candidate = candidates.get(song.id);
       detail.textContent = [song.team, '#' + song.production_number, candidate && '要確認', candidate?.endingNote && '終音 ' + candidate.endingNote,
-        candidate?.candidate && '候補 ' + candidate.candidate]
+        candidate?.candidate && '候補 ' + keyLabel(candidate.candidate)]
         .filter(Boolean).join(' ／ ');
       name.append(detail);
 
       const select = document.createElement('select');
       select.add(new Option('未登録', ''));
       select.add(new Option('未確定', 'unknown'));
-      for (const key of OuenkaKeys.keys) select.add(new Option(key, key));
+      for (const key of OuenkaKeys.keys) select.add(new Option(keyLabel(key), key));
       select.value = dirty.get(song.id) ?? song.musical_key ?? '';
       select.disabled = busy;
       select.onchange = () => {

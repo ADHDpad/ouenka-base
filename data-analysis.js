@@ -90,7 +90,7 @@
       button.type='button';
       button.dataset.key=key;
       button.className='key-filter-button';
-      button.setAttribute('aria-label',key||'全キー');
+      button.setAttribute('aria-label',key?keys.label(key):'全キー');
       button.setAttribute('aria-pressed',String(key===selectedKey));
       button.onclick=()=>{
         selectedKey=selectedKey===key?'':key;
@@ -132,7 +132,7 @@
         const segment=element('span');
         segment.style.setProperty('flex-grow',String(count));
         segment.style.setProperty('background-color',shade);
-        segment.title=key+' '+percent(count,rows.length);
+        segment.title=keys.label(key)+' '+percent(count,rows.length);
         const matches=()=>rows.filter(song=>keys.keyOf(song)===key);
         const title=(shortTeams[name]||name)+'｜'+keys.label(key);
         detail(segment,title,matches,{pointerOnly:true});
@@ -170,15 +170,16 @@
         line.className='chart-line';
         const title=element('span',id==='analysisTeams'?(shortTeams[name]||name):keys.label(name));
         title.className='chart-name';
-        title.title=name;
-        title.setAttribute('aria-label',name);
+        const accessibleName=id==='analysisTeams'?name:keys.label(name);
+        title.title=accessibleName;
+        title.setAttribute('aria-label',accessibleName);
         const amount=element('span',countLabel.format(count)+'曲'+(id==='analysisTeams'?' · '+percent(count,total):''));
         amount.className='chart-count';
         line.append(title,amount);
         const track=element('progress');
         track.max=total;
         track.value=count;
-        track.setAttribute('aria-label',name+' '+count+'曲、'+Math.round(count/total*100)+'%');
+        track.setAttribute('aria-label',accessibleName+' '+count+'曲、'+Math.round(count/total*100)+'%');
         item.append(line,track);
         detail(item,(id==='analysisTeams'?(shortTeams[name]||name):keys.label(name))+'の応援歌',()=>source.filter(song=>labelOf(song)===name));
         list.append(item);
