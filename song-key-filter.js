@@ -12,8 +12,10 @@
     const mode=match[3]||'major';
     return root+(/^(minor|min|m|短調)$/i.test(mode)?' minor':' major');
   }
+  // Display notation only; stored key strings remain unchanged.
   function label(key) {
-    return key.replace(/ major$/,'').replace(/ minor$/,'m');
+    if(key==='未登録'||key==='未確定')return key;
+    return keyOf({musical_key:key}).replace(/ major$/,'').replace(/ minor$/,'m');
   }
   const ordered=[...roots.map(r=>r+' major'),...roots.map(r=>r+' minor'),'未確定','未登録'];
   function options(songs) {

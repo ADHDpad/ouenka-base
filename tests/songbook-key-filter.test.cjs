@@ -27,7 +27,7 @@ const ctx=vm.createContext({window,document,location:{search:''},URLSearchParams
 vm.runInContext(read('song-key-filter.js'),ctx);vm.runInContext(read('songbook.js'),ctx);
 setImmediate(()=>{
  assert.equal(window.ouenkaHomeQueue.length,5);
- assert.deepEqual(Array.from(doc.bookKey.children,o=>o.value),['','C major','D minor','未確定','未登録']);
+ assert.deepEqual(Array.from(doc.bookKey.children,o=>[o.value,o.textContent]),[['','全キー'],['C major','C'],['D minor','Dm'],['未確定','未確定'],['未登録','未登録']]);
  doc.bookKey.value='C major';doc.bookKey.events.change();
  assert.deepEqual(Array.from(window.ouenkaHomeQueue,s=>s.name),['選手A','選手C']);
  doc.record.value='favorite';doc.record.events.change();

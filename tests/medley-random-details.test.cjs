@@ -20,6 +20,7 @@ const fav={list:()=>songs.filter(s=>s.favorite),key:s=>s.name};
 const window={OuenkaRandomMedleyPolicy:policy,OuenkaFavorites:fav,OuenkaSongbook:{all:()=>({a:{quizResults:{audio:false}}}),key:s=>s.name},OuenkaSongRegistrationFlags:{inUse:()=>true,pitcher:s=>!!s.pitcher},OuenkaRandomSettings:{excluded:()=>false},OuenkaLineupTempo:{tempo:s=>s.tempo},OUENKA_TEAM_ORDER:{get:()=>['A','B']}};
 let saved=null,drawn;
 const context=vm.createContext({window,document,localStorage:{getItem:()=>saved,setItem:(k,v)=>saved=v},DATA_API:'https://test',fetch:async()=>({ok:true,json:async()=>({songs})}),AbortSignal,Math,getTeam:s=>s.team,getName:s=>s.name,norm:s=>s,registeredSongUrls:()=>({}),stopOneNineMedley(){},stopRowAudio(){},renderRows:r=>drawn=r,saveDraft(){},updateAllInputFieldColors(){},setStatus(){},console});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','song-key-filter.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','medley-random.js'),'utf8'),context);
 const d=document.body.children[0],tile=k=>d.tiles.find(t=>t.dataset.randomOption===k);
 assert.equal(d.tiles.length,11);assert(els.randomDetail.hidden);els.randomSelectButton.events.click();
@@ -28,7 +29,7 @@ setImmediate(async()=>{
  tile('pitcherOnly').onclick();assert.equal(tile('pitcherOnly').attrs['aria-pressed'],'true');tile('pitcherExclude').onclick();assert.equal(tile('pitcherOnly').attrs['aria-pressed'],'false');
  tile('favoriteExclude').onclick();tile('favoriteOnly').onclick();assert.equal(tile('favoriteExclude').attrs['aria-pressed'],'false');assert.equal(tile('favoriteOnly').attrs['aria-pressed'],'true');
  tile('wrongOnly').onclick();tile('keys').onclick();assert(!els.randomKeysPage.hidden);
- const choices=els.randomKeyChecks.querySelectorAll('input');assert.equal(choices.length,2);choices.find(x=>x.value==='D minor').checked=false;choices.find(x=>x.value==='D minor').onchange();
+ const choices=els.randomKeyChecks.querySelectorAll('input');assert.equal(choices.length,2);assert.deepEqual(Array.from(els.randomKeyChecks.children,el=>[el.children[0].value,el.children[1].text]),[['C major','C'],['D minor','Dm']]);choices.find(x=>x.value==='D minor').checked=false;choices.find(x=>x.value==='D minor').onchange();
  els.randomDetailsDone.onclick();assert(!els.randomDetail.hidden);els.randomDetailsDone.onclick();assert(!els.randomMain.hidden);
  assert.deepEqual(JSON.parse(saved).keys,['C major']);assert.equal(JSON.parse(saved).favoriteMode,'only');
  await els.randomMedleyStart.onclick();assert.deepEqual(drawn.map(r=>r.name),['a']);assert(!d.open);

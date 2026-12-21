@@ -109,7 +109,7 @@ function syncKeys(){
 }
 function keyOptions(){
  const keys=[...new Set(songs.map(policy.keyOf))].sort((a,b)=>a==='unknown'?1:b==='unknown'?-1:a.localeCompare(b,'ja'));
- const elements=keys.map(key=>{const label=document.createElement('label');label.className='random-check';const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=options.keys===null||options.keys.includes(key);input.onchange=syncKeys;label.append(input,document.createTextNode(key==='unknown'?'未登録・未確定':key));return label;});
+ const elements=keys.map(key=>{const label=document.createElement('label');label.className='random-check';const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=options.keys===null||options.keys.includes(key);input.onchange=syncKeys;label.append(input,document.createTextNode(key==='unknown'?'未登録・未確定':window.OuenkaKeyFilter.label(key)));return label;});
  $('randomKeyChecks').replaceChildren(...elements);
 }
 $('randomKeyAll').onclick=()=>{keyChecks().forEach(x=>x.checked=true);syncKeys()};
