@@ -83,6 +83,10 @@
       list.setAttribute('aria-label',label+'の曲数');
       for (const [name,count] of entries) {
         const item=element('li');
+        if(id==='analysisTeams'){
+          const color=window.OuenkaTeamColors?.get(name)?.[0];
+          if(/^#[0-9a-f]{6}$/i.test(color||''))item.style.setProperty('--chart-color',color);
+        }
         const line=element('div');
         line.className='chart-line';
         const title=element('span',id==='analysisTeams'?(shortTeams[name]||name):name);
