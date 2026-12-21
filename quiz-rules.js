@@ -1,6 +1,28 @@
 (()=>{'use strict';
 const key=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ja-JP').replace(/[\s・･。、，,.!！?？「」『』()（）]/g,'');
 function shuffled(items){const copy=[...items];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
+// A per-song shuffled order is used across new questions, not across replays.
+const rotationKey='ouenka_quiz_excerpt_rotation_v1';
+let memoryRotations={};
+function nextExcerptRotation(song){
+ let state=memoryRotations;
+ try{const saved=JSON.parse(localStorage.getItem(rotationKey)||'null');if(saved&&typeof saved==='object'&&!Array.isArray(saved))state=saved}catch{}
+ const id=JSON.stringify([String(song.name??song.player_name??'').normalize('NFKC'),String(song.productionNumber??song.production_number??1)]);
+ const previous=state[id],valid=Number.isFinite(previous?.randomValue)&&previous.randomValue>=0&&previous.randomValue<1&&Number.isSafeInteger(previous.randomCycle)&&previous.randomCycle>=0&&previous.randomCycle<2147483647;
+ const rotation=valid?{randomValue:previous.randomValue,randomCycle:previous.randomCycle+1}:{randomValue:Math.random(),randomCycle:0};
+ delete state[id];state[id]=rotation;
+ const ids=Object.keys(state);for(let i=0;i<ids.length-3000;i++)delete state[ids[i]];
+ memoryRotations=state;try{localStorage.setItem(rotationKey,JSON.stringify(state))}catch{}
+ return rotation;
+}
+function randomIndex(length,options){
+ const value=Number.isFinite(options.randomValue)?Math.max(0,Math.min(.999999999,options.randomValue)):Math.random();
+ if(!Number.isSafeInteger(options.randomCycle)||options.randomCycle<0)return Math.floor(value*length);
+ // Stable seeded permutation, stepped once each time this song is set as a new question.
+ const order=Array.from({length},(_,i)=>i);let seed=Math.floor(value*0x100000000)>>>0;
+ for(let i=length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=Math.floor(seed/0x100000000*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+ return order[options.randomCycle%length];
+}
 function excerpt(duration,options={},barSeconds=(60/170)*4){
  if(!(duration>0))throw Error('音源の長さを確認できません。');
  const available=Math.floor((duration+.001)/barSeconds);
@@ -12,7 +34,7 @@ function excerpt(duration,options={},barSeconds=(60/170)*4){
   let startBar=0;
   if(options.random){
    const last=Number.isFinite(options.start)?available-3:available-count-2;
-   startBar=Number.isFinite(options.start)?Math.max(1,Math.min(last,Math.round(options.start/barSeconds))):1+Math.floor((Number.isFinite(options.randomValue)?Math.max(0,Math.min(.999999999,options.randomValue)):Math.random())*(last));
+   startBar=Number.isFinite(options.start)?Math.max(1,Math.min(last,Math.round(options.start/barSeconds))):1+randomIndex(last,options);
   }else if(Number.isFinite(options.start))startBar=Math.max(0,Math.round(options.start/barSeconds));
   else if(options.excerpt==='custom')startBar=Math.max(0,Math.floor(Number(options.startBar)||1)-1);
   if(startBar>=available)throw Error('指定した開始小節が音源の長さを超えています。');
@@ -26,8 +48,7 @@ function excerpt(duration,options={},barSeconds=(60/170)*4){
     error.code='QUIZ_NO_START_BAR';
     throw error;
    }
-   const seed=Number.isFinite(options.randomValue)?Math.max(0,Math.min(.999999999,options.randomValue)):Math.random();
-   startBar=options.random?candidates[Math.floor(seed*candidates.length)]:candidates[0];
+   startBar=options.random?candidates[randomIndex(candidates.length,options)]:candidates[0];
   }
   const first=options.random?1:0,end=options.random?available-2:available;
   let bars=Math.min(count,end-startBar);
@@ -47,7 +68,9 @@ function excerpt(duration,options={},barSeconds=(60/170)*4){
    if(canPrepend&&(!canAppend||Math.random()<.5))startBar--;
    bars=previousBars+Number(canPrepend||canAppend);
   }
-  const start=startBar*barSeconds,seconds=Math.min(bars*barSeconds,duration-start);
+  const start=startBar*barSeconds;
+  if(options.throughEnd)return {start,duration:duration-start,bars:available-startBar,startBar:startBar+1,maxBars:available-first};
+  const seconds=Math.min(bars*barSeconds,duration-start);
   return {start,duration:seconds,bars,startBar:startBar+1,maxBars:end-first};
  }
  const requested=Math.max(.001,Number(options.seconds)||duration);
@@ -157,5 +180,5 @@ function sameBody(a,b){const group=s=>s.mainMelodyGroup||s.main_melody_group||s.
 
 function lyricsMatch(song,prompt){const body=key(maskName(mainLyrics(song).join('\n'),song)),asked=key(prompt);return !!asked&&body.includes(asked)}
 const isPitcherSong=song=>window.OuenkaSongRegistrationFlags?.pitcher(song)??[true,1,"1","true"].includes(song.is_pitcher_song??song.isPitcherSong);
-window.OuenkaQuizRules={chordPool,review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
+window.OuenkaQuizRules={nextExcerptRotation,chordPool,review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
 })();

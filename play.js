@@ -125,7 +125,7 @@ function syncMoreAudio(){if(!quiz)return;const b=$('quizMoreAudio'),max=quiz.pla
 async function hearQuestion(extend=false){
  if(!quiz||quiz.answered||['lyrics','blank'].includes(quiz.kind)||quiz.hearing)return;const current=quiz,token=++quizToken;quiz.hearing=true;setListening(false);$('quizReplay').disabled=true;syncMoreAudio();$('quizListenStatus').textContent='音源を読み込んでいます…';
  const wanted=quiz.revealedBars+(extend?1:0);
- try{const options=quiz.kind==='chord'?{mask:true,chordOnly:true,full:true}:{mask:true,minStartNotes:6,unit:'bars',bars:wanted,excerpt:quiz.excerpt,startBar:quiz.startBar,random:quiz.random,start:quiz.start,extendExcerpt:extend?quiz.playedExcerpt:null};
+ try{const options=quiz.kind==='chord'?{mask:true,chordOnly:true,full:true}:{mask:true,minStartNotes:6,unit:'bars',bars:wanted,excerpt:quiz.excerpt,startBar:quiz.startBar,random:quiz.random,...quiz.rotation,start:quiz.start,extendExcerpt:extend?quiz.playedExcerpt:null};
   const result=await audio.play(quiz.questions[quiz.at],{...options,onEnded:()=>{if(token===quizToken)setListening(false)}});
   if(token!==quizToken||!result)return;quiz.start=result.start;quiz.playedExcerpt=result;if(quiz.kind==='audio')quiz.revealedBars=result.bars;
   setListening(audio.state().playing);$('quizListenStatus').textContent=quiz.kind==='chord'?'コード進行を全編再生。正解で4点。':result.bars+'小節（第'+result.startBar+'〜'+(result.startBar+result.bars-1)+'小節）：正解で'+Math.max(0,5-result.bars)+'点';
@@ -152,7 +152,7 @@ function nextQuestion(){
  audio.stop();setListening(false);quizToken++;if(quiz.at>=quiz.questions.length){finishQuiz();return}
  quiz.answered=false;quiz.hearing=false;quiz.revealedBars=1;quiz.start=null;quiz.playedExcerpt=null;$('quizChoices').hidden=!!quiz.direct;$('quizSearchAnswer').hidden=!quiz.direct;$('quizAnswerQuery').value='';$('quizAnswerQuery').disabled=false;$('quizAnswerCandidates').replaceChildren();$('quizFeedback').hidden=true;$('quizListeningScene').hidden=['lyrics','blank'].includes(quiz.kind);updateQuizProgress();$('quizAnswer').textContent='';$('quizNext').hidden=true;$('quizAnswerPlay').hidden=true;$('quizQuestionReview').hidden=true;$('quizQuestionReview').disabled=false;$('quizReviewStop').hidden=true;$('quizReviewStatus').hidden=true;$('quizReviewStatus').textContent='';$('quizReplay').disabled=false;$('quizSkip').disabled=false;$('quizListenStatus').textContent='';$('audioStatus').textContent='';
  $('quizProgress').textContent='第 '+(quiz.at+1)+' 問 / '+quiz.questions.length;$('quizScore').textContent=quizScoreLabel();
- const correct=quiz.questions[quiz.at];$('quizBlankSong').hidden=quiz.kind!=='blank';$('quizBlankSong').textContent=quiz.kind==='blank'?correct.name+' ／ '+correct.team:'';const wrong=correct.quizAlternatives,options=shuffled([quiz.kind==='blank'?{name:correct.quizBlankAnswer}:correct,...wrong]);
+ const correct=quiz.questions[quiz.at];quiz.rotation=quiz.kind==='audio'&&quiz.random?window.OuenkaQuizRules.nextExcerptRotation(correct):{};$('quizBlankSong').hidden=quiz.kind!=='blank';$('quizBlankSong').textContent=quiz.kind==='blank'?correct.name+' ／ '+correct.team:'';const wrong=correct.quizAlternatives,options=shuffled([quiz.kind==='blank'?{name:correct.quizBlankAnswer}:correct,...wrong]);
  const lyricQuestion=quiz.kind==='lyrics';
  $('quizLyricActions').hidden=!lyricQuestion;
  $('quizAudioActions').hidden=lyricQuestion;

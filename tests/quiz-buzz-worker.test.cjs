@@ -64,5 +64,15 @@ const q={song:{name:'A',team:'T',productionNumber:'1',tempo:140},choices:['A','B
   await req('answer',a.token,1,{choice:0});state=await req('answer',b.token,1,{choice:0});
   assert.deepEqual(state.members.map(m=>m.score),[6,7]);
  }
+ // Every participant receives the host's rotation seed, cycle and audio grid for each question.
+ const seeded=await call('',{name:'host',settings:{version:2,kind:'audio'},questions:[{...q,randomValue:.42,randomCycle:3,song:{...q.song,mainStartBar:2}},{...q,randomValue:.42,randomCycle:4}]});
+ const member=await call('/'+seeded.code+'/join',{name:'member'});
+ const seededReq=(act,token,at,extra={})=>call('/'+seeded.code+'/'+act,{token,at,...extra});
+ let seededState=await seededReq('start',seeded.token,0);
+ assert.equal(seededState.question.randomValue,.42);assert.equal(seededState.question.randomCycle,3);
+ assert.equal(seededState.question.song.tempo,140);assert.equal(seededState.question.song.mainStartBar,2);
+ assert.deepEqual((await seededReq('state',member.token,0)).question,seededState.question);
+ await seededReq('answer',seeded.token,0,{choice:0});await seededReq('answer',member.token,0,{choice:0});
+ seededState=await seededReq('next',seeded.token,0);assert.equal(seededState.question.randomCycle,4);
  console.log('PASS Worker: fastest correct, faster wrong, one-shot, hidden other times, ties, skip, reset, one player, old quiz scoring');
 })().catch(e=>{console.error(e);process.exitCode=1});

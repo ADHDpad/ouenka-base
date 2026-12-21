@@ -48,7 +48,10 @@ async function play(song,options={}){
  stop();const token=epoch;timeline=null;controller=new AbortController();const signal=controller.signal;label=options.mask?'応援歌クイズ':song.name;let context;if(!options.mask)window.OuenkaTransport?.mount({state:()=>({busy:true,title:'音源を検索中…'}),stop:options.onStop||stop},{host:document.getElementById('playTransport')});
  try{
   context=await window.ouenkaAudioRecovery.consumeGestureContext();if(token!==epoch){context.close().catch(()=>{});return null}ctx=context;
-  song=window.OuenkaQuizMetadata?.merge(song)||song;const normal=!!options.mask;
+  const suppliedSong=song;song=window.OuenkaQuizMetadata?.merge(song)||song;
+  // For shared questions, every device must use the host's timing metadata.
+  if(options.sharedQuestion){song={...song,...(Number(suppliedSong.tempo)>0?{tempo:Number(suppliedSong.tempo)}:{}),...(Number(suppliedSong.mainStartBar)>0?{mainStartBar:Number(suppliedSong.mainStartBar)}:{})}}
+  const normal=!!options.mask;
   let buffers=options.registeredSingle?await playlistBuffers(context,song,signal):options.chordOnly?[await decode(context,song,'accompaniment.m4a',signal)]:await Promise.all([
    decode(context,song,normal?'melody.m4a':'audio.m4a',signal),
    normal?decode(context,song,'accompaniment.m4a',signal):decode(context,song,'intro_accompaniment.m4a',signal).catch(()=>decode(context,song,'accompaniment.m4a',signal))
