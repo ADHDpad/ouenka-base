@@ -14,7 +14,8 @@ dialog.innerHTML=`
    <legend>再生条件</legend>
    <div class="random-counts">
     <label>使用状況<select id="randomUseStatus"><option value="all">全曲</option><option value="active">使用中のみ</option><option value="ob">現在未使用のみ</option></select></label>
-    <label>指定方法<select id="randomMode"><option value="count">曲数</option><option value="time">時間（分）</option></select></label><label id="randomMinutesLabel" hidden>分数<input id="randomMinutes" type="number" min="1" step="1" value="10"></label><label id="randomCountLabel">曲数<input id="randomSongLimit" type="number" min="1" step="1" inputmode="numeric" placeholder="空欄なら全曲"></label>
+    <label>指定方法<select id="randomMode"><option value="count">曲数</option><option value="time">時間（分）</option></select></label><label id="randomMinutesLabel" hidden>分数<input id="randomMinutes" type="number" min="1" step="1" value="10"></label><label id="randomCountLabel">曲数<input id="randomSongLimit" type="number" min="1" step="1" inputmode="numeric" placeholder="空欄なら全曲" aria-controls="randomCountPresets"></label>
+    <div id="randomCountPresets" class="random-count-presets" role="group" aria-label="曲数の候補" hidden></div>
    </div>
   </fieldset>
   <button type="button" class="random-detail-tile random-detail-launch" id="randomDetailOpen"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1M18.4 5.6l-2.1 2.1m-8.6 8.6-2.1 2.1"/></svg><span>詳細設定<small id="randomDetailSummary"></small></span><span class="random-tile-value" aria-hidden="true">›</span></button>
@@ -22,6 +23,7 @@ dialog.innerHTML=`
  </div>
  <div class="random-options" id="randomDetail" hidden>
   <div class="random-detail-list">
+    <button type="button" class="random-detail-tile" data-random-option="favoriteOnly" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2-4.6-4.4 6.3-.9Z"/></svg><span>お気に入りのみ</span><span class="random-tile-value" aria-hidden="true">○</span></button>
     <button type="button" class="random-detail-tile" data-random-option="teams"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M5 5c5 3 5 11 0 14M19 5c-5 3-5 11 0 14"/></svg><span>球団指定</span><span class="random-tile-value" aria-hidden="true">›</span></button>
     <button type="button" class="random-detail-tile" data-random-option="keys"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><ellipse cx="6" cy="18" rx="3" ry="2"/><ellipse cx="18" cy="16" rx="3" ry="2"/></svg><span>キー指定</span><span class="random-tile-value" aria-hidden="true">›</span></button>
     <button type="button" class="random-detail-tile" data-random-option="onePerTeam" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h3M11 6h9M4 12h3M11 12h9M4 18h3M11 18h9"/></svg><span>各球団1曲ずつ再生</span><span class="random-tile-value" aria-hidden="true">○</span></button>
@@ -32,7 +34,6 @@ dialog.innerHTML=`
     <button type="button" class="random-detail-tile" data-random-option="exclude140" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 20h12L15 4H9L4 20h4M12 16l4-10"/><circle cx="12" cy="16" r="1"/></svg><span>テンポ140除く</span><span class="random-tile-value" aria-hidden="true">○</span></button>
     <button type="button" class="random-detail-tile" data-random-option="wrongOnly" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></svg><span>クイズで不正解のみ</span><span class="random-tile-value" aria-hidden="true">○</span></button>
     <button type="button" class="random-detail-tile" data-random-option="favoriteExclude" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2-4.6-4.4 6.3-.9Z"/></svg><span>お気に入り除く</span><span class="random-tile-value" aria-hidden="true">○</span></button>
-    <button type="button" class="random-detail-tile" data-random-option="favoriteOnly" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.8 5.7 6.3.9-4.6 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2-4.6-4.4 6.3-.9Z"/></svg><span>お気に入りのみ</span><span class="random-tile-value" aria-hidden="true">○</span></button>
   </div>
  </div>
  <div class="random-options" id="randomTeamsPage" hidden>
@@ -64,7 +65,38 @@ const validLimit=limit=>Number.isSafeInteger(limit)&&limit>0;
 $('randomSongLimit').value=validLimit(saved?.limit)?saved.limit:'';
 $('randomUseStatus').value=['active','ob'].includes(saved?.useStatus)?saved.useStatus:'all';
 $('randomMode').value=saved?.mode==='time'?'time':'count';$('randomMinutes').value=saved?.minutes||10;
-function syncMode(){const time=$('randomMode').value==='time';$('randomMinutesLabel').hidden=!time;$('randomCountLabel').hidden=time}
+const countInput=$('randomSongLimit'),countPresets=$('randomCountPresets');
+let restoringCountFocus=false;
+const presetButtons=Array.from({length:10},(_,index)=>{
+ const count=(index+1)*10,preset=document.createElement('button');
+ preset.type='button';preset.dataset.count=String(count);preset.textContent=count+'曲';
+ preset.onclick=event=>{
+  countInput.value=String(count);
+  closeCountPresets();persist();
+  if(event?.detail===0){restoringCountFocus=true;countInput.focus();restoringCountFocus=false;}
+  else countInput.blur();
+ };
+ return preset;
+});
+countPresets.replaceChildren(...presetButtons);
+function openCountPresets(){
+ if(restoringCountFocus||page!=='main'||$('randomMode').value==='time')return;
+ for(const preset of presetButtons)preset.dataset.selected=String(preset.dataset.count===countInput.value);
+ countPresets.hidden=false;
+}
+function closeCountPresets(){countPresets.hidden=true}
+countInput.addEventListener('focus',openCountPresets);
+countInput.addEventListener('click',openCountPresets);
+countInput.addEventListener('input',closeCountPresets);
+countInput.addEventListener('change',persist);
+countInput.addEventListener('keydown',event=>{
+ if(event.key==='Escape'&&!countPresets.hidden){event.preventDefault();event.stopPropagation();closeCountPresets();}
+});
+// Presets stay open while moving between the field and its buttons.
+for(const eventName of ['pointerdown','focusin'])dialog.addEventListener(eventName,event=>{
+ if(event.target!==countInput&&!countPresets.contains(event.target))closeCountPresets();
+});
+function syncMode(){const time=$('randomMode').value==='time';$('randomMinutesLabel').hidden=!time;$('randomCountLabel').hidden=time;closeCountPresets()}
 $('randomMode').onchange=syncMode;syncMode();
 const tiles=[...dialog.querySelectorAll('[data-random-option]')];
 const toggleMap={pitcherExclude:['pitcherMode','exclude'],pitcherOnly:['pitcherMode','only'],genericExclude:['genericMode','exclude'],genericOnly:['genericMode','only'],favoriteExclude:['favoriteMode','exclude'],favoriteOnly:['favoriteMode','only']};
@@ -81,7 +113,7 @@ function syncTiles(){
  $('randomDetailSummary').textContent=n?n+'件の条件を設定':'条件を指定';
 }
 function showPage(next){
- page=next;
+ closeCountPresets();page=next;
  for(const [key,id] of [['main','randomMain'],['detail','randomDetail'],['teams','randomTeamsPage'],['keys','randomKeysPage']]){
   $(id).hidden=key!==next;if(key===next)$(id).scrollTop=0;
  }

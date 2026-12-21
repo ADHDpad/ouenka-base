@@ -11,7 +11,9 @@ class E{
  replaceChildren(...n){this.children=n}
  showModal(){this.open=true}
  close(){this.open=false;this.events.close?.()}
- focus(){}
+ focus(){this.events.focus?.()}
+ blur(){}
+ contains(node){return this===node||this.children.some(child=>child.contains?.(node))}
 }
 els.randomSelectButton=mk('button');els.lineupTitle=mk('input');
 const document={getElementById:id=>els[id],createElement:mk,createTextNode:s=>({tag:'text',text:s,querySelectorAll:()=>[]}),body:mk('body'),querySelectorAll:()=>[]};
@@ -23,9 +25,19 @@ const context=vm.createContext({window,document,localStorage:{getItem:()=>saved,
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','song-key-filter.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','medley-random.js'),'utf8'),context);
 const d=document.body.children[0],tile=k=>d.tiles.find(t=>t.dataset.randomOption===k);
-assert.equal(d.tiles.length,11);assert(els.randomDetail.hidden);els.randomSelectButton.events.click();
+assert.equal(d.tiles.length,11);assert.equal(d.tiles[0].dataset.randomOption,'favoriteOnly');assert(els.randomDetail.hidden);assert(els.randomCountPresets.hidden);els.randomSelectButton.events.click();
 setImmediate(async()=>{
- assert(d.open);assert(!els.randomMedleyStart.disabled);els.randomDetailOpen.onclick();assert(!els.randomDetail.hidden&&els.randomMain.hidden);
+ assert(d.open);assert(!els.randomMedleyStart.disabled);
+ const count=els.randomSongLimit,presets=els.randomCountPresets;
+ assert.deepEqual(Array.from(presets.children,p=>[p.dataset.count,p.textContent]),Array.from({length:10},(_,i)=>[String((i+1)*10),((i+1)*10)+'曲']));
+ count.events.focus();assert(!presets.hidden);presets.children[4].onclick({detail:1});assert.equal(count.value,'50');assert(presets.hidden);assert.equal(JSON.parse(saved).limit,50);
+ count.events.click();assert(!presets.hidden);assert.equal(presets.children[4].dataset.selected,'true');
+ count.value='137';count.events.input();count.events.change();assert(presets.hidden);assert.equal(JSON.parse(saved).limit,137);
+ count.events.click();assert(!presets.hidden);d.events.pointerdown({target:els.randomDetailOpen});assert(presets.hidden);
+ count.events.click();els.randomMode.value='time';els.randomMode.onchange();assert(presets.hidden&&els.randomCountLabel.hidden);
+ els.randomMode.value='count';els.randomMode.onchange();count.events.click();assert(!presets.hidden);
+ count.value='';count.events.input();count.events.change();assert.equal(JSON.parse(saved).limit,null);
+ els.randomDetailOpen.onclick();assert(presets.hidden);assert(!els.randomDetail.hidden&&els.randomMain.hidden);
  tile('pitcherOnly').onclick();assert.equal(tile('pitcherOnly').attrs['aria-pressed'],'true');tile('pitcherExclude').onclick();assert.equal(tile('pitcherOnly').attrs['aria-pressed'],'false');
  tile('favoriteExclude').onclick();tile('favoriteOnly').onclick();assert.equal(tile('favoriteExclude').attrs['aria-pressed'],'false');assert.equal(tile('favoriteOnly').attrs['aria-pressed'],'true');
  tile('wrongOnly').onclick();tile('keys').onclick();assert(!els.randomKeysPage.hidden);
@@ -33,5 +45,5 @@ setImmediate(async()=>{
  els.randomDetailsDone.onclick();assert(!els.randomDetail.hidden);els.randomDetailsDone.onclick();assert(!els.randomMain.hidden);
  assert.deepEqual(JSON.parse(saved).keys,['C major']);assert.equal(JSON.parse(saved).favoriteMode,'only');
  await els.randomMedleyStart.onclick();assert.deepEqual(drawn.map(r=>r.name),['a']);assert(!d.open);
- console.log('PASS details navigation, toggle exclusivity, keys, settings persistence, and actual extraction');
+ console.log('PASS favorite-first order, ten count presets, manual entry >100, blank all, time mode, details navigation and extraction');
 });
