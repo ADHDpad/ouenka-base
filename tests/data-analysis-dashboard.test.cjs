@@ -7,6 +7,7 @@ const songs=Array.from({length:7},(_,i)=>({name:'選手'+i,team:'球団'+i,produ
 const window={OuenkaTeamColors:{get:name=>[name==='球団0'?'#e60000':'#0055bb','#ffffff','#000000']},OuenkaSongRegistrationFlags:{inUse:s=>s.active,pitcher:s=>s.pitcher},OuenkaCatalog:{load:async()=>songs},OuenkaFavorites:{list:()=>[songs[0]],key:s=>s.name},OuenkaStats:{currentSong:s=>s},addEventListener(){}};
 const document={getElementById:id=>{if(!doc[id])throw Error('missing DOM '+id);return doc[id]},createElement:t=>new E(t)};
 const context=vm.createContext({window,document,localStorage:{getItem:()=>JSON.stringify([{kind:'play',name:'選手0'},{kind:'play',name:'選手0'},{kind:'play',name:'対象外'}])},Intl,Option:function(n,v){this.value=v;this.text=n},console});
+vm.runInContext(fs.readFileSync(path.join(__dirname,'..','song-key-filter.js'),'utf8'),context);
 vm.runInContext(fs.readFileSync(path.join(__dirname,'..','data-analysis.js'),'utf8'),context);
 setImmediate(()=>{
  assert.equal(doc.analysisTotalNumber.textContent,'7');assert.equal(doc.analysisUsageRate.textContent,'57%');
@@ -28,6 +29,26 @@ setImmediate(()=>{
  assert.equal(favoriteCards[0].children[2].textContent,'1 / 1曲');
  assert.equal(favoriteCards[1].children[1].children[0].children[0].textContent,'0%');
  assert.equal(favoriteCards[1].children[1]['--favorite-angle'],'0deg');
+ const keys=window.OuenkaKeyFilter;
+ assert.equal(keys.keyOf({musical_key:'C# minor'}),'C♯ minor');
+ assert.equal(keys.keyOf({musical_key:'D♭ major'}),'D♭ major');
+ assert.equal(keys.keyOf({musical_key:'unknown'}),'未確定');assert.equal(keys.keyOf({}),'未登録');
+ const keyButtons=doc.analysisKeyButtons.children;
+ const c=keyButtons.find(b=>b.dataset.key==='C major'),d=keyButtons.find(b=>b.dataset.key==='D minor');
+ assert(c&&d);assert.equal(c['aria-pressed'],'false');
+ c.onclick();
+ assert.equal(c['aria-pressed'],'true');
+ assert.equal(doc.analysisTotalNumber.textContent,'1');
+ assert.equal(doc.analysisTeams.children[0].children[0].children[0].children[1].textContent,'1曲 · 100%');
+ assert.equal(doc.analysisFavoriteOverall.children[0].children[0].children[0].textContent,'100%');
+ assert.equal(doc.analysisFavorites.children[0].children.length,1);
+ assert.equal(doc.analysisKeys.children[0].children.length,2);
+ assert.equal(doc.analysisTeamKeys.children[0].children.length,7);
+ d.onclick();
+ assert.equal(c['aria-pressed'],'false');assert.equal(d['aria-pressed'],'true');
+ assert.equal(doc.analysisTotalNumber.textContent,'6');
+ assert.equal(doc.analysisFavoriteOverall.children[0].children[0].children[0].textContent,'0%');
+ d.onclick();assert.equal(doc.analysisTotalNumber.textContent,'7');
  doc.analysisTeam.value='球団0';doc.analysisTeam.events.change();
  assert.equal(doc.analysisTotalNumber.textContent,'1');assert.equal(doc.analysisUsageRate.textContent,'100%');assert.equal(doc.analysisFavorites.children[0].children.length,1);
  doc.analysisUse.value='inactive';doc.analysisUse.events.change();assert.equal(doc.analysisTotalNumber.textContent,'0');assert.equal(doc.analysisUsageRate.textContent,'—');assert.equal(doc.analysisTeams.children[0].textContent,'対象曲なし');assert.equal(doc.analysisFavorites.children[0].textContent,'対象曲なし');
@@ -36,5 +57,9 @@ setImmediate(()=>{
  assert.equal(pair.children[1].children[0].children[0].textContent,'50%');
  assert.equal(pair.children[1]['--favorite-angle'],'180deg');
  assert.equal(pair.children[2].textContent,'1 / 2曲');
- console.log('PASS dashboard team colors, 0/50/100% favorite donuts, filtered totals, and empty state');
+ const keyCard=doc.analysisTeamKeys.children[0].children[0];
+ assert.deepEqual(keyCard.children[2].children.map(item=>[item.children[1].textContent,item.children[2].textContent,item.children[3].textContent]),[['C','50%','1曲'],['Dm','50%','1曲']]);
+ c.onclick();assert.equal(doc.analysisTotalNumber.textContent,'1');assert.equal(doc.analysisTeamKeys.children[0].children[0].children[2].children.length,2);
+ doc.analysisUse.value='inactive';doc.analysisUse.events.change();assert.equal(doc.analysisTotalNumber.textContent,'0');assert.equal(doc.analysisFavoriteOverall.children[0].children[0].children[0].textContent,'—');
+ console.log('PASS dashboard key toggles, team composition, 0/50/100% favorite donuts, independent team key distribution, filters and empty state');
 });
