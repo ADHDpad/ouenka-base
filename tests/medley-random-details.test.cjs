@@ -38,10 +38,11 @@ setImmediate(async()=>{
  els.randomMode.value='count';els.randomMode.onchange();count.events.click();assert(!presets.hidden);
  count.value='';count.events.input();count.events.change();assert.equal(JSON.parse(saved).limit,null);
  els.randomDetailOpen.onclick();assert(presets.hidden);assert(!els.randomDetail.hidden&&els.randomMain.hidden);
+ tile('keys').onclick();assert.deepEqual(Array.from(els.randomKeyChecks.children,el=>el.children[1].text),['C（1曲）','Dm（1曲）']);els.randomDetailsDone.onclick();
  tile('pitcherOnly').onclick();assert.equal(tile('pitcherOnly').attrs['aria-pressed'],'true');tile('pitcherExclude').onclick();assert.equal(tile('pitcherOnly').attrs['aria-pressed'],'false');
  tile('favoriteExclude').onclick();tile('favoriteOnly').onclick();assert.equal(tile('favoriteExclude').attrs['aria-pressed'],'false');assert.equal(tile('favoriteOnly').attrs['aria-pressed'],'true');
  tile('wrongOnly').onclick();tile('keys').onclick();assert(!els.randomKeysPage.hidden);
- const choices=els.randomKeyChecks.querySelectorAll('input');assert.equal(choices.length,2);assert.deepEqual(Array.from(els.randomKeyChecks.children,el=>[el.children[0].value,el.children[1].text]),[['C major','C'],['D minor','Dm']]);choices.find(x=>x.value==='D minor').checked=false;choices.find(x=>x.value==='D minor').onchange();
+ const choices=els.randomKeyChecks.querySelectorAll('input');assert.equal(choices.length,2);assert.deepEqual(Array.from(els.randomKeyChecks.children,el=>[el.children[0].value,el.children[1].text]),[['C major','C（1曲）'],['D minor','Dm（0曲）']]);choices.find(x=>x.value==='D minor').checked=false;choices.find(x=>x.value==='D minor').onchange();
  els.randomDetailsDone.onclick();assert(!els.randomDetail.hidden);els.randomDetailsDone.onclick();assert(!els.randomMain.hidden);
  assert.deepEqual(JSON.parse(saved).keys,['C major']);assert.equal(JSON.parse(saved).favoriteMode,'only');
  await els.randomMedleyStart.onclick();assert.deepEqual(drawn.map(r=>r.name),['a']);assert(!d.open);

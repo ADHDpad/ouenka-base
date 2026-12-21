@@ -46,6 +46,7 @@ dialog.innerHTML=`
  <div class="random-options" id="randomKeysPage" hidden>
   <fieldset>
    <legend>対象キー</legend>
+   <p class="random-note">現在の抽出条件に合う候補曲数（曲数・時間・各球団1曲の上限適用前）</p>
    <div class="random-key-actions"><button type="button" id="randomKeyAll">全選択</button><button type="button" id="randomKeyNone">全解除</button></div>
    <div id="randomKeyChecks"></div>
   </fieldset>
@@ -128,7 +129,7 @@ $('randomDetailOpen').onclick=()=>{if(!drawing)showPage('detail')};
 $('randomSettingsBack').onclick=goBack;$('randomDetailsDone').onclick=goBack;
 for(const tile of tiles)tile.onclick=()=>{
  const key=tile.dataset.randomOption;
- if(key==='teams'||key==='keys'){showPage(key);return;}
+ if(key==='teams'||key==='keys'){if(key==='keys'&&songs)keyOptions();showPage(key);return;}
  const pair=toggleMap[key];if(pair)options[pair[0]]=options[pair[0]]===pair[1]?'all':pair[1];
  else options[key]=!options[key];
  syncTiles();persist();
@@ -140,8 +141,9 @@ function syncKeys(){
  syncTiles();persist();
 }
 function keyOptions(){
+ const counts=policy.countByKey(songs,{...options,teams:checks().filter(x=>x.checked).map(x=>x.value),useStatus:$('randomUseStatus').value},selectionDependencies());
  const keys=[...new Set(songs.map(policy.keyOf))].sort((a,b)=>a==='unknown'?1:b==='unknown'?-1:a.localeCompare(b,'ja'));
- const elements=keys.map(key=>{const label=document.createElement('label');label.className='random-check';const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=options.keys===null||options.keys.includes(key);input.onchange=syncKeys;label.append(input,document.createTextNode(key==='unknown'?'未登録・未確定':window.OuenkaKeyFilter.label(key)));return label;});
+ const elements=keys.map(key=>{const label=document.createElement('label');label.className='random-check';const input=document.createElement('input');input.type='checkbox';input.value=key;input.checked=options.keys===null||options.keys.includes(key);input.onchange=syncKeys;const name=key==='unknown'?'未登録・未確定':window.OuenkaKeyFilter.label(key);label.append(input,document.createTextNode(name+'（'+(counts.get(key)||0)+'曲）'));return label;});
  $('randomKeyChecks').replaceChildren(...elements);
 }
 $('randomKeyAll').onclick=()=>{keyChecks().forEach(x=>x.checked=true);syncKeys()};
@@ -172,19 +174,22 @@ button.addEventListener('click',()=>{showPage('main');dialog.showModal();if(!son
 dialog.addEventListener('close',()=>{persist();showPage('main')});
 dialog.addEventListener('cancel',event=>{if(page!=='main'){event.preventDefault();goBack()}});
 dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
-function choose(source,teams,limit,include140,favoritesOnly=false,useStatus='all',excludePitchers=false,includeGeneric=false){
- const detail=typeof include140==='object'?include140:policy.migrate({include140,favoritesOnly,excludePitchers,includeGeneric});
- const conditions={...detail,teams,limit,useStatus:typeof include140==='object'?detail.useStatus:useStatus};
+function selectionDependencies(){
  const fav=window.OuenkaFavorites,book=window.OuenkaSongbook;
  const favorites=new Set(fav.list().map(fav.key));
  const records=book?.all()||{};
  const current=song=>window.OuenkaStats?.currentSong?.(song)||song;
- return policy.choose(source,conditions,{
+ return {
   team:getTeam,name:getName,norm,japan,excluded:s=>window.OuenkaRandomSettings.excluded(s),
   inUse:s=>window.OuenkaSongRegistrationFlags.inUse(s),pitcher:s=>window.OuenkaSongRegistrationFlags.pitcher(s),
   tempo:s=>window.OuenkaLineupTempo.tempo(s),favorite:s=>favorites.has(fav.key(current(s))),
   wrong:s=>['lyrics','audio','chord','blank'].some(kind=>records[book?.key(current(s))]?.quizResults?.[kind]===false)
- });
+ };
+}
+function choose(source,teams,limit,include140,favoritesOnly=false,useStatus='all',excludePitchers=false,includeGeneric=false){
+ const detail=typeof include140==='object'?include140:policy.migrate({include140,favoritesOnly,excludePitchers,includeGeneric});
+ const conditions={...detail,teams,limit,useStatus:typeof include140==='object'?detail.useStatus:useStatus};
+ return policy.choose(source,conditions,selectionDependencies());
 }
 $('randomMedleyStart').onclick=async()=>{
  const countInput=$('randomSongLimit');
