@@ -705,6 +705,17 @@ html.plan-screen #creatorContent main{max-width:850px;padding-bottom:100px}
 #planList .plan-actions button.secondary{background:#fff!important;color:#18334d!important}
 #planList .plan-actions button.plan-delete{background:#fff!important;color:#a32424!important}
 #planList .plan-actions button.plan-move{flex:0 0 44px;min-width:44px;font-size:20px;padding:4px!important}
+
+/* Manual order: use the same grip-and-placeholder interaction as the 1-9 list. */
+#planList .plan-card.plan-card-manual{grid-template-columns:24px minmax(0,1fr) 40px}
+#planList .plan-drag-handle{grid-column:3;grid-row:1;align-self:start;display:flex!important;align-items:center;justify-content:center;width:40px;min-width:40px;min-height:44px;padding:0!important;margin:0!important;border:0!important;border-radius:8px!important;background:#edf3f7!important;color:#41576a!important;box-shadow:none!important;font-size:25px!important;font-weight:700;line-height:1;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#planList .plan-drag-handle:active{cursor:grabbing}
+#planList .plan-drag-handle:disabled{opacity:.3;cursor:default}
+#planList .plan-drag-handle:focus-visible{outline:2px solid #0877b7;outline-offset:2px}
+#planList .plan-drag-placeholder{border:2px dashed #60788d;border-radius:12px;background:rgba(11,47,85,.08);box-sizing:border-box}
+#planList .plan-card.plan-drag-ghost{position:fixed!important;z-index:2147483647!important;pointer-events:none!important;margin:0!important;opacity:.96;box-shadow:0 14px 30px rgba(7,29,51,.3);box-sizing:border-box}
+body.plan-reordering,body.plan-reordering *{user-select:none!important;-webkit-user-select:none!important;cursor:grabbing!important}
+
 #planList .plan-empty{margin:6px 0;padding:24px 12px;text-align:center;background:#fff;border:1px dashed #bccddd;border-radius:12px;color:#52697d}
 .plan-edit-dialog{width:min(480px,94vw);max-height:85dvh;overflow:auto;border:0;border-radius:14px;padding:18px;background:#fff;color:#173451}
 .plan-edit-dialog::backdrop{background:#071d3388}
@@ -793,7 +804,7 @@ GarageBand ZIPと応援歌音源を選択して、選手情報を共通データ
  <p id="planStatus" role="status" class="plan-count"></p>
  <p id="planFeedback" role="status" hidden></p>
  <div class="plan-bulk"><button type="button" id="planSelectAll" class="secondary">表示中を全選択</button><button type="button" id="planClearSelection" class="secondary">選択解除</button><button type="button" id="planDeleteSelected" disabled>選択削除（0件）</button></div>
- <p id="planReorderHelp">↑・↓ で登録予定順を変更できます。</p>
+ <p id="planReorderHelp">右端の ☰ をつかんで上下にドラッグすると登録予定順を変更できます。↑・↓ でも移動できます。</p>
  <div id="planList" role="list" aria-label="登録予定の選手"></div>
 </section>
 <div id="newModeGuide" class="mode-guide">新しい選手・新しい応援歌を登録します。下のフォームへ入力してください。</div>
@@ -3403,7 +3414,7 @@ document.addEventListener('DOMContentLoaded',()=>{
 </script>
 <style>.clear-audio-file{display:inline-flex;align-items:center;justify-content:center;margin:8px 0;padding:8px 12px;min-height:40px;border:1px solid #a6bfd7;border-radius:6px;font:700 14px system-ui;cursor:pointer}</style>
 
-<script defer src="access-counts.js?v=20261126"></script><script src="register-lyric-search.js?v=20261217-ocr"></script><script>
+<script defer src="access-counts.js?v=20261126"></script><script src="register-lyric-search.js?v=20261217-ocr"></script><script src="registration-plan-drag.js?v=20261221"></script><script>
 window.RegistrationPlans=(()=>{
 'use strict';
 const key='ouenka-registration-plans-v1',e=id=>document.getElementById(id),norm=v=>String(v??'').normalize('NFKC').replace(/[\s・･]/g,'').toLowerCase();
@@ -3431,7 +3442,7 @@ const normalizeTeam=value=>resolveTeam(value)||String(value??'').trim();
 
 let rows=[],active=null;const selected=new Set();
 const screen=e('registrationPlans'),planHash='#registrationPlans';
-let openedFromForm=false,formScroll=0,previousHash='',isPlanScreen=false;
+let openedFromForm=false,formScroll=0,previousHash='',isPlanScreen=false,planDrag=null;
 const searchNorm=v=>norm(v).replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60));
 function parseUsage(value){
  if(value===true||value===1)return true;
@@ -3470,6 +3481,7 @@ function clean(p){
 }
 function setHash(hash){const target=location.pathname+location.search+hash;if(window.OuenkaNavigation?.setHash)window.OuenkaNavigation.setHash(target);else history.replaceState(null,'',target);}
 function displayScreen(show){
+ if(!show)planDrag?.cancel();
  isPlanScreen=show;screen.hidden=!show;document.documentElement.classList.toggle('plan-screen',show);
  document.title=(show?'応援歌登録予定一覧':'応援歌データ登録')+' | OUENKA BASE';
 }
@@ -3523,6 +3535,15 @@ function visible(){
  if(sort==='active')result.sort((a,b)=>(usageOf(a)===true?0:usageOf(a)===false?1:2)-(usageOf(b)===true?0:usageOf(b)===false?1:2));
  return result;
 }
+function commitPlanDrag(originalIds,orderedIds){
+ if(e('planSort').value!=='manual')return;
+ try{
+  const currentIds=visible().map(p=>String(p.id));
+  if(currentIds.length!==originalIds.length||currentIds.some((id,i)=>id!==originalIds[i]))throw Error('表示条件を確認して、もう一度お試しください。');
+  const next=window.OuenkaRegistrationPlanDrag.reorderVisibleRows(rows,currentIds,orderedIds);
+  if(next){save(next);feedback('登録予定順を保存しました。');}
+ }catch(err){feedback('並び替えの保存に失敗：'+err.message);}
+}
 function movePlan(id,delta){
  if(e('planSort').value!=='manual')return;
  const shown=visible(),i=shown.findIndex(p=>p.id===id),other=shown[i+delta];
@@ -3558,7 +3579,8 @@ function editPlan(p){
 }
 function badge(text,state){const b=document.createElement('span');b.className='plan-badge';b.dataset.state=state;b.textContent=text;return b;}
 function render(){
- const list=e('planList');list.replaceChildren();const shown=visible(),manual=e('planSort').value==='manual';
+ planDrag?.cancel();
+ const list=e('planList');list.replaceChildren();const shown=visible(),manual=e('planSort').value==='manual',draggable=manual&&!!planDrag;
  e('planReorderHelp').hidden=!manual;
  for(const [i,p] of shown.entries()){
   const card=document.createElement('article');card.className='plan-card';card.dataset.id=p.id;card.setAttribute('role','listitem');
@@ -3576,7 +3598,24 @@ function render(){
   if(!p.done)actions.append(button('入力する',()=>apply(p)));
   actions.append(button('編集',()=>editPlan(p),'secondary'),button('削除',()=>{if(confirm(p.player_name+' を予定一覧から削除しますか？'))try{save(rows.filter(x=>x.id!==p.id));feedback('削除しました。')}catch(err){feedback('削除に失敗：'+err.message)}},'plan-delete'));
   if(manual){const up=button('↑',()=>movePlan(p.id,-1),'secondary plan-move plan-move-up'),down=button('↓',()=>movePlan(p.id,1),'secondary plan-move plan-move-down');up.disabled=i===0;down.disabled=i===shown.length-1;up.setAttribute('aria-label',p.player_name+'を上へ移動');down.setAttribute('aria-label',p.player_name+'を下へ移動');actions.append(up,down);}
-  card.append(check,info,actions);list.append(card);
+  card.append(check,info);
+  if(draggable){
+   card.classList.add('plan-card-manual');
+   const handle=button('☰',null,'plan-drag-handle');
+   handle.disabled=shown.length<2;
+   handle.setAttribute('aria-label',p.player_name+'をドラッグして移動（上下キーでも移動できます）');
+   handle.title='ドラッグして移動';
+   handle.onkeydown=ev=>{
+    if(!['ArrowUp','ArrowDown'].includes(ev.key))return;
+    ev.preventDefault();
+    const delta=ev.key==='ArrowUp'?-1:1;
+    movePlan(p.id,delta);
+    const current=[...list.querySelectorAll('.plan-card')].find(c=>c.dataset.id===String(p.id));
+    current?.querySelector('.plan-drag-handle')?.focus({preventScroll:true});
+   };
+   card.append(handle);
+  }
+  card.append(actions);list.append(card);
  }
  if(!shown.length){const empty=document.createElement('p');empty.className='plan-empty';empty.textContent=rows.length?'条件に一致する選手がいません。':'登録予定の選手はいません。JSONを取り込んで追加できます。';list.append(empty);}
  for(const id of selected)if(!rows.some(p=>p.id===id))selected.delete(id);
@@ -3604,6 +3643,7 @@ e('planDeleteSelected').onclick=()=>{if(selected.size&&confirm('選択した'+se
 for(const id of ['planSearch','planFilter','planUsageFilter'])e(id).addEventListener(id==='planSearch'?'input':'change',()=>{selected.clear();render()});
 e('planSort').onchange=render;
 e('planExport').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({version:1,players:rows},null,2)],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download='ouenka-registration-plans.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+planDrag=window.OuenkaRegistrationPlanDrag?.install(e('planList'),{canDrag:()=>isPlanScreen&&e('planSort').value==='manual',commit:commitPlanDrag})||null;
 displayScreen(location.hash===planHash);render();
 return {match(name){
  active=null;formFeedback('');const q=norm(name);if(!q)return;
