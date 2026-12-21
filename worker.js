@@ -1198,7 +1198,7 @@ async function handleQuizRoom(request,env){
    await env.DB.prepare('DELETE FROM quiz_rooms WHERE expires <= ?').bind(now).run();
    for(let i=0;i<5;i++){
     const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(8)),code=Array.from(bytes,b=>alphabet[b&31]).join(''),token=crypto.randomUUID(),id=crypto.randomUUID(),expires=now+7200000;
-    const room={code,host:id,expires,stage:'lobby',at:0,settings,questions,members:[{id,token,name,score:0}],answers:{},buzzes:{}};
+    const room={code,host:id,expires,stage:'lobby',at:0,settings,questions,members:[{id,token,name,score:0}],answers:{},hints:{},buzzes:{}};
     const result=await env.DB.prepare('INSERT OR IGNORE INTO quiz_rooms (code,data,revision,expires) VALUES (?,?,0,?)').bind(code,JSON.stringify(room),expires).run();
     if(result.meta?.changes)return reply({...view(room,token),token},201);
    }fail('ルームを作成できませんでした。もう一度お試しください。',503);
@@ -1236,7 +1236,7 @@ async function handleQuizRoom(request,env){
     }
    }
    if(action==='reveal')reveal();
-   if(action==='next'&&room.stage==='reveal'){if(room.at+1===room.questions.length)room.stage='finished';else{room.at++;room.answers={};room.buzzes={};room.stage='question'}}
+   if(action==='next'&&room.stage==='reveal'){if(room.at+1===room.questions.length)room.stage='finished';else{room.at++;room.answers={};room.hints={};room.buzzes={};room.stage='question'}}
    if(action==='leave'){
     if(me.id===room.host){room.endedEarly=room.stage!=='finished';room.stage='finished'}else{room.members=room.members.filter(m=>m.id!==me.id);delete room.answers[me.id];if(room.buzzes)delete room.buzzes[me.id];if(room.stage==='question'&&room.members.every(m=>room.answers[m.id]))reveal()}
    }
