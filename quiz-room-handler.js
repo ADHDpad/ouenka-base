@@ -20,7 +20,7 @@ async function handleQuizRoom(request,env){
    const q=room.questions[room.at],revealed=room.stage==='reveal'||room.stage==='finished';
    return {ok:true,code:room.code,stage:room.stage,at:room.at,total:room.questions.length,expires:room.expires,host:me.id===room.host,me:me.id,settings:room.settings,endedEarly:!!room.endedEarly,
     members:room.members.map(m=>({id:m.id,name:m.name,score:m.score,answered:!!room.answers[m.id],choice:revealed?room.answers[m.id]?.choice:undefined,correct:revealed?!!correctAnswer(room,room.answers[m.id]):undefined})),
-    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,correct:revealed?q.correct:undefined}:null};
+    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,randomCycle:q.randomCycle,correct:revealed?q.correct:undefined}:null};
   };
   if(url.pathname===base){
    if(!name)fail('参加名を入力してください。');
@@ -46,8 +46,9 @@ async function handleQuizRoom(request,env){
     const hints=modern&&settings.kind==='lyrics'&&Array.isArray(q.hints)?q.hints.slice(0,5-lyricLines).map(h=>({
      prompt:String(h?.prompt||'').slice(0,8000),accepted:names(h?.accepted)
     })):[];
-    return {song:cleanSong(q.song),prompt:String(q.prompt||'').slice(0,8000),choices,correct:q.correct,
-     lyricLines,hints,accepted:names(q.accepted),randomValue:Math.random()};
+    return {song:{...cleanSong(q.song),...(settings.kind==='audio'?{tempo:Number(q.song?.tempo)===140?140:170,mainStartBar:Math.max(1,Math.min(128,Math.floor(Number(q.song?.mainStartBar)||1)))}:{})},prompt:String(q.prompt||'').slice(0,8000),choices,correct:q.correct,
+     lyricLines,hints,accepted:names(q.accepted),randomValue:Number.isFinite(q.randomValue)&&q.randomValue>=0&&q.randomValue<1?q.randomValue:Math.random(),
+     ...(Number.isSafeInteger(q.randomCycle)&&q.randomCycle>=0&&q.randomCycle<=2147483647?{randomCycle:q.randomCycle}:{})};
    });
    await env.DB.prepare('DELETE FROM quiz_rooms WHERE expires <= ?').bind(now).run();
    for(let i=0;i<5;i++){

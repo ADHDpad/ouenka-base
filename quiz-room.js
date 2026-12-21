@@ -17,7 +17,7 @@
  async function fetchCatalog(){const r=await fetch('https://ouenka-base-data.ninzin5600.workers.dev/songs',{cache:'no-store',signal:AbortSignal.timeout(30000)});if(!r.ok)throw Error('応援歌の一覧を読み込めませんでした。');const d=await r.json();if(!Array.isArray(d.songs))throw Error('応援歌の一覧を確認できませんでした。');catalog=d.songs.filter(s=>!['1','true'].includes(String(s.is_generic??s.isGeneric??'').trim().toLowerCase())).map(raw=>{const s=window.OuenkaQuizMetadata?.merge(raw)||raw;return {...s,name:String(s.player_name||s.name||''),productionNumber:String(s.production_number||s.productionNumber||1),team:String(s.team||''),lyrics:String(s.lyrics||''),isActive:['現在使用','現役','1','true'].includes(String(s.player_type??s.active??'').trim())}}).filter(s=>s.name);window.OuenkaTeamMulti.init('room',[...new Set(catalog.map(s=>s.team).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ja')));return catalog}
  function settings(){
   const value=id=>$(id).value,startBar=Number(value('roomStartBar'));
-  if(!$('roomBuzzEnabled').checked&&value('roomKind')==='audio'&&value('roomExcerpt')==='custom'&&(!Number.isInteger(startBar)||startBar<1||startBar>128))throw Error('開始小節を1〜128の整数で入力してください。');
+  if(value('roomKind')==='audio'&&value('roomExcerpt')==='custom'&&(!Number.isInteger(startBar)||startBar<1||startBar>128))throw Error('開始小節を1〜128の整数で入力してください。');
   return {version:2,kind:value('roomKind'),buzz:$('roomBuzzEnabled').checked===true,answerMode:value('roomKind')==='chord'?'choices':value('roomAnswerMode'),unit:'bars',bars:1,
    excerpt:value('roomExcerpt'),startBar,lyricLines:Number(value('roomLyricLines')),teams:window.OuenkaTeamMulti.get('room'),team:'',active:value('roomActive'),excludePitchers:$('roomExcludePitchers').checked};
  }
@@ -52,7 +52,8 @@
     const wrong=lyric?lyric.alternatives:needed?rules.audioAlternatives(song,candidates,needed,{matchTempo:true}):[];
     if(wrong.length!==needed)continue;
     const options=shuffle([song,...wrong]);
-    questions.push({song:{name:song.name,team:song.team,productionNumber:song.productionNumber,...(config.buzz?{tempo:Number(song.tempo||song.bpm)===140?140:170,mainStartBar:Number(song.mainStartBar||song.main_start_bar)||1}:{})},prompt:lyric?.prompt||'',
+    questions.push({song:{name:song.name,team:song.team,productionNumber:song.productionNumber,...((config.kind==='audio'||config.buzz)?{tempo:Number(song.tempo||song.bpm)===140?140:170,mainStartBar:Number(song.mainStartBar||song.main_start_bar)||1}:{})},prompt:lyric?.prompt||'',
+     ...(config.kind==='audio'&&config.excerpt==='random'?rules.nextExcerptRotation(song):{}),
      lyricLines:lyric?.count,hints:lyric?lyricHints(song,lyric,config.answerMode==='search'?catalog:pool):[],
      accepted:config.kind==='audio'&&config.answerMode==='search'?[...new Set(catalog.filter(other=>rules.sameBody(song,other)).map(other=>other.name))]:[],
      choices:options.map(s=>s.name),correct:options.indexOf(song)});
@@ -67,7 +68,7 @@
   const r=practice,q=r.questions[r.at],revealed=r.stage==='reveal'||r.stage==='finished',answer=r.answer;
   return {ok:true,code:r.code,token:r.token,stage:r.stage,at:r.at,total:r.questions.length,expires:r.expires,host:true,me:'practice',settings:r.settings,practice:true,hintLevel:1,
    members:[{id:'practice',name:r.name,score:r.score,answered:!!answer,buzzMs:r.buzzMs,choice:revealed?answer?.choice:undefined,correct:revealed?!!answer?.correct:undefined,awarded:revealed?answer?.awarded||0:undefined}],
-   question:r.stage!=='lobby'?{song:q.song,prompt:q.hints?.[0]?.prompt??q.prompt??'',lyricLines:q.lyricLines??r.settings.lyricLines,canExtendLyrics:false,choices:r.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,correct:revealed?q.correct:undefined}:null};
+   question:r.stage!=='lobby'?{song:q.song,prompt:q.hints?.[0]?.prompt??q.prompt??'',lyricLines:q.lyricLines??r.settings.lyricLines,canExtendLyrics:false,choices:r.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,randomCycle:q.randomCycle,correct:revealed?q.correct:undefined}:null};
  }
  function practiceReveal(){
   const r=practice;if(r.stage!=='question')return;
@@ -183,7 +184,7 @@
   $('roomBuzzRulesText').textContent=kind==='lyrics'?'「出題を開始」で歌詞を表示し、その瞬間からタイムを計測します。':kind==='chord'?'「出題を開始」で伴奏音源を流します。読み込み時間を除き、各参加者の再生開始からタイムを計測します。':'「出題を開始」でメロディーを流します。読み込み時間を除き、各参加者の再生開始からタイムを計測します。';
   $('roomChordPoints').hidden=$('roomLyricPoints').hidden=early;
   for(let i=1;i<=4;i++)$('roomLyricOption'+i).textContent=i+'フレーズ'+(early?'':'（正解で'+(5-i)+'点）');
-  $('roomAudioSettings').hidden=kind!=='audio'||early;$('roomLyricsSettings').hidden=kind!=='lyrics';$('roomChordSettings').hidden=kind!=='chord';
+  $('roomAudioSettings').hidden=kind!=='audio';$('roomAudioScoring').textContent=early?'選んだ出題位置から曲の終わりまで再生します。わかった瞬間に早押ししてください。':'最初は1小節。正解で4点。わからない時は「1小節追加して再生」で前後に1小節追加します。追加1小節ごとに1点減り、5小節以上は0点です。';$('roomLyricsSettings').hidden=kind!=='lyrics';$('roomChordSettings').hidden=kind!=='chord';
   $('roomStartBarField').hidden=$('roomExcerpt').value!=='custom';$('roomRandomHint').hidden=$('roomExcerpt').value!=='random';
   $('roomChoiceCount').closest('label').hidden=$('roomAnswerMode').value==='search';
  }
@@ -209,8 +210,10 @@
   const token=++audioEpoch,question=current.question,settings=current.settings;
   const level=(current.hintLevel||1)+(extend?1:0);
   if(settings.buzz&&(buzzStartedAt!==null||buzzLocalElapsed!==null||Number.isInteger(meOf(current)?.buzzMs)))return;
-  const options=settings.buzz?{mask:true,full:true,chordOnly:settings.kind==='chord',onScheduled:({startAt})=>{if(token===audioEpoch){buzzStartedAt=startAt;saveBuzzClock();updateBuzz();}}}:settings.kind==='chord'?{mask:true,chordOnly:true,full:true}:{...settings,
-   minStartNotes:6,bars:settings.version===2?level:settings.bars,random:settings.excerpt==='random',randomValue:question.randomValue,fixedRandomStart:settings.version===2,growFromOne:settings.version===2,mask:true,start:settings.version===2?undefined:played?.start};
+  const onScheduled=settings.buzz?({startAt})=>{if(token===audioEpoch){buzzStartedAt=startAt;saveBuzzClock();updateBuzz();}}:undefined;
+  const options=settings.kind==='chord'?{mask:true,chordOnly:true,full:true,onScheduled}:{...settings,
+   minStartNotes:6,bars:settings.buzz?1:settings.version===2?level:settings.bars,random:settings.excerpt==='random',randomValue:question.randomValue,randomCycle:question.randomCycle,
+   fixedRandomStart:settings.version===2,growFromOne:settings.version===2&&!settings.buzz,throughEnd:!!settings.buzz,sharedQuestion:true,mask:true,onScheduled,start:settings.version===2?undefined:played?.start};
   hearing=true;render(current);$('roomAudioStatus').textContent='音源を読み込んでいます…';
   try{
    const result=await audio.play(question.song,options);
@@ -220,7 +223,7 @@
    if(token!==audioEpoch)return;
    $('roomAudioStatus').textContent=settings.buzz?'出題中：わかったら早押し！':settings.kind==='chord'?'コード進行を全編再生。正解で4点。':settings.version===2?
     result.bars+'小節：正解で'+Math.max(0,5-current.hintLevel)+'点':'再生中。同じ区間を何度でも聴けます。';
-  }catch(error){if(token===audioEpoch){if(settings.buzz&&buzzLocalElapsed===null){buzzStartedAt=null;saveBuzzClock();}$('roomAudioStatus').textContent=settings.buzz?'音源を読み込めませんでした。もう一度試してください。':error.message||'再生できませんでした。'}}
+  }catch(error){if(token===audioEpoch){if(settings.buzz&&buzzLocalElapsed===null){buzzStartedAt=null;saveBuzzClock();}$('roomAudioStatus').textContent=error.code==='QUIZ_NO_START_BAR'?error.message:settings.buzz?'音源を読み込めませんでした。もう一度試してください。':error.message||'再生できませんでした。'}}
   finally{if(token===audioEpoch){hearing=false;if(current)render(current)}}
  }
  async function reviewExcerpt(){
@@ -229,7 +232,7 @@
   hearing=true;render(current);
   $('roomAudioStatus').textContent='音源を読み込んでいます…';
   try{
-   const result=await audio.play(current.question.song,{mask:true,chordOnly:kind==='chord',replayExcerpt:excerpt});
+   const result=await audio.play(current.question.song,{mask:true,chordOnly:kind==='chord',sharedQuestion:true,replayExcerpt:excerpt});
    if(token!==audioEpoch||!result)return;
    const first=excerpt.startBar,last=first+excerpt.bars-1;
    $('roomAudioStatus').textContent=kind==='chord'?'出題箇所はコード進行の全編です。':Number.isFinite(first)?'出題箇所は本編の第'+first+(first===last?'小節':'〜第'+last+'小節')+'です。':'出題された区間を再生中です。';
