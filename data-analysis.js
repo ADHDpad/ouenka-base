@@ -62,34 +62,52 @@
     return [...counts].sort(([a,x],[b,y]) => y-x || a.localeCompare(b,'ja',{numeric:true}));
   }
 
-  function showTable(id, label, groups, total) {
+  const shortTeams = {
+    '読売ジャイアンツ':'巨人','阪神タイガース':'阪神','横浜DeNAベイスターズ':'DeNA',
+    '広島東洋カープ':'広島','中日ドラゴンズ':'中日','東京ヤクルトスワローズ':'ヤクルト',
+    '北海道日本ハムファイターズ':'日本ハム','東北楽天ゴールデンイーグルス':'楽天',
+    '埼玉西武ライオンズ':'西武','千葉ロッテマリーンズ':'ロッテ','オリックス・バファローズ':'オリックス',
+    '福岡ソフトバンクホークス':'ソフトバンク'
+  };
+  function showBars(id, label, groups, total) {
     const target = $(id);
-    if (!groups.length) {
-      target.replaceChildren(element('p','該当する応援歌はありません。'));
+    if (!groups.length || !total) {
+      const empty=element('p','対象曲なし');
+      empty.className='analysis-empty';
+      target.replaceChildren(empty);
       return;
     }
-    const table = element('table');
-    table.setAttribute('aria-label', label + 'の曲数');
-    const head = table.createTHead().insertRow();
-    for (const text of [label,'割合','曲数']) {
-      const cell = element('th',text);
-      cell.scope = 'col';
-      head.append(cell);
+    const makeList = entries => {
+      const list = element('ul');
+      list.className='chart-list';
+      list.setAttribute('aria-label',label+'の曲数');
+      for (const [name,count] of entries) {
+        const item=element('li');
+        const line=element('div');
+        line.className='chart-line';
+        const title=element('span',id==='analysisTeams'?(shortTeams[name]||name):name);
+        title.className='chart-name';
+        title.title=name;
+        title.setAttribute('aria-label',name);
+        const amount=element('span',countLabel.format(count)+'曲');
+        amount.className='chart-count';
+        line.append(title,amount);
+        const track=element('progress');
+        track.max=total;
+        track.value=count;
+        track.setAttribute('aria-label',name+' '+count+'曲、'+Math.round(count/total*100)+'%');
+        item.append(line,track);list.append(item);
+      }
+      return list;
+    };
+    const children=[makeList(groups.slice(0,5))];
+    if(groups.length>5){
+      const rest=element('details');rest.className='chart-rest';
+      const summary=element('summary','残り'+(groups.length-5)+'件を表示');
+      rest.append(summary,makeList(groups.slice(5)));
+      children.push(rest);
     }
-    const body = table.createTBody();
-    for (const [name,count] of groups) {
-      const row = body.insertRow();
-      const title = element('th',name);
-      title.scope = 'row';
-      const progress = element('progress');
-      progress.max = total;
-      progress.value = count;
-      progress.setAttribute('aria-label', name + ' ' + Math.round(count/total*100) + '%');
-      const track = element('td');
-      track.append(progress);
-      row.append(title,track,element('td',countLabel.format(count)+'曲'));
-    }
-    target.replaceChildren(table);
+    target.replaceChildren(...children);
   }
 
   function showRows(id, columns, rows, empty = '該当する応援歌はありません。') {
@@ -131,14 +149,15 @@
       pitchers.map(song => [song.name,teamName(song),song.productionNumber]));
 
     const favoriteKeys = new Set(favorites.list().map(favorites.key));
-    const favoriteCounts = new Map(group(filtered.filter(song => favoriteKeys.has(favorites.key(stats.currentSong(song)))),teamName));
+    const favoriteSongs = filtered.filter(song => favoriteKeys.has(favorites.key(stats?.currentSong?.(song) || song)));
+    const favoriteCounts = new Map(group(favoriteSongs,teamName));
     const rates = group(filtered,teamName).map(([name,total]) => ({
       name,total,count:favoriteCounts.get(name) ?? 0
     })).sort((a,b) => b.count/b.total - a.count/a.total || b.count-a.count);
     showRows('analysisFavorites',['球団','お気に入り / 対象曲','割合'],rates.map(({name,total,count}) =>
       [name,`${count} / ${total}曲`,`${(count/total*100).toFixed(1)}%`]));
 
-    showTable('analysisKeys','キー',group(filtered,song =>
+    showBars('analysisKeys','キー',group(filtered,song =>
       song.musical_key === 'unknown' ? '未確定' : song.musical_key || '未登録'),filtered.length);
     const names = new Set(filtered.map(song => song.name.normalize('NFKC').trim()));
     const plays = group(playEvents().map(event => event.name.normalize('NFKC').trim())
@@ -147,6 +166,7 @@
       '対象曲の再生履歴はありません。');
 
     renderLyrics(filtered);
+    return {favorites:favoriteSongs.length,plays:plays.reduce((sum,[,count])=>sum+count,0)};
   }
 
   function render() {
@@ -154,17 +174,29 @@
       (usage.value === 'all' || inUse(song) === (usage.value === 'active')));
     const active = filtered.filter(inUse).length;
     const total = filtered.length;
+    const rate = total ? Math.round(active / total * 100) : 0;
+    $('analysisTotalNumber').textContent=countLabel.format(total);
+    const scope = [team.value||'全球団',usage.value==='active'?'使用中のみ':usage.value==='inactive'?'現在未使用のみ':'全曲'];
+    $('analysisScope').textContent=scope.join(' ・ ');
+    $('analysisUsageRate').textContent=total?rate+'%':'—';
+    const ring=$('analysisUsageRing');
+    ring.style.setProperty('--usage-angle',(rate*3.6)+'deg');
+    ring.setAttribute('aria-label',total?'使用中の割合 '+rate+'%（'+active+'曲）':'対象曲なし');
+    showBars('analysisTeams','球団',group(filtered,song => song.team || '球団未設定'),total);
+    const extra=renderExtra(filtered);
     const metrics = [
-      ['登録曲数',total], ['使用中',active], ['現在未使用',total-active]
+      ['使用中',active,'曲','active'],
+      ['現在未使用',total-active,'曲','inactive'],
+      ['お気に入り',extra.favorites,'曲','favorite'],
+      ['再生回数',extra.plays,'回','plays']
     ];
-    totals.replaceChildren(...metrics.map(([label,count]) => {
-      const metric = element('div');
-      metric.append(element('dt',label), element('dd',countLabel.format(count)+'曲'));
+    $('analysisMetrics').replaceChildren(...metrics.map(([label,count,unit,kind]) => {
+      const metric=element('div');metric.dataset.kind=kind;
+      const value=element('dd');value.append(element('strong',countLabel.format(count)),element('span',unit));
+      metric.append(element('dt',label),value);
       return metric;
     }));
-    showTable('analysisTeams','球団',group(filtered,song => song.team || '球団未設定'),total);
-    renderExtra(filtered);
-    totals.hidden = breakdowns.hidden = $('analysisExtra').hidden = false;
+    totals.hidden = breakdowns.hidden = $('analysisMetrics').hidden = $('analysisExtra').hidden = false;
     status.textContent = total ? '' : '絞り込み条件に合う応援歌はありません。';
   }
 
