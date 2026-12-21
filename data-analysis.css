@@ -265,3 +265,56 @@ html body .analysis-dashboard .key-filter-buttons .key-filter-button[aria-presse
 .team-key-legend strong { margin-left:auto; font-weight:700; }
 .team-key-legend small { color:var(--dashboard-muted); font-size:10px; }
 .team-key-dot { width:9px; height:9px; flex:none; border-radius:3px; }
+
+/* Individually collapsible sections. Closing a section does not reset its filters. */
+.analysis-dashboard .analysis-fold > summary {
+  display:flex; align-items:center; gap:8px; list-style:none; min-height:44px;
+  padding:8px 0; cursor:pointer; font-size:14px; font-weight:750;
+}
+.analysis-dashboard .analysis-fold > summary::-webkit-details-marker { display:none; }
+.analysis-dashboard .analysis-fold > summary::after {
+  content:''; width:8px; height:8px; border-right:2px solid currentColor;
+  border-bottom:2px solid currentColor; transform:rotate(-45deg);
+  flex:none; margin-left:auto; margin-right:4px;
+}
+.analysis-dashboard .analysis-fold[open] > summary::after { transform:rotate(45deg); }
+.analysis-dashboard .key-filter-section { padding-top:0; }
+.analysis-dashboard .key-filter-section > summary .fold-selection {
+  margin-left:auto; font-size:12px; color:var(--dashboard-muted); font-weight:650;
+}
+.analysis-dashboard .key-filter-section > summary::after { margin-left:4px; }
+.analysis-dashboard .key-filter-section[open] .key-filter-buttons { margin-bottom:4px; }
+.analysis-dashboard .analysis-extra .analysis-fold { padding:0 14px; }
+.analysis-dashboard .analysis-extra .analysis-fold[open] { padding-bottom:14px; }
+@media(min-width:768px) {
+  .analysis-dashboard .analysis-extra .analysis-fold { padding-inline:20px; }
+  .analysis-dashboard .analysis-fold > summary { font-size:16px; }
+}
+
+/* Small anchored note matching the songbook's quiz-rate detail. */
+.analysis-detail-hint { margin:0; font-size:12px; color:var(--dashboard-muted); }
+.analysis-dashboard .analysis-detail-trigger {
+  cursor:pointer; touch-action:pan-y; -webkit-touch-callout:none;
+  -webkit-user-select:none; user-select:none;
+}
+.analysis-dashboard .analysis-detail-trigger:focus-visible { outline:2px solid var(--dashboard-accent,#0877b7); outline-offset:2px; border-radius:5px; }
+html body #analysisSongDetail {
+  position:fixed; z-index:10010; width:max-content; min-width:min(210px,calc(100vw - 16px));
+  max-width:min(310px,calc(100vw - 16px)); max-height:calc(100dvh - 16px); overflow:auto;
+  padding:10px 12px; box-sizing:border-box; border:1px solid #cbd5dc; border-radius:9px;
+  background:#fff!important; color:#153451!important; box-shadow:0 5px 20px rgba(15,38,61,.19);
+  font:14px/1.5 system-ui,sans-serif;
+}
+#analysisSongDetail .analysis-song-detail-top { display:flex; align-items:center; gap:10px; justify-content:space-between; padding-bottom:5px; border-bottom:1px solid #e4e9ee; }
+#analysisSongDetail .analysis-song-detail-heading { font-size:13px; overflow-wrap:anywhere; }
+html body #analysisSongDetail .analysis-song-detail-dismiss {
+  flex:0 0 30px; width:30px; min-height:30px; height:30px; line-height:1; padding:0;
+  background:#edf2f6!important; color:#153451!important; border:0!important; border-radius:5px; font-size:18px;
+}
+#analysisSongDetail .analysis-song-detail-count { font-size:12px; color:#526b81; margin:7px 0 4px; }
+#analysisSongDetail .analysis-song-detail-list { margin:0; padding-left:19px; }
+#analysisSongDetail .analysis-song-detail-list li { padding:7px 0; overflow-wrap:anywhere; }
+#analysisSongDetail .analysis-song-detail-list li+li { border-top:1px solid #e4e9ee; }
+#analysisSongDetail .analysis-song-detail-list strong { display:block; font-size:14px; }
+#analysisSongDetail .analysis-song-detail-list small { display:block; font-size:11px; color:#526b81; }
+#analysisSongDetail .analysis-song-detail-hint { font-size:11px; color:#526b81; margin:6px 0 0; }
