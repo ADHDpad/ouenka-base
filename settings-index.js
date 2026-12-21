@@ -41,6 +41,15 @@ for(const [kind,title] of [['japan','日本代表設定'],['allstar','オール�
  link.href='team-editions.html?edit=1&kind='+kind;section.append(heading,link);admin.append(section);
 }
 window.OuenkaExplanationSettings?.install(admin);
+// Ouenka ZIP importer admin entry (local Windows utility).
+if(!document.getElementById('localZipImportSettings')){
+ const localZipImport=document.createElement('section');
+ localZipImport.id='localZipImportSettings';
+ localZipImport.className='card';
+ localZipImport.innerHTML='<h2>追加選手ZIP登録ツール</h2><div class="share-body"><p>一括公開用ZIPの音源を、Windowsの応援歌BASEデータフォルダに追加します。</p><a class="settings-data-link" download="ouenka-base-windows-import.zip" href="./ouenka-base-windows-import.zip">Windows用登録ツールをダウンロード ›</a><ol><li>ダウンロードしたZIPを展開して start.bat を開く。</li><li>一括公開用ZIPと応援歌BASEのルートフォルダを選択する。</li><li>追加対象を確認し、登録を実行する。</li></ol><p class="share-note">既存曲は上書きしません。登録後のGitHubへの公開・選手情報登録は従来の手順で行ってください。iPhone・iPadではWindowsツールを起動できません。</p></div>';
+ const reviewLink=document.getElementById('publicationReviewSettings');
+ if(reviewLink && reviewLink.parentElement===admin)reviewLink.after(localZipImport);else admin.append(localZipImport);
+}
 const groups=[];let count=0;for(const [panel,label]of [[user,'ユーザー向け設定'],[admin,'管理者用設定']]){const items=[];for(const section of panel.querySelectorAll(':scope > section,:scope > .card,:scope > .titlebar-settings')){const title=section.querySelector('h2,.cardhead,h3');if(!title)continue;if(!section.id)section.id='settingsItem'+(++count);items.push({id:section.id,title:title.textContent.trim(),panel})}groups.push({label,items})}
 groups[1].items.unshift({id:'dataRegistration',title:'データ登録・編集を開く',panel:admin},{id:'registrationPlansLink',title:'応援歌登録予定一覧',panel:admin});
 const toolbar=document.createElement('div');toolbar.className='settings-detail-toolbar';toolbar.hidden=true;const back=document.createElement('button');back.type='button';back.textContent='‹ 設定項目一覧';const headerBack=header.querySelector('.back');const heading=header.querySelector('.brand');window.addEventListener('click',event=>{if(!index.hidden||!event.target.closest?.('header :is(.back,#sharedBackButton)'))return;event.preventDefault();event.stopImmediatePropagation();showIndex()},true);toolbar.append(back);const tabs=main.querySelector('.settings-tabs');tabs.hidden=true;tabs.before(index,toolbar);
@@ -111,7 +120,7 @@ if(paletteGrid&&paletteFavorites){
 }
 const hiddenFromSettings=new Set(['uniformNumberHistory']);
 function list(destination){for(const group of groups){const h=document.createElement('h3');h.textContent=group.label;destination.append(h);const nav=document.createElement('nav');nav.setAttribute('aria-label',group.label+'の項目');for(const item of group.items){if(hiddenFromSettings.has(item.id))continue;const b=document.createElement('button');b.type='button';const title=document.createElement('span');title.textContent=({'ホームのメニューバーに表示するボタン':'ホームメニューボタン設定','1-9・メドレーのタイトルバーに表示するボタン':'1-9・メドレーのボタン設定','端末間でお気に入りを共有':'お気に入りの共有','端末間で応援歌図鑑を共有':'応援歌図鑑の共有','球団の初期カラー（歌詞カード・挿絵）':'球団の初期カラー設定'})[item.title]||item.title;b.setAttribute('aria-label',item.title);const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(title,arrow);b.onclick=()=>jump(item);nav.append(b)}destination.append(nav)}}
-const descriptions=[[/データ登録/,'応援歌の新規登録・既存データの編集','folder-plus'],[/予定一覧/,'追加予定の選手を確認・編集','list'],[/配色|カラー/,'表示色やグラデーションを変更','palette'],[/同期|共有/,'端末間で設定やデータを共有','sync'],[/チェック|確認/,'登録内容や設定を確認','check'],[/メニュー|タイトルバー/,'表示する操作ボタンを設定','menu'],[/年度|背番号/,'選手情報と使用履歴を管理','calendar'],[/キー|前奏|モード|音源/,'応援歌の音楽設定を管理','music'],[/報告|リクエスト/,'届いた報告や要望を確認','message']];
+const descriptions=[[/追加選手ZIP登録ツール/,'Windowsのデータフォルダへ音源を一括追加','folder-plus'],[/データ登録/,'応援歌の新規登録・既存データの編集','folder-plus'],[/予定一覧/,'追加予定の選手を確認・編集','list'],[/配色|カラー/,'表示色やグラデーションを変更','palette'],[/同期|共有/,'端末間で設定やデータを共有','sync'],[/チェック|確認/,'登録内容や設定を確認','check'],[/メニュー|タイトルバー/,'表示する操作ボタンを設定','menu'],[/年度|背番号/,'選手情報と使用履歴を管理','calendar'],[/キー|前奏|モード|音源/,'応援歌の音楽設定を管理','music'],[/報告|リクエスト/,'届いた報告や要望を確認','message']];
 const paths={'folder-plus':'M3 7h7l2 2h9v11H3z M12 12v5 M9.5 14.5h5',list:'M8 6h13 M8 12h13 M8 18h13 M3 6h1 M3 12h1 M3 18h1',palette:'M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a3 3 0 0 0 3-3c0-4-4-7-9-7z M7 9h.1 M11 6h.1 M16 8h.1',sync:'M20 7H5l4-4 M4 17h15l-4 4 M20 7v5 M4 17v-5',check:'M5 12l4 4L19 6',menu:'M4 6h16 M4 12h16 M4 18h16',calendar:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16',music:'M9 18V5l12-2v13 M9 18a3 2 0 1 1-3-2c2 0 3 1 3 2 M21 16a3 2 0 1 1-3-2c2 0 3 1 3 2',message:'M4 4h16v13H9l-5 4z',settings:'M12 3v18 M3 12h18 M6 6l12 12 M18 6L6 18'};
 const tabbar=document.createElement('div');tabbar.className='settings-category-tabs';tabbar.setAttribute('role','tablist');index.append(tabbar);
 const panels=[];
