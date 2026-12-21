@@ -14,6 +14,10 @@
   const stats = window.OuenkaStats;
   const keys=window.OuenkaKeyFilter;
   let songs = [], selectedKey = '';
+  const details=window.OuenkaAnalysisDetails;
+  const detail=(target,title,rows,options={})=>details?.attach(target,{title,rows,hint:options.hint},options);
+  const playHint='再生履歴は選手名単位です。同じ名前の別制作番号は候補として表示します。';
+  const normalizedName=value=>String(value??'').normalize('NFKC').trim();
   const segmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter('ja',{granularity:'word'}) : null;
   const wordCache = new Map();
   const commonWords = new Set('この その あの どの これ それ あれ こと もの ため よう ここ そこ いる ある なる する できる です ます ない たい そして から まで でも'.split(' '));
@@ -45,7 +49,8 @@
       y.occurrences-x.occurrences || y.songs-x.songs || a.localeCompare(b,'ja'));
     showRows('analysisLyrics',['単語','使用曲数','登場回数'],ranked.slice(0,30).map(([word,count]) =>
       [word,countLabel.format(count.songs)+'曲',countLabel.format(count.occurrences)+'回']),
-      '対象曲に集計できる歌詞がありません。');
+      '対象曲に集計できる歌詞がありません。',
+      word=>({title:'歌詞「'+word+'」を含む曲',rows:()=>filtered.filter(song=>lyricWords(song.lyrics).includes(word))}));
   }
 
   function element(tag, text) {
@@ -73,6 +78,10 @@
   const percent=(count,total)=>total?Number((count/total*100).toFixed(1))+'%':'—';
   const teamName=song=>song.team||'球団未設定';
 
+  function scopeSongs(){
+    return songs.filter(song=>(!team.value||song.team===team.value)&&
+      (usage.value==='all'||inUse(song)===(usage.value==='active')));
+  }
   function buildKeyButtons() {
     const choices=['',...keys.options(songs)];
     if(!choices.includes(selectedKey))selectedKey='';
@@ -88,6 +97,7 @@
         for(const other of buttons)other.setAttribute('aria-pressed',String(other.dataset.key===selectedKey));
         render();
       };
+      detail(button,key?keys.label(key)+'の応援歌':'全キーの応援歌',()=>scopeSongs().filter(song=>keys.matches(song,key)),{preserveClick:true});
       return button;
     });
     $('analysisKeyButtons').replaceChildren(...buttons);
@@ -115,7 +125,7 @@
       const heading=element('strong',shortTeams[name]||name);heading.title=name;
       head.append(heading,element('span',countLabel.format(rows.length)+'曲'));
       const bar=element('div');bar.className='team-key-stack';
-      bar.setAttribute('aria-hidden','true');
+      detail(head,(shortTeams[name]||name)+'の応援歌',rows);
       const legend=element('ul');legend.className='team-key-legend';
       for(const [key,count] of group(rows,keys.keyOf)){
         const shade=keyColors.get(key)||'#8293a0';
@@ -123,10 +133,14 @@
         segment.style.setProperty('flex-grow',String(count));
         segment.style.setProperty('background-color',shade);
         segment.title=key+' '+percent(count,rows.length);
+        const matches=()=>rows.filter(song=>keys.keyOf(song)===key);
+        const title=(shortTeams[name]||name)+'｜'+keys.label(key);
+        detail(segment,title,matches,{pointerOnly:true});
         bar.append(segment);
         const item=element('li');
         const dot=element('span');dot.className='team-key-dot';dot.style.setProperty('background-color',shade);
         item.append(dot,element('span',keys.label(key)),element('strong',percent(count,rows.length)),element('small',countLabel.format(count)+'曲'));
+        detail(item,title,matches);
         legend.append(item);
       }
       card.append(head,bar,legend);grid.append(card);
@@ -134,7 +148,7 @@
     target.replaceChildren(grid);
   }
 
-  function showBars(id, label, groups, total) {
+  function showBars(id, label, groups, total, source, labelOf) {
     const target = $(id);
     if (!groups.length || !total) {
       const empty=element('p','対象曲なし');
@@ -165,7 +179,9 @@
         track.max=total;
         track.value=count;
         track.setAttribute('aria-label',name+' '+count+'曲、'+Math.round(count/total*100)+'%');
-        item.append(line,track);list.append(item);
+        item.append(line,track);
+        detail(item,(id==='analysisTeams'?(shortTeams[name]||name):keys.label(name))+'の応援歌',()=>source.filter(song=>labelOf(song)===name));
+        list.append(item);
       }
       return list;
     };
@@ -179,7 +195,7 @@
     target.replaceChildren(...children);
   }
 
-  function showRows(id, columns, rows, empty = '該当する応援歌はありません。') {
+  function showRows(id, columns, rows, empty = '該当する応援歌はありません。', detailForRow) {
     const target = $(id);
     if (!rows.length) {
       target.replaceChildren(element('p',empty));
@@ -193,10 +209,12 @@
       head.append(cell);
     }
     const body = table.createTBody();
-    for (const [label,...values] of rows) {
+    for (const [index,[label,...values]] of rows.entries()) {
       const title = element('th',label);
       title.scope = 'row';
-      body.insertRow().append(title,...values.map(value => element('td',value)));
+      const row=body.insertRow();row.append(title,...values.map(value => element('td',value)));
+      const info=detailForRow?.(label,index);
+      if(info)detail(row,info.title,info.rows,{hint:info.hint});
     }
     target.replaceChildren(table);
   }
@@ -210,7 +228,7 @@
     }
   }
 
-  function showFavoriteRings(rates) {
+  function showFavoriteRings(rates,favoriteSongs) {
     const target=$('analysisFavorites');
     if(!rates.length){
       const empty=element('p','対象曲なし');
@@ -242,6 +260,7 @@
       const countLabelText=element('div',countLabel.format(count)+' / '+countLabel.format(total)+'曲');
       countLabelText.className='favorite-ring-count';
       item.append(label,ring,countLabelText);
+      detail(item,(shortTeams[name]||name)+'のお気に入り',()=>favoriteSongs.filter(song=>teamName(song)===name));
       grid.append(item);
     }
     target.replaceChildren(grid);
@@ -251,7 +270,8 @@
     const pitchers = filtered.filter(song => window.OuenkaSongRegistrationFlags.pitcher(song) &&
       !['1','true'].includes(String(song.is_generic ?? song.isGeneric ?? '').trim().toLowerCase()));
     showRows('analysisPitchers',['選手','球団','制作番号'],
-      pitchers.map(song => [song.name,teamName(song),song.productionNumber]));
+      pitchers.map(song => [song.name,teamName(song),song.productionNumber]),undefined,
+      (name,index)=>({title:name+'の応援歌',rows:[pitchers[index]]}));
 
     const favoriteKeys = new Set(favorites.list().map(favorites.key));
     const favoriteSongs = filtered.filter(song => favoriteKeys.has(favorites.key(stats?.currentSong?.(song) || song)));
@@ -259,7 +279,7 @@
     const rates = group(filtered,teamName).map(([name,total]) => ({
       name,total,count:favoriteCounts.get(name) ?? 0
     })).sort((a,b) => b.count/b.total - a.count/a.total || b.count-a.count);
-    showFavoriteRings(rates);
+    showFavoriteRings(rates,favoriteSongs);
     const overall=$('analysisFavoriteOverall');
     const overallRate=percent(favoriteSongs.length,filtered.length);
     const ring=element('div');ring.className='favorite-team-ring';
@@ -272,24 +292,31 @@
     summary.append(element('strong',(selectedKey?keys.label(selectedKey):'全キー')+'のお気に入り割合'),
       element('span',countLabel.format(favoriteSongs.length)+' / '+countLabel.format(filtered.length)+'曲'));
     overall.replaceChildren(ring,summary);
-    const names = new Set(filtered.map(song => song.name.normalize('NFKC').trim()));
-    const plays = group(playEvents().map(event => event.name.normalize('NFKC').trim())
+    detail(overall,(selectedKey?keys.label(selectedKey):'全キー')+'のお気に入り',favoriteSongs);
+    const names = new Set(filtered.map(song => normalizedName(song.name)));
+    const plays = group(playEvents().map(event => normalizedName(event.name))
       .filter(name => names.has(name)),name => name);
+    const playNames=new Set(plays.map(([name])=>name));
+    const playSongs=filtered.filter(song=>playNames.has(normalizedName(song.name)));
     showRows('analysisPlays',['選手','再生回数'],plays.map(([name,count]) => [name,countLabel.format(count)+'回']),
-      '対象曲の再生履歴はありません。');
+      '対象曲の再生履歴はありません。',
+      name=>({title:name+'の再生履歴に該当する曲',rows:()=>playSongs.filter(song=>normalizedName(song.name)===name),hint:playHint}));
 
     renderLyrics(filtered);
-    return {favorites:favoriteSongs.length,plays:plays.reduce((sum,[,count])=>sum+count,0)};
+    return {favorites:favoriteSongs.length,favoriteSongs,playSongs,plays:plays.reduce((sum,[,count])=>sum+count,0)};
   }
 
   function render() {
-    const base = songs.filter(song => (!team.value || song.team === team.value) &&
-      (usage.value === 'all' || inUse(song) === (usage.value === 'active')));
+    details?.close();
+    const base=scopeSongs();
     const filtered=base.filter(song=>keys.matches(song,selectedKey));
-    showBars('analysisKeys','キー',group(base,keys.keyOf),base.length);
+    $('analysisKeySelection').textContent=selectedKey?keys.label(selectedKey):'全キー';
+    showBars('analysisKeys','キー',group(base,keys.keyOf),base.length,base,keys.keyOf);
     showTeamKeys(base);
     $('analysisTeamScope').textContent=selectedKey?keys.label(selectedKey)+'の球団構成比':'対象曲全体の球団構成比';
-    const active = filtered.filter(inUse).length;
+    const activeSongs=filtered.filter(inUse),inactiveSongs=filtered.filter(song=>!inUse(song));
+    const active=activeSongs.length;
+    detail($('analysisTotalDetail'),'登録曲数',filtered);
     const total = filtered.length;
     const rate = total ? Math.round(active / total * 100) : 0;
     $('analysisTotalNumber').textContent=countLabel.format(total);
@@ -300,18 +327,20 @@
     const ring=$('analysisUsageRing');
     ring.style.setProperty('--usage-angle',(rate*3.6)+'deg');
     ring.setAttribute('aria-label',total?'使用中の割合 '+rate+'%（'+active+'曲）':'対象曲なし');
-    showBars('analysisTeams','球団',group(filtered,song => song.team || '球団未設定'),total);
+    detail(ring,'使用中の応援歌'+(total?'（'+rate+'%）':''),activeSongs);
+    showBars('analysisTeams','球団',group(filtered,teamName),total,filtered,teamName);
     const extra=renderExtra(filtered);
     const metrics = [
-      ['使用中',active,'曲','active'],
-      ['現在未使用',total-active,'曲','inactive'],
-      ['お気に入り',extra.favorites,'曲','favorite'],
-      ['再生回数',extra.plays,'回','plays']
+      ['使用中',active,'曲','active',activeSongs],
+      ['現在未使用',total-active,'曲','inactive',inactiveSongs],
+      ['お気に入り',extra.favorites,'曲','favorite',extra.favoriteSongs],
+      ['再生回数',extra.plays,'回','plays',extra.playSongs]
     ];
-    $('analysisMetrics').replaceChildren(...metrics.map(([label,count,unit,kind]) => {
+    $('analysisMetrics').replaceChildren(...metrics.map(([label,count,unit,kind,rows]) => {
       const metric=element('div');metric.dataset.kind=kind;
       const value=element('dd');value.append(element('strong',countLabel.format(count)),element('span',unit));
       metric.append(element('dt',label),value);
+      detail(metric,kind==='plays'?'再生履歴に該当する曲':label+'の応援歌',rows,{hint:kind==='plays'?playHint:undefined});
       return metric;
     }));
     totals.hidden = breakdowns.hidden = $('analysisMetrics').hidden = $('analysisExtra').hidden = false;
@@ -340,5 +369,6 @@
   team.addEventListener('change',render);
   usage.addEventListener('change',render);
   retry.addEventListener('click',load);
+  for(const id of ['analysisKeyFilter','analysisFavoritePanel','analysisTeamKeyPanel'])$(id).addEventListener('toggle',()=>details?.close());
   load();
 })();
