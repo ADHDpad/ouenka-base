@@ -36,26 +36,57 @@
 #randomMedleyDialog .random-heading #randomSettingsBack { font-size: 28px; line-height: 1; }
 #randomMedleyDialog .random-options { padding-bottom: 12px; }
 #randomMedleyDialog .random-detail-list { display: grid; gap: 8px; }
+/* A solid, high contrast palette for each condition; darker fill means selected. */
 html body #randomMedleyDialog button.random-detail-tile {
  display: grid !important; grid-template-columns: 27px minmax(0,1fr) auto;
  align-items: center; gap: 10px; text-align: left; width: 100%; min-height: 49px;
- padding: 10px 13px !important; border: 1px solid #d7e1e9 !important;
- border-radius: 8px !important; background: #fff !important; color: #17324b !important;
+ padding: 10px 13px !important;
+ border: 1px solid var(--random-tile-border,#b3d1ea) !important;
+ border-radius: 8px !important; background: var(--random-tile-bg,#eaf3fc) !important;
+ color: var(--random-tile-ink,#174978) !important;
  box-shadow: none !important; font-size: 15px; font-weight: 700;
 }
-#randomMedleyDialog .random-detail-tile svg { display: block; color: #54758d; }
-#randomMedleyDialog .random-tile-value {
- color: #688092; font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap;
+#randomMedleyDialog .random-detail-tile[data-random-option="teams"] {
+ --random-tile-bg: #eaf3fc; --random-tile-ink: #174978; --random-tile-on: #23639b; --random-tile-border: #b3d1ea;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="keys"] {
+ --random-tile-bg: #f2edfa; --random-tile-ink: #553579; --random-tile-on: #674392; --random-tile-border: #d3c0e9;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="onePerTeam"] {
+ --random-tile-bg: #e6f5ed; --random-tile-ink: #155a45; --random-tile-on: #18705e; --random-tile-border: #addac7;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="pitcherExclude"],
+#randomMedleyDialog .random-detail-tile[data-random-option="pitcherOnly"] {
+ --random-tile-bg: #fff0e4; --random-tile-ink: #823d17; --random-tile-on: #9a4a1d; --random-tile-border: #e8c29f;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="genericExclude"],
+#randomMedleyDialog .random-detail-tile[data-random-option="genericOnly"] {
+ --random-tile-bg: #e5f5f7; --random-tile-ink: #155268; --random-tile-on: #11667e; --random-tile-border: #acd9e1;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="exclude140"] {
+ --random-tile-bg: #edf0f5; --random-tile-ink: #34465d; --random-tile-on: #465a72; --random-tile-border: #c2cbd8;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="wrongOnly"] {
+ --random-tile-bg: #fcebef; --random-tile-ink: #84283b; --random-tile-on: #a23446; --random-tile-border: #ebbdc7;
+}
+#randomMedleyDialog .random-detail-tile[data-random-option="favoriteExclude"],
+#randomMedleyDialog .random-detail-tile[data-random-option="favoriteOnly"] {
+ --random-tile-bg: #fff4d8; --random-tile-ink: #785019; --random-tile-on: #94611b; --random-tile-border: #e8d09a;
+}
+html body #randomMedleyDialog .random-detail-tile svg { display: block; color: inherit !important; }
+html body #randomMedleyDialog .random-tile-value {
+ color: inherit !important; font-size: 13px; font-weight: 750; text-align: right; white-space: nowrap;
 }
 html body #randomMedleyDialog button.random-detail-tile[aria-pressed="true"] {
- background: #edf5fa !important; border-color: var(--site-main,#1769a7) !important;
- color: #123e60 !important;
+ background: var(--random-tile-on,#23639b) !important;
+ border-color: var(--random-tile-on,#23639b) !important;
+ color: #fff !important;
 }
-#randomMedleyDialog .random-detail-tile[aria-pressed="true"] .random-tile-value { color: #116fa7; font-size: 21px; }
-#randomMedleyDialog .random-detail-tile[aria-pressed="true"] svg { color: #116fa7; }
+#randomMedleyDialog .random-detail-tile[aria-pressed="true"] .random-tile-value { font-size: 21px; }
+#randomMedleyDialog .random-detail-tile:focus-visible { outline: 3px solid var(--random-tile-on,#23639b); outline-offset: 2px; }
 #randomMedleyDialog button.random-detail-tile:disabled { opacity: .45; }
 #randomMedleyDialog .random-detail-launch { margin: 0 0 12px; }
-#randomMedleyDialog .random-detail-launch small { display: block; font-size: 11px; font-weight: 500; color: #587184; margin-top: 2px; }
+#randomMedleyDialog .random-detail-launch small { display: block; font-size: 11px; font-weight: 500; color: inherit; opacity: .88; margin-top: 2px; }
 #randomMedleyDialog #randomDetailsDone { display: block; width: 100%; min-height: 44px; }
 #randomMedleyDialog .random-leagues { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
 #randomMedleyDialog .random-leagues label { display: flex; align-items: center; gap: 5px; font-size: 13px; }
