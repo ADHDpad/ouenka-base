@@ -106,7 +106,7 @@ html body #randomMedleyDialog .random-counts .random-count-presets button {
  border:1px solid var(--site-line,#b3d1ea) !important; border-radius:8px !important;
  background:var(--site-surface,#fff) !important; background-image:none !important;
  color:var(--site-text,#17324b) !important; font-size:13px; font-weight:700; white-space:nowrap;
- box-shadow:none !important; text-shadow:none !important;
+ box-shadow:none !important; text-shadow:none !important; touch-action:manipulation;
 }
 html body #randomMedleyDialog .random-counts .random-count-presets button[data-selected="true"] {
  background:var(--site-main,#174978) !important; color:var(--site-main-ink,#fff) !important;
