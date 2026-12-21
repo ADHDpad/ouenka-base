@@ -67,35 +67,63 @@ $('randomSongLimit').value=validLimit(saved?.limit)?saved.limit:'';
 $('randomUseStatus').value=['active','ob'].includes(saved?.useStatus)?saved.useStatus:'all';
 $('randomMode').value=saved?.mode==='time'?'time':'count';$('randomMinutes').value=saved?.minutes||10;
 const countInput=$('randomSongLimit'),countPresets=$('randomCountPresets');
-let restoringCountFocus=false;
+let restoringCountFocus=false,presetFallback=null;
+function cancelPresetFallback(){if(presetFallback!==null){clearTimeout(presetFallback);presetFallback=null}}
 const presetButtons=Array.from({length:10},(_,index)=>{
  const count=(index+1)*10,preset=document.createElement('button');
  preset.type='button';preset.dataset.count=String(count);preset.textContent=count+'曲';
+ // Do not let a touch transfer focus away from Safari's number field.
+ // A native input/change event can otherwise hide the picker before click.
+ let press=null;
+ preset.addEventListener('pointerdown',event=>{
+  if(event.isPrimary===false||event.button!==0)return;
+  event.preventDefault();cancelPresetFallback();
+  press={id:event.pointerId,x:event.clientX,y:event.clientY};
+ });
+ preset.addEventListener('pointercancel',()=>{press=null;cancelPresetFallback()});
+ preset.addEventListener('pointerup',event=>{
+  const down=press;press=null;
+  if(!down||down.id!==event.pointerId||Math.hypot(event.clientX-down.x,event.clientY-down.y)>12)return;
+  if(countPresets.hidden||page!=='main'||$('randomMode').value!=='count')return;
+  // Let the native click complete while the button is still in place. On
+  // touch browsers where it is swallowed, complete the selection shortly after.
+  cancelPresetFallback();presetFallback=setTimeout(()=>{presetFallback=null;if(!countPresets.hidden&&page==='main'&&$('randomMode').value==='count')selectCount(count,false)},120);
+ });
+ // Keyboard activation, assistive technology and browsers without pointer events.
  preset.onclick=event=>{
-  countInput.value=String(count);
-  closeCountPresets();persist();
-  if(event?.detail===0){restoringCountFocus=true;countInput.focus();restoringCountFocus=false;}
-  else countInput.blur();
+  cancelPresetFallback();
+  if(!countPresets.hidden&&page==='main'&&$('randomMode').value==='count')selectCount(count,event?.detail===0);
  };
  return preset;
 });
 countPresets.replaceChildren(...presetButtons);
+function updateSelectedPreset(){
+ for(const preset of presetButtons)preset.dataset.selected=String(preset.dataset.count===countInput.value);
+}
+function selectCount(count,keyboard){
+ // Commit any native edit before replacing the value with the chosen preset.
+ if(!keyboard)countInput.blur();
+ countInput.value=String(count);
+ updateSelectedPreset();persist();closeCountPresets();
+ if(keyboard){restoringCountFocus=true;countInput.focus();restoringCountFocus=false;}
+}
 function openCountPresets(){
  if(restoringCountFocus||page!=='main'||$('randomMode').value==='time')return;
- for(const preset of presetButtons)preset.dataset.selected=String(preset.dataset.count===countInput.value);
- countPresets.hidden=false;
+ updateSelectedPreset();countPresets.hidden=false;
 }
-function closeCountPresets(){countPresets.hidden=true}
+function closeCountPresets(){cancelPresetFallback();countPresets.hidden=true}
 countInput.addEventListener('focus',openCountPresets);
 countInput.addEventListener('click',openCountPresets);
-countInput.addEventListener('input',closeCountPresets);
-countInput.addEventListener('change',persist);
+// Keep candidates visible through typing and the native keyboard's focus changes.
+countInput.addEventListener('input',updateSelectedPreset);
+countInput.addEventListener('change',()=>{updateSelectedPreset();persist()});
 countInput.addEventListener('keydown',event=>{
  if(event.key==='Escape'&&!countPresets.hidden){event.preventDefault();event.stopPropagation();closeCountPresets();}
 });
-// Presets stay open while moving between the field and its buttons.
-for(const eventName of ['pointerdown','focusin'])dialog.addEventListener(eventName,event=>{
- if(event.target!==countInput&&!countPresets.contains(event.target))closeCountPresets();
+// Close on a completed outside click, never during pointerdown/focusin:
+// removing the grid early shifts other controls and can swallow a tap.
+dialog.addEventListener('click',event=>{
+ if(event.target!==countInput&&!countPresets.contains(event.target)&&!$('randomCountLabel').contains(event.target))closeCountPresets();
 });
 function syncMode(){const time=$('randomMode').value==='time';$('randomMinutesLabel').hidden=!time;$('randomCountLabel').hidden=time;closeCountPresets()}
 $('randomMode').onchange=syncMode;syncMode();
