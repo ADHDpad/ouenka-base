@@ -131,3 +131,12 @@ html body #songs .info > .song-key-badge {
 .team-achievements:not([open]) {
   padding-block: 0;
 }
+
+/* Keep record and musical key filters next to each other. */
+html body .filters { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+html body .filters label { min-width:0; }
+html body .filters label:first-child { grid-column:1/-1; }
+html body .filters select { min-width:0; }
+@media(max-width:600px) {
+  html body .filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
