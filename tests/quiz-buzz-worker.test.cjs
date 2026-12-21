@@ -42,5 +42,27 @@ const q={song:{name:'A',team:'T',productionNumber:'1',tempo:140},choices:['A','B
    assert.deepEqual(state.members.map(m=>m.score),buzz?[0,1]:kind==='lyrics'?[3,3]:[4,4]);
   }
  }
+ // Extending a hint affects only this member and this question.
+ for(const kind of ['audio','lyrics']){
+  const initial=q=>({...q,prompt:'初期の歌詞',lyricLines:1,hints:[{prompt:'初期の歌詞',accepted:[]},{prompt:'追加の歌詞',accepted:[]},{prompt:'さらに追加',accepted:[]}]});
+  const questions=[initial(q),{...initial(q),prompt:'次の初期の歌詞',hints:[{prompt:'次の初期の歌詞',accepted:[]},{prompt:'次の追加の歌詞',accepted:[]}]}];
+  const a=await call('',{name:'host',settings:{version:2,kind,lyricLines:1},questions});
+  const b=await call('/'+a.code+'/join',{name:'other'});
+  const req=(act,token,at,extra={})=>call('/'+a.code+'/'+act,{token,at,...extra});
+  let state=await req('start',a.token,0);assert.equal(state.hintLevel,1);
+  state=await req('hint',a.token,0,{level:2});assert.equal(state.hintLevel,2);
+  state=await req('hint',a.token,0,{level:3});assert.equal(state.hintLevel,3);
+  assert.equal((await req('state',b.token,0)).hintLevel,1);
+  state=await req('hint',b.token,0,{level:2});assert.equal(state.hintLevel,2);
+  if(kind==='lyrics')assert.equal(state.question.prompt,'追加の歌詞');
+  await req('answer',a.token,0,{choice:0});state=await req('answer',b.token,0,{choice:0});
+  assert.deepEqual(state.members.map(m=>m.score),[2,3]);
+  state=await req('next',a.token,0);assert.equal(state.at,1);assert.equal(state.hintLevel,1);
+  if(kind==='lyrics'){assert.equal(state.question.prompt,'次の初期の歌詞');assert.equal(state.question.canExtendLyrics,true);}
+  assert.equal((await req('state',b.token,1)).hintLevel,1);
+  assert.equal((await req('hint',a.token,0,{level:2})).status,409);
+  await req('answer',a.token,1,{choice:0});state=await req('answer',b.token,1,{choice:0});
+  assert.deepEqual(state.members.map(m=>m.score),[6,7]);
+ }
  console.log('PASS Worker: fastest correct, faster wrong, one-shot, hidden other times, ties, skip, reset, one player, old quiz scoring');
 })().catch(e=>{console.error(e);process.exitCode=1});
