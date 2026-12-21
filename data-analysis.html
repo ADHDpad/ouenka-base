@@ -5,14 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#071d33"><title>データ分析 | OUENKA BASE</title>
   <link rel="stylesheet" href="site-theme.css?v=20261216-song-colors">
-  <link rel="stylesheet" href="data-analysis.css?v=20261221-favorite-rings">
+  <link rel="stylesheet" href="data-analysis.css?v=20261221-key-analysis">
   <script src="site-theme.js"></script>
   <script defer src="ouenka-catalog.js"></script>
   <script defer src="song-registration-flags.js"></script>
   <script defer src="community-stats.js"></script>
   <script defer src="ouenka-favorites.js?v=20261215-favorite-sync"></script>
   <script defer src="team-colors.js?v=20261103-r331"></script>
-  <script defer src="data-analysis.js?v=20261221-favorite-rings"></script>
+  <script defer src="song-key-filter.js?v=20261221"></script>
+  <script defer src="data-analysis.js?v=20261221-key-analysis"></script>
 <link rel="stylesheet" href="shared-navigation.css?v=20261205-header-menu"><link rel="stylesheet" href="titlebar-type.css"><script defer src="home-menu-icon-unify.js?v=20261215-merged"></script><script defer src="audio-recovery.js"></script><script defer src="shared-navigation.js?v=20261216-quick-team"></script><link rel="stylesheet" href="analysis-titlebar.css?v=20261205-header-menu"><style>
 /* iPad: match the home viewport and paint the safe area inside the sticky header. */
 html.opaque-top-page,html.opaque-top-page[data-site-theme]{background:var(--site-main,#071d33)!important;overscroll-behavior-y:none;}
@@ -34,6 +35,7 @@ html.opaque-top-page body.has-shared-navigation > header.shared-titlebar #shared
           <option value="all">全曲</option><option value="active">使用中</option><option value="inactive">現在未使用</option>
         </select></label>
       </div>
+      <div class="key-filter-section" id="analysisKeyFilter" hidden><h2>キー別</h2><div id="analysisKeyButtons" class="key-filter-buttons" role="group" aria-label="キーで絞り込む"></div></div>
       <p id="analysisStatus" role="status">登録曲を読み込み中…</p>
       <button id="analysisRetry" type="button" hidden>再読み込み</button>
     </section>
@@ -53,11 +55,11 @@ html.opaque-top-page body.has-shared-navigation > header.shared-titlebar #shared
 
     <div id="analysisBreakdowns" class="analysis-chart-grid" hidden>
       <section class="panel analysis-chart" aria-labelledby="teamTitle">
-        <h2 id="teamTitle">球団別</h2>
+        <h2 id="teamTitle">球団別</h2><p id="analysisTeamScope" class="analysis-chart-hint"></p>
         <div id="analysisTeams"></div>
       </section>
       <section class="panel analysis-chart key-chart" aria-labelledby="keyTitle">
-        <h2 id="keyTitle">キー別</h2>
+        <h2 id="keyTitle">キー別</h2><p class="analysis-chart-hint">キー絞り込み前の構成比</p>
         <div id="analysisKeys"></div>
       </section>
     </div>
@@ -68,7 +70,13 @@ html.opaque-top-page body.has-shared-navigation > header.shared-titlebar #shared
       <section class="panel favorite-chart-panel" aria-labelledby="favoriteChartTitle">
         <h2 id="favoriteChartTitle">球団別お気に入り割合</h2>
         <p>この端末のお気に入り曲数 ÷ 球団の対象曲数</p>
+        <div id="analysisFavoriteOverall" class="favorite-overall"></div>
         <div id="analysisFavorites"></div>
+      </section>
+      <section class="panel team-key-panel" aria-labelledby="teamKeyTitle">
+        <h2 id="teamKeyTitle">球団別キー割合</h2>
+        <p>各球団の対象曲に占める各キーの割合（キー絞り込み前）</p>
+        <div id="analysisTeamKeys"></div>
       </section>
       <details class="panel" data-accent="purple" open><summary>歌詞ランキング</summary>
         <p>登場回数の多い単語（上位30語）</p>
