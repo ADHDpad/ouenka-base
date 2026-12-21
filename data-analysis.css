@@ -173,3 +173,62 @@ a, button, select { font: inherit; }
   .analysis-extra summary { font-size: 16px; }
   .analysis-dashboard th, .analysis-dashboard td { font-size: 13px; }
 }
+
+/* One favorite-share donut per team, using its saved main color. */
+.analysis-dashboard .analysis-extra .favorite-chart-panel {
+ grid-column: 1 / -1;
+ padding: 14px;
+}
+.favorite-chart-panel h2 {
+ display: flex; align-items: center; gap: 7px; margin-bottom: 4px;
+}
+.favorite-chart-panel h2::before {
+ content: ''; width: 4px; height: 15px; border-radius: 3px; background: var(--dashboard-accent);
+}
+.favorite-chart-panel > p { margin: 0 0 12px; }
+.favorite-ring-grid {
+ display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px;
+ list-style: none; padding: 0; margin: 0;
+}
+.favorite-ring-card {
+ min-width: 0; min-height: 122px; display: flex; flex-direction: column; align-items: center;
+ justify-content: space-between; gap: 7px; padding: 9px 5px;
+ border: 1px solid var(--dashboard-line); border-radius: 10px; background: var(--dashboard-surface);
+}
+.favorite-ring-name {
+ font-size: 12px; font-weight: 750; line-height: 1.25;
+ text-align: center; min-height: 1.25em; overflow-wrap: anywhere; max-width: 100%;
+}
+.favorite-team-ring {
+ --favorite-angle: 0deg;
+ --favorite-team-color: var(--dashboard-accent,#16629a);
+ width: clamp(62px,18vw,92px); max-width: 100%; aspect-ratio: 1;
+ display: grid; place-items: center; flex: none;
+ padding: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(0,0,0,.09);
+ background: conic-gradient(var(--favorite-team-color) var(--favorite-angle),#e8eef3 0deg);
+}
+.favorite-team-ring-inner {
+ width: 100%; height: 100%; border-radius: 50%; display: grid; place-items: center;
+ color: var(--site-text,#16324d); background: var(--dashboard-surface,#fff);
+ box-shadow: 0 0 0 1px rgba(0,0,0,.05);
+}
+.favorite-team-ring-inner strong {
+ font-size: clamp(12px,3.6vw,17px); font-weight: 780; letter-spacing: -.045em;
+ font-variant-numeric: tabular-nums; line-height: 1;
+}
+.favorite-ring-count { color: var(--dashboard-muted); font-size: 11px; font-variant-numeric: tabular-nums; text-align: center; }
+@media(max-width: 340px) {
+ .favorite-ring-grid { gap: 5px; }
+ .favorite-ring-card { padding: 8px 3px; }
+ .analysis-dashboard .analysis-extra .favorite-chart-panel { padding: 10px; }
+}
+@media(min-width: 600px) {
+ .favorite-ring-grid { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+ .favorite-ring-card { padding: 12px 8px; }
+ .favorite-ring-name { font-size: 13px; }
+ .favorite-ring-count { font-size: 12px; }
+}
+@media(min-width: 900px) {
+ .favorite-ring-grid { grid-template-columns: repeat(6,minmax(0,1fr)); }
+ .analysis-dashboard .analysis-extra .favorite-chart-panel { padding: 18px 20px; }
+}

@@ -145,6 +145,43 @@
     }
   }
 
+  function showFavoriteRings(rates) {
+    const target=$('analysisFavorites');
+    if(!rates.length){
+      const empty=element('p','対象曲なし');
+      empty.className='analysis-empty';
+      target.replaceChildren(empty);
+      return;
+    }
+    const grid=element('ul');
+    grid.className='favorite-ring-grid';
+    grid.setAttribute('aria-label','球団ごとのお気に入り割合');
+    for(const {name,total,count} of rates){
+      const item=element('li');
+      item.className='favorite-ring-card';
+      const label=element('div',shortTeams[name]||name);
+      label.className='favorite-ring-name';
+      label.title=name;
+      label.setAttribute('aria-label',name);
+      const percentage=total?count/total*100:0;
+      const rate=Number(percentage.toFixed(1))+'%';
+      const ring=element('div');ring.className='favorite-team-ring';
+      ring.style.setProperty('--favorite-angle',(percentage*3.6)+'deg');
+      const color=window.OuenkaTeamColors?.get(name)?.[0];
+      if(/^#[0-9a-f]{6}$/i.test(color||''))ring.style.setProperty('--favorite-team-color',color);
+      ring.setAttribute('role','img');
+      ring.setAttribute('aria-label',name+'のお気に入り割合 '+rate+'、'+count+'曲／'+total+'曲');
+      const center=element('div');center.className='favorite-team-ring-inner';
+      center.append(element('strong',rate));
+      ring.append(center);
+      const countLabelText=element('div',countLabel.format(count)+' / '+countLabel.format(total)+'曲');
+      countLabelText.className='favorite-ring-count';
+      item.append(label,ring,countLabelText);
+      grid.append(item);
+    }
+    target.replaceChildren(grid);
+  }
+
   function renderExtra(filtered) {
     const teamName = song => song.team || '球団未設定';
     const pitchers = filtered.filter(song => window.OuenkaSongRegistrationFlags.pitcher(song) &&
@@ -158,8 +195,7 @@
     const rates = group(filtered,teamName).map(([name,total]) => ({
       name,total,count:favoriteCounts.get(name) ?? 0
     })).sort((a,b) => b.count/b.total - a.count/a.total || b.count-a.count);
-    showRows('analysisFavorites',['球団','お気に入り / 対象曲','割合'],rates.map(({name,total,count}) =>
-      [name,`${count} / ${total}曲`,`${(count/total*100).toFixed(1)}%`]));
+    showFavoriteRings(rates);
 
     showBars('analysisKeys','キー',group(filtered,song =>
       song.musical_key === 'unknown' ? '未確定' : song.musical_key || '未登録'),filtered.length);
