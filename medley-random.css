@@ -29,3 +29,37 @@
 #randomMedleyStatus { margin: 0 0 8px; font-size: 13px; }
 #randomMedleyStatus:empty { display: none; }
 .random-note { margin: 0 0 12px; font-size: 12px; line-height: 1.6; color: #526679; }
+
+/* Separate details and selection pages inside the existing random-medley dialog. */
+#randomMedleyDialog [hidden] { display: none !important; }
+#randomMedleyDialog .random-heading h2 { flex: 1; text-align: center; }
+#randomMedleyDialog .random-heading #randomSettingsBack { font-size: 28px; line-height: 1; }
+#randomMedleyDialog .random-options { padding-bottom: 12px; }
+#randomMedleyDialog .random-detail-list { display: grid; gap: 8px; }
+html body #randomMedleyDialog button.random-detail-tile {
+ display: grid !important; grid-template-columns: 27px minmax(0,1fr) auto;
+ align-items: center; gap: 10px; text-align: left; width: 100%; min-height: 49px;
+ padding: 10px 13px !important; border: 1px solid #d7e1e9 !important;
+ border-radius: 8px !important; background: #fff !important; color: #17324b !important;
+ box-shadow: none !important; font-size: 15px; font-weight: 700;
+}
+#randomMedleyDialog .random-detail-tile svg { display: block; color: #54758d; }
+#randomMedleyDialog .random-tile-value {
+ color: #688092; font-size: 13px; font-weight: 700; text-align: right; white-space: nowrap;
+}
+html body #randomMedleyDialog button.random-detail-tile[aria-pressed="true"] {
+ background: #edf5fa !important; border-color: var(--site-main,#1769a7) !important;
+ color: #123e60 !important;
+}
+#randomMedleyDialog .random-detail-tile[aria-pressed="true"] .random-tile-value { color: #116fa7; font-size: 21px; }
+#randomMedleyDialog .random-detail-tile[aria-pressed="true"] svg { color: #116fa7; }
+#randomMedleyDialog button.random-detail-tile:disabled { opacity: .45; }
+#randomMedleyDialog .random-detail-launch { margin: 0 0 12px; }
+#randomMedleyDialog .random-detail-launch small { display: block; font-size: 11px; font-weight: 500; color: #587184; margin-top: 2px; }
+#randomMedleyDialog #randomDetailsDone { display: block; width: 100%; min-height: 44px; }
+#randomMedleyDialog .random-leagues { display: flex; gap: 12px; flex-wrap: wrap; margin: 4px 0 10px; }
+#randomMedleyDialog .random-leagues label { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+#randomKeyChecks { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 10px; }
+.random-key-actions { display: flex; gap: 8px; padding-bottom: 6px; }
+.random-key-actions button { flex: 1; min-height: 40px; }
+@media(max-width: 400px) { #randomMedleyDialog button.random-detail-tile { font-size: 14px; gap: 8px; padding-inline: 10px !important; } }
