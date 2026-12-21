@@ -1,1 +1,12 @@
 .room-code-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:18px;background:#eaf4fc;border-radius:14px}.room-code-bar small{display:block}.room-code-bar strong{display:block;letter-spacing:.14em;font-size:clamp(24px,6vw,40px);color:#071f3b}.room-members{padding:0;list-style:none;display:grid;gap:8px}.room-members li{display:flex;gap:12px;justify-content:space-between;padding:14px;border-radius:12px;background:#edf3fa}.room-members li.mine{box-shadow:inset 4px 0 #008ecf}#roomFeedback{white-space:pre-line;font-weight:700}#roomPrompt{white-space:pre-line;font-size:1.3rem;line-height:1.9}#roomCount{max-width:100%}#roomStatus{white-space:pre-line}hr{border:0;border-top:1px solid #d6e1eb;margin:28px 0}button:disabled{cursor:default;opacity:.55}#roomBattle [hidden],#roomSetup [hidden]{display:none!important}
+
+#roomPractice{width:100%;min-height:52px;margin:10px 0;background:#bd6111!important;color:#fff!important;font-weight:800}
+#roomBuzzArea{display:grid;gap:10px;margin:16px 0;padding:16px;border:1px solid var(--site-line,#cbd8e5);border-radius:16px;background:#fff;color:#18364f;text-align:center}
+#roomBuzzArea .room-buzz-time{display:grid;gap:4px;font-size:13px;font-weight:700;color:#456179}
+#roomBuzzTime{font-size:clamp(32px,9vw,48px);font-variant-numeric:tabular-nums;color:#17344d;line-height:1.15}
+html body #roomBuzz{display:block;width:100%;max-width:100%;min-height:100px;height:auto;padding:18px 10px;background:#d74928!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:0!important;border-radius:14px;font:900 clamp(24px,7vw,36px)/1.2 system-ui;touch-action:manipulation}
+html body #roomBuzz:disabled{opacity:.48}
+#roomBuzzGuide{margin:0;color:#456179;font-size:13px;line-height:1.5}
+#roomBuzzHistoryList{display:grid;gap:6px;list-style:none;padding:0}
+#roomBuzzHistoryList li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px;border:1px solid #d6e1eb;border-radius:9px;background:#fff;color:#18364f;font-size:14px}
+#roomMembers li span{min-width:0;overflow-wrap:anywhere}#roomMembers li strong{text-align:right;flex:0 0 auto;font-variant-numeric:tabular-nums}

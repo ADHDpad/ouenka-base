@@ -47,5 +47,7 @@
   };
   window.addEventListener('ouenka-favorite-sync-status', render);
   $('favoriteSyncSettings').addEventListener('settings-open', render);
+  const prefs=window.OuenkaPreferencesSync;
+  if(prefs){const field=document.createElement('fieldset');field.style.cssText='margin:16px 0;border:1px solid #ccd8e2;border-radius:10px;padding:12px';const legend=document.createElement('legend');legend.textContent='同期する項目（この端末）';field.append(legend);for(const [group,keys] of Object.entries(prefs.groups)){const label=document.createElement('label');label.style.cssText='display:flex;align-items:center;gap:10px;margin:8px 0';const check=document.createElement('input');check.type='checkbox';check.style.cssText='width:20px;height:20px;flex:none';check.checked=keys.every(prefs.enabled);check.onchange=()=>prefs.setEnabled(group,check.checked);label.append(check,document.createTextNode(group));field.append(label)}$('favoriteSyncRefresh').before(field)}
   render();
 })();

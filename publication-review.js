@@ -86,6 +86,151 @@ seek.onchange = () => {
   }
 };
 
+// Individual review playback uses the actual local files, not the medley mixer.
+const player = $('reviewPlayer'), individualAudio = $('reviewPlayerAudio');
+const individualTracks = [
+  ['audio.m4a','再生用音源'],
+  ['melody.m4a','メロディー'],
+  ['accompaniment.m4a','伴奏']
+];
+let individualKey = null, individualFile = '', individualUrl = '', individualEpoch = 0;
+let individualLoop = false;
+const individualSeek = $('reviewPlayerSeek');
+const individualToggle = $('reviewPlayerToggle');
+const individualMessage = text => $('reviewPlayerMessage').textContent = text;
+const currentIndividual = () => drafts.find(draft => draft.key === individualKey);
+function updateIndividualButtons(){
+  const index = drafts.findIndex(draft => draft.key === individualKey);
+  $('reviewPlayerPrev').disabled = index < 0;
+  $('reviewPlayerNext').disabled = index < 0 || index >= drafts.length - 1;
+  const playing = !individualAudio.paused && !individualAudio.ended;
+  individualToggle.setAttribute('aria-label', playing ? '一時停止' : '再生');
+  individualToggle.firstElementChild.textContent = playing ? 'Ⅱ' : '▶';
+  individualToggle.lastElementChild.textContent = playing ? '一時停止' : '再生';
+  $('reviewPlayerLoop').setAttribute('aria-pressed', String(individualLoop));
+  $('reviewPlayerLoop').lastElementChild.textContent = individualLoop ? 'ループ中' : 'ループ';
+  document.querySelectorAll('#list .review-card').forEach(card => {
+    card.classList.toggle('is-playing', card.dataset.draftKey === individualKey);
+  });
+}
+function updateIndividualProgress(){
+  const duration = Number.isFinite(individualAudio.duration) ? individualAudio.duration : 0;
+  const current = Number.isFinite(individualAudio.currentTime) ? individualAudio.currentTime : 0;
+  individualSeek.disabled = !duration;
+  individualSeek.max = duration;
+  individualSeek.value = Math.min(duration,current);
+  $('reviewPlayerTime').textContent = timeLabel(current) + ' / ' + timeLabel(duration);
+}
+function releaseIndividualUrl(){
+  individualEpoch++;
+  individualAudio.pause();
+  individualAudio.removeAttribute('src');
+  individualAudio.load();
+  if(individualUrl) URL.revokeObjectURL(individualUrl);
+  individualUrl = '';
+}
+function closeIndividual(){
+  if(!individualKey && !individualUrl) return;
+  individualKey = null;
+  individualFile = '';
+  releaseIndividualUrl();
+  player.hidden = true;
+  document.body.classList.remove('review-player-open');
+  individualMessage('');
+  updateIndividualButtons();
+  updateIndividualProgress();
+}
+function stopIndividual(){
+  individualEpoch++;
+  individualAudio.pause();
+  try{individualAudio.currentTime = 0;}catch{}
+  updateIndividualProgress();
+  updateIndividualButtons();
+  individualMessage('停止しました');
+}
+function resumeIndividual(){
+  if(!individualUrl) return;
+  const token = ++individualEpoch;
+  if(individualAudio.ended){try{individualAudio.currentTime = 0;}catch{}}
+  individualMessage('');
+  const result = individualAudio.play();
+  result?.catch(error => {
+    if(token!==individualEpoch || error.name==='AbortError') return;
+    individualMessage('音源を再生できません。再生ボタンを押すか、編集画面で音源を確認してください。');
+    updateIndividualButtons();
+  });
+}
+function loadIndividual(draft, requestedFile = 'audio.m4a', autoplay = true){
+  if(!draft) return;
+  stop(); // Stop (and cancel) any medley before opening a solo track.
+  const available = individualTracks.filter(([filename]) => draft.files?.[filename]);
+  const chosen = available.find(([filename]) => filename === requestedFile) || available[0];
+  if(!chosen){closeIndividual();status('再生できる音源が登録されていません：'+draft.meta.player_name);return;}
+  releaseIndividualUrl();
+  individualKey = draft.key;
+  individualFile = chosen[0];
+  $('reviewPlayerName').textContent = draft.meta.player_name;
+  $('reviewPlayerTeam').textContent = [draft.meta.team, '制作番号 '+(draft.meta.production_number ?? '—')].filter(Boolean).join(' ／ ');
+  $('reviewPlayerTrack').replaceChildren(...individualTracks.map(([filename,label]) => {
+    const option = new Option(label,filename);
+    option.disabled = !draft.files[filename];
+    return option;
+  }));
+  $('reviewPlayerTrack').value = individualFile;
+  individualUrl = URL.createObjectURL(draft.files[individualFile]);
+  individualAudio.src = individualUrl;
+  individualAudio.loop = individualLoop;
+  player.hidden = false;
+  document.body.classList.add('review-player-open');
+  individualMessage('');
+  updateIndividualProgress();
+  updateIndividualButtons();
+  if(autoplay)resumeIndividual();
+}
+function moveIndividual(delta){
+  const i = drafts.findIndex(draft => draft.key===individualKey);
+  if(i<0)return;
+  if(delta<0 && (individualAudio.currentTime>3 || i===0)){
+    try{individualAudio.currentTime=0;}catch{}
+    resumeIndividual();
+    return;
+  }
+  const next = drafts[i+delta];
+  if(next)loadIndividual(next,individualFile,true);
+}
+$('reviewPlayerPrev').onclick = () => moveIndividual(-1);
+$('reviewPlayerNext').onclick = () => moveIndividual(1);
+$('reviewPlayerClose').onclick = closeIndividual;
+$('reviewPlayerStop').onclick = stopIndividual;
+individualToggle.onclick = () => {
+  if(individualAudio.paused || individualAudio.ended)resumeIndividual();
+  else {individualEpoch++;individualAudio.pause();updateIndividualButtons();}
+};
+$('reviewPlayerTrack').onchange = () => {
+  const playing = !individualAudio.paused && !individualAudio.ended;
+  loadIndividual(currentIndividual(),$('reviewPlayerTrack').value,playing);
+};
+$('reviewPlayerLoop').onclick = () => {
+  individualLoop = !individualLoop;
+  individualAudio.loop = individualLoop;
+  updateIndividualButtons();
+};
+individualSeek.oninput = () => {
+  if(!individualSeek.disabled)try{individualAudio.currentTime=Number(individualSeek.value);}catch{}
+};
+for(const event of ['loadedmetadata','durationchange','timeupdate','seeked','emptied']){
+  individualAudio.addEventListener(event,updateIndividualProgress);
+}
+for(const event of ['play','playing','pause','ended']){
+  individualAudio.addEventListener(event,updateIndividualButtons);
+}
+individualAudio.addEventListener('error',() => {
+  if(individualUrl) individualMessage('音源を読み込めません。編集画面でファイルを確認してください。');
+});
+if(window.ResizeObserver) new ResizeObserver(() => {
+  if(!player.hidden)document.body.style.setProperty('--review-player-height',player.offsetHeight+'px');
+}).observe(player);
+
 function addAllDrafts(){
   const added = new Set(order.map(entry => entry.draftKey));
   const missing = drafts.filter(draft => !added.has(draft.key));
@@ -107,7 +252,7 @@ function stop(){
   $('medleyTime').textContent = '0:00 / 0:00';
 }
 async function play(items, isMedley = false){
-if(!items.length)return status('曲を選択してください。');stop();const token=epoch;try{ctx=new (window.AudioContext||window.webkitAudioContext)();const c=ctx;await c.resume();status('音源読み込み中…');const result=await OuenkaMedleyCore.build(c,items,{load:async(item,file,optional)=>{let bytes;if(item.files){const blob=item.files[file];if(!blob){if(optional)return null;throw Error(file+' がありません')}bytes=await blob.arrayBuffer()}else{const u=OuenkaMedleyCore.registeredAudioUrls(item);const base=u.melodyUrl.replace(/melody\.m4a$/,'');const r=await fetch(base+file);if(!r.ok){if(optional)return null;throw Error(file+' 読み込み失敗')}bytes=await r.arrayBuffer()}return c.decodeAudioData(bytes)},cancelled:()=>{if(token!==epoch)throw Error('停止')}});if(token!==epoch)return;if(isMedley){
+if(!items.length)return status('曲を選択してください。');closeIndividual();stop();const token=epoch;try{ctx=new (window.AudioContext||window.webkitAudioContext)();const c=ctx;await c.resume();status('音源読み込み中…');const result=await OuenkaMedleyCore.build(c,items,{load:async(item,file,optional)=>{let bytes;if(item.files){const blob=item.files[file];if(!blob){if(optional)return null;throw Error(file+' がありません')}bytes=await blob.arrayBuffer()}else{const u=OuenkaMedleyCore.registeredAudioUrls(item);const base=u.melodyUrl.replace(/melody\.m4a$/,'');const r=await fetch(base+file);if(!r.ok){if(optional)return null;throw Error(file+' 読み込み失敗')}bytes=await r.arrayBuffer()}return c.decodeAudioData(bytes)},cancelled:()=>{if(token!==epoch)throw Error('停止')}});if(token!==epoch)return;if(isMedley){
   medleyBuffer = result.buffer;
   seek.max = medleyBuffer.duration;
   seek.disabled = false;
@@ -275,7 +420,8 @@ function editDraft(draft) {
     preview.setAttribute('aria-label', title + 'を試聴');
     previews.add(preview);
     preview.onplay = () => {
-      if (source) stop();
+      closeIndividual();
+      stop();
       for (const other of previews) if (other !== preview) other.pause();
     };
     const picker = el('input');
@@ -366,6 +512,7 @@ function editDraft(draft) {
         await validateDraftAudio(file, title, context);
       }
       await save(updated);
+      if (individualKey === draft.key) closeIndividual();
       if (order.some(entry => entry.draftKey === draft.key) || source) stop();
       drafts = drafts.map(item => item.key === draft.key ? updated : item);
       order = order.map(entry => entry.draftKey === draft.key ? item(updated) : entry);
@@ -404,9 +551,28 @@ function render() {
     const allChecked = draft.checks.every(Boolean);
     const card = el('article');
     card.className = 'review-card';
+    card.dataset.draftKey = draft.key;
+    const identity = el('div');
+    identity.className = 'review-identity';
+    const colors = window.OuenkaTeamColors;
+    if(colors){
+      const palette = colors.get(meta.team);
+      const ink = colors.ink(palette);
+      identity.style.setProperty('--review-team-fill',colors.css(palette,colors.getWidth(meta.team)));
+      identity.style.setProperty('--review-team-ink',ink);
+      identity.style.setProperty('--review-team-shadow',ink === '#fff' ? '0 1px 2px #0007' : 'none');
+    }
     const heading = el('div');
     heading.className = 'review-card-heading';
-    heading.append(el('h3',meta.player_name),el('span',meta.team || '球団未設定'));
+    const teamName = el('span',meta.team || '球団未設定');
+    teamName.className = 'review-team-name';
+    heading.append(el('h3',meta.player_name),teamName);
+    const pitcher = window.OuenkaSongRegistrationFlags.pitcher(meta);
+    if(pitcher){
+      const pitcherBadge = el('span','投手');
+      pitcherBadge.className = 'tag pitcher';
+      heading.append(pitcherBadge);
+    }
     const badge = el('span',allChecked && draft.zipReady ? 'ZIP作成済み' : allChecked ? '確認済み' : '確認 '+completed+'／'+labels.length);
     badge.className = 'review-badge';
     badge.dataset.ready = String(allChecked);
@@ -417,13 +583,14 @@ function render() {
       meta.player_type === '現在使用' ? '使用中' : '未使用',
       meta.tempo+' BPM',
       '汎用 '+(meta.is_generic ? 'あり' : 'なし'),
-      '投手 '+(meta.is_pitcher_song ? 'あり' : 'なし')
-    ].join(' ｜ '));
-    info.className = 'review-note';
+      pitcher ? '' : '投手 なし'
+    ].filter(Boolean).join(' ｜ '));
+    info.className = 'review-identity-info';
+    identity.append(heading,info);
 
     const actions = el('div');
     actions.className = 'actions song-actions';
-    actions.append(button('編集',()=>editDraft(draft)),button('個人再生',()=>play([item(draft)])),
+    actions.append(button('編集',()=>editDraft(draft)),button('個人再生',()=>loadIndividual(draft)),
       button('メドレーに追加',()=>{order.push(item(draft));renderOrder()}));
 
     const checks = el('fieldset');
@@ -455,9 +622,11 @@ function render() {
     publishOne.disabled = busy || !draft.zipReady || !allChecked;
     remove.disabled = busy;
     footer.append(download,publishOne,remove);
-    card.append(heading,info,actions,checks,footer);
+    card.append(identity,actions,checks,footer);
     box.append(card);
   }
+  if(individualKey && !currentIndividual())closeIndividual();
+  else if(individualKey)updateIndividualButtons();
 }
 $('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.target.querySelector('input');if(input.disabled)return;input.disabled=true;try{if(!OuenkaCreatorPassword.unlocked()){ $('error').textContent='認証中…';await OuenkaCreatorPassword.login(input.value);input.value='';}drafts=(await OuenkaReview.all()).sort((a,b)=>a.createdAt-b.createdAt);$('gate').hidden=true;$('content').hidden=false;render();renderOrder()}catch(e){$('error').textContent=e.message}finally{input.disabled=false}};if(OuenkaCreatorPassword.unlocked())$('gate').querySelector('form').onsubmit({preventDefault(){},target:$('gate').querySelector('form')});function safeFolderName(name){
   return name.replace(/[\\/:*?"<>|]/g,'_');
@@ -546,4 +715,4 @@ $('batchPublish').onclick = async () => {
     render();
   }
 };
-$('addAllDrafts').onclick=addAllDrafts;$('medley').onclick=()=>play([...order],true);$('stop').onclick=()=>{stop();status('停止しました')};$('loadCatalog').onclick=async()=>{try{catalog=(await json(api+'/songs',{cache:'no-store'})).songs;$('catalog').replaceChildren(new Option('曲を選択',''),...catalog.map((s,i)=>new Option(s.player_name+' #'+s.production_number,String(i))))}catch(e){status(e.message)}};$('addCatalog').onclick=()=>{if($('catalog').value==='')return;const s=catalog[Number($('catalog').value)];if(s){order.push(s);renderOrder()}};window.addEventListener('pagehide',stop)})();
+$('addAllDrafts').onclick=addAllDrafts;$('medley').onclick=()=>play([...order],true);$('stop').onclick=()=>{stop();status('停止しました')};$('loadCatalog').onclick=async()=>{try{catalog=(await json(api+'/songs',{cache:'no-store'})).songs;$('catalog').replaceChildren(new Option('曲を選択',''),...catalog.map((s,i)=>new Option(s.player_name+' #'+s.production_number,String(i))))}catch(e){status(e.message)}};$('addCatalog').onclick=()=>{if($('catalog').value==='')return;const s=catalog[Number($('catalog').value)];if(s){order.push(s);renderOrder()}};window.addEventListener('pagehide',()=>{closeIndividual();stop()})})();

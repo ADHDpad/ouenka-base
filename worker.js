@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys-buzz-option-20261218";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -22,7 +22,7 @@ export default {
     try {
       const pathname = new URL(request.url).pathname;
       if (pathname === '/lyrics-web-search' && request.method === 'GET') {
-        return searchWebLyrics(new URL(request.url).searchParams);
+        return await searchWebLyrics(new URL(request.url).searchParams, env);
       }
       if (pathname === "/access-counts") return await handleAccessCounts(request, env);
       const method = request.method;
@@ -1163,16 +1163,16 @@ async function handleQuizRoom(request,env){
   const correctAnswer=(room,answer)=>!!answer&&(answer.correct??(answer.choice===room.questions[room.at].correct));
   const view=(room,token)=>{
    const me=room.members.find(m=>m.token===token);if(!me)fail('参加情報が無効です。もう一度参加してください。',403);
-   const q=room.questions[room.at],revealed=room.stage==='reveal'||room.stage==='finished';
+   const q=room.questions[room.at],revealed=room.stage==='reveal'||room.stage==='finished',buzz=room.settings.buzz===true;
    return {ok:true,code:room.code,stage:room.stage,at:room.at,total:room.questions.length,expires:room.expires,host:me.id===room.host,me:me.id,settings:room.settings,endedEarly:!!room.endedEarly,
-    members:room.members.map(m=>({id:m.id,name:m.name,score:m.score,answered:!!room.answers[m.id],choice:revealed?room.answers[m.id]?.choice:undefined,correct:revealed?!!correctAnswer(room,room.answers[m.id]):undefined})),
-    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,correct:revealed?q.correct:undefined}:null};
+    members:room.members.map(m=>({id:m.id,name:m.name,score:m.score,answered:!!room.answers[m.id],choice:revealed?room.answers[m.id]?.choice:undefined,correct:revealed?!!correctAnswer(room,room.answers[m.id]):undefined,...(buzz?{buzzed:Number.isInteger(room.buzzes?.[m.id]),buzzMs:revealed||m.id===me.id?room.buzzes?.[m.id]??null:undefined,awarded:revealed?room.answers[m.id]?.awarded??0:undefined}:{})})),
+    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:!buzz&&hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,correct:revealed?q.correct:undefined}:null};
   };
   if(url.pathname===base){
    if(!name)fail('参加名を入力してください。');
    if(!Array.isArray(body.questions)||!body.questions.length||body.questions.length>100)fail('問題数は1〜100問です。');
    const input=body.settings||{},modern=input.version===2;
-   const settings={version:modern?2:1,kind:['lyrics','chord'].includes(input.kind)?input.kind:'audio',
+   const settings={version:modern?2:1,kind:['lyrics','chord'].includes(input.kind)?input.kind:'audio',buzz:modern&&input.buzz===true,
     answerMode:modern&&input.answerMode==='search'?'search':'choices',
     unit:modern||input.unit==='bars'?'bars':'seconds',bars:modern?1:([1,2,4,8,16].includes(Number(input.bars))?Number(input.bars):1),
     seconds:[5,10,20].includes(Number(input.seconds))?Number(input.seconds):10,
@@ -1192,18 +1192,18 @@ async function handleQuizRoom(request,env){
     const hints=modern&&settings.kind==='lyrics'&&Array.isArray(q.hints)?q.hints.slice(0,5-lyricLines).map(h=>({
      prompt:String(h?.prompt||'').slice(0,8000),accepted:names(h?.accepted)
     })):[];
-    return {song:cleanSong(q.song),prompt:String(q.prompt||'').slice(0,8000),choices,correct:q.correct,
+    return {song:{...cleanSong(q.song),...(settings.buzz?{tempo:Number(q.song?.tempo)===140?140:170,mainStartBar:Math.max(1,Math.min(128,Math.floor(Number(q.song?.mainStartBar)||1)))}:{})},prompt:String(q.prompt||'').slice(0,8000),choices,correct:q.correct,
      lyricLines,hints,accepted:names(q.accepted),randomValue:Math.random()};
    });
    await env.DB.prepare('DELETE FROM quiz_rooms WHERE expires <= ?').bind(now).run();
    for(let i=0;i<5;i++){
     const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(8)),code=Array.from(bytes,b=>alphabet[b&31]).join(''),token=crypto.randomUUID(),id=crypto.randomUUID(),expires=now+7200000;
-    const room={code,host:id,expires,stage:'lobby',at:0,settings,questions,members:[{id,token,name,score:0}],answers:{}};
+    const room={code,host:id,expires,stage:'lobby',at:0,settings,questions,members:[{id,token,name,score:0}],answers:{},buzzes:{}};
     const result=await env.DB.prepare('INSERT OR IGNORE INTO quiz_rooms (code,data,revision,expires) VALUES (?,?,0,?)').bind(code,JSON.stringify(room),expires).run();
     if(result.meta?.changes)return reply({...view(room,token),token},201);
    }fail('ルームを作成できませんでした。もう一度お試しください。',503);
   }
-  const match=url.pathname.match(/^\/quiz\/rooms\/([A-Z2-9]{8})\/(join|state|start|answer|hint|reveal|next|leave)$/);if(!match)fail('参加コードを確認してください。',404);
+  const match=url.pathname.match(/^\/quiz\/rooms\/([A-Z2-9]{8})\/(join|state|start|buzz|answer|hint|reveal|next|leave)$/);if(!match)fail('参加コードを確認してください。',404);
   const [,code,action]=match;
   for(let attempt=0;attempt<8;attempt++){
    const row=await env.DB.prepare('SELECT data,revision,expires FROM quiz_rooms WHERE code = ?').bind(code).first();if(!row||row.expires<=now)fail('ルームが見つかりません。有効期限は作成から2時間です。',404);
@@ -1214,29 +1214,31 @@ async function handleQuizRoom(request,env){
    if(action==='state')return reply(view(room,token));
    if(['start','reveal','next'].includes(action)&&me.id!==room.host)fail('ホストだけが操作できます。',403);
    // 操作した問題番号を照合し、再送・連打で次の問題を飛ばさない。
-   if(['answer','hint','reveal','next'].includes(action)&&body.at!==room.at)fail('問題が進みました。画面を更新します。',409);
-   const reveal=()=>{if(room.stage!=='question')return;for(const m of room.members){const answer=room.answers[m.id];if(correctAnswer(room,answer))m.score+=answer.points??1;}room.stage='reveal'};
-   if(action==='start'){if(room.stage!=='lobby')return reply(view(room,token));if(room.members.length<2)fail('2人以上集まってから開始してください。');room.stage='question'}
+   if(['buzz','answer','hint','reveal','next'].includes(action)&&body.at!==room.at)fail('問題が進みました。画面を更新します。',409);
+   const reveal=()=>{if(room.stage!=='question')return;if(room.settings.buzz){const fastest=Math.min(Infinity,...room.members.filter(m=>correctAnswer(room,room.answers[m.id])&&Number.isInteger(room.buzzes?.[m.id])).map(m=>room.buzzes[m.id]));for(const m of room.members){const answer=room.answers[m.id];if(!answer)continue;answer.awarded=correctAnswer(room,answer)&&Number.isInteger(fastest)&&room.buzzes?.[m.id]===fastest?1:0;m.score+=answer.awarded;}}else{for(const m of room.members){const answer=room.answers[m.id];if(correctAnswer(room,answer))m.score+=answer.points??1;}}room.stage='reveal'};
+   if(action==='start'){if(room.stage!=='lobby')return reply(view(room,token));if(room.members.length<(room.settings.buzz?1:2))fail('2人以上集まってから開始してください。');room.stage='question'}
+   if(action==='buzz'){if(!room.settings.buzz)fail('早押しクイズのルームではありません。');if(room.stage!=='question'||room.answers[me.id])return reply(view(room,token));const ms=body.elapsedMs;if(!Number.isInteger(ms)||ms<0||ms>7200000)fail('タイムを確認してください。');room.buzzes??={};if(!Number.isInteger(room.buzzes[me.id]))room.buzzes[me.id]=ms;}
    if((action==='hint'||action==='answer')&&room.stage==='question'&&!room.answers[me.id]){
     const q=room.questions[room.at],level=hintLevel(room,me.id),modern=room.settings.version===2;
     if(action==='hint'){
      const limit=room.settings.kind==='lyrics'?q.hints?.length||0:room.settings.kind==='audio'?128:0;
-     if(modern&&body.level===level+1&&body.level<=limit)(room.hints??={})[me.id]=body.level;
+     if(modern&&!room.settings.buzz&&body.level===level+1&&body.level<=limit)(room.hints??={})[me.id]=body.level;
     }else{
      const choice=body.choice,search=room.settings.answerMode==='search';
+     if(room.settings.buzz&&choice!==-1&&!Number.isInteger(room.buzzes?.[me.id]))fail('先に早押ししてください。');
      const name=answerKey(String(body.answer||'').slice(0,120));
      if(search?choice!==-1&&!name:!Number.isInteger(choice)||choice< -1||choice>=q.choices.length)fail('回答を確認してください。');
      const accepted=q.hints?.[level-1]?.accepted??q.accepted??[];
-     const correct=search?!!name&&(name===answerKey(q.choices[q.correct])||accepted.includes(name)):choice===q.correct;
+     const correct=choice!==-1&&(search?!!name&&(name===answerKey(q.choices[q.correct])||accepted.includes(name)):choice===q.correct);
      const points=!modern?1:room.settings.kind==='lyrics'?Math.max(1,6-(q.lyricLines??room.settings.lyricLines)-level):room.settings.kind==='chord'?4:Math.max(0,5-level);
      room.answers[me.id]={choice,correct,points};
      if(room.members.every(m=>room.answers[m.id]))reveal();
     }
    }
    if(action==='reveal')reveal();
-   if(action==='next'&&room.stage==='reveal'){if(room.at+1===room.questions.length)room.stage='finished';else{room.at++;room.answers={};room.stage='question'}}
+   if(action==='next'&&room.stage==='reveal'){if(room.at+1===room.questions.length)room.stage='finished';else{room.at++;room.answers={};room.buzzes={};room.stage='question'}}
    if(action==='leave'){
-    if(me.id===room.host){room.endedEarly=room.stage!=='finished';room.stage='finished'}else{room.members=room.members.filter(m=>m.id!==me.id);delete room.answers[me.id];if(room.stage==='question'&&room.members.every(m=>room.answers[m.id]))reveal()}
+    if(me.id===room.host){room.endedEarly=room.stage!=='finished';room.stage='finished'}else{room.members=room.members.filter(m=>m.id!==me.id);delete room.answers[me.id];if(room.buzzes)delete room.buzzes[me.id];if(room.stage==='question'&&room.members.every(m=>room.answers[m.id]))reveal()}
    }
    const result=await env.DB.prepare('UPDATE quiz_rooms SET data = ?, revision = revision + 1 WHERE code = ? AND revision = ?').bind(JSON.stringify(room),code,row.revision).run();
    if(result.meta?.changes)return action==='leave'?reply({ok:true}):reply({...view(room,token),...(action==='join'?{token}:{})});
@@ -1490,13 +1492,13 @@ const lyricTeams = [
   ['日本ハム', 'fighters'], ['ソフトバンク', 'hawks'], ['オリックス', 'buffaloes']
 ];
 
-async function searchWebLyrics(params) {
+async function searchWebLyrics(params, env) {
   const query = (params.get('q') || '').trim().slice(0, 100);
   if (!query) return json({error:'選手名が必要です。'}, 400);
   const normalize = value => value.normalize('NFKC').replace(/\s/g, '')
     .replace(/[ァ-ヶ]/g, char => String.fromCharCode(char.charCodeAt(0) - 96));
   const name = normalize(query);
-  const search = lyricSite + '?s=' + encodeURIComponent(name);
+  const search = lyricSite + '?s=' + encodeURIComponent(query);
   const team = params.get('team') || '';
   const slug = lyricTeams.find(([label]) => new RegExp(label).test(team))?.[1];
   const diagnostics = [];
@@ -1566,10 +1568,23 @@ async function searchWebLyrics(params) {
     }
     return {title,url,lyrics:[...new Set(lyrics)].slice(0, 6)};
   }));
+  if (env.YOUTUBE_API_KEY) {
+    try {
+      const u = new URL('https://www.googleapis.com/youtube/v3/search');
+      u.search = new URLSearchParams({part:'snippet',type:'video',maxResults:'5',q:[query,team,'応援歌'].filter(Boolean).join(' '),key:env.YOUTUBE_API_KEY}).toString();
+      const response = await fetch(u, {signal:AbortSignal.timeout(6500)});
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      const data = await response.json();
+      for (const item of data.items || []) {
+        if (!/^[A-Za-z0-9_-]{11}$/.test(item.id?.videoId || '')) continue;
+        results.push({title:'YouTube: '+item.snippet.title,url:'https://www.youtube.com/watch?v='+item.id.videoId,lyrics:[]});
+      }
+    } catch (error) { diagnostics.push({source:'YouTube',error:'YouTube検索に失敗しました'}); }
+  } else { diagnostics.push({source:'YouTube',error:'YOUTUBE_API_KEY 未設定'}); }
   return json({
     results, diagnostics, searchUrl:search,
     partial:diagnostics.some(entry => entry.error || entry.status >= 400),
-    build:'20261203-lyrics-web-retry'
+    build:'20261216-lyrics-youtube'
   });
 }
 

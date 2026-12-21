@@ -94,7 +94,7 @@ function render(){
    return;
  }
  arr.forEach((s,i)=>{const row=document.createElement("article");row.className="song-row";row.dataset.key=s.name+"#"+s.productionNumber;
-   row.innerHTML=`<div class="number"></div><div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div>`;
+   row.innerHTML=`<div class="number"></div><div class="song-row-content"><div class="name"></div><span class="tag ${s.isActive?'active':'ob'}">${s.isActive?'使用中':'現在未使用'}</span><div class="lyrics"></div></div>`;
    row.querySelector(".number").textContent=showNumbers
      ? (s.uniformNumber!==""?s.uniformNumber:"—")
      : (Array.from(searchText(readingOf(s)))[0]||"");
@@ -138,7 +138,7 @@ async function fetchTeamSpecial(ctx,s){
  try{const response=await fetch(url,{cache:"no-store",credentials:"omit",signal:controller.signal});if(response.status===404){teamSpecialMissing.add(url);return null}if(!response.ok)return null;const bytes=await response.arrayBuffer();return await ctx.decodeAudioData(bytes.slice(0))}catch(_){return null}finally{clearTimeout(timer)}
 }
 function teamElapsed(){
- return teamAudioContext.currentTime-teamStartedAt;
+ return Math.max(teamPauseOffset,teamAudioContext.currentTime-teamStartedAt);
 }
 function armTeamEndTimer(ms){
  if(teamEndTimer){clearTimeout(teamEndTimer);teamEndTimer=null}
@@ -149,6 +149,7 @@ function armTeamEndTimer(ms){
   teamEndTimer=null;
   if(token===teamPlayToken&&!paused){
    if(teamAudioContext&&teamElapsed()<teamTotalDuration-.01){armTeamEndTimer(Math.max(100,(teamTotalDuration-teamElapsed())*1000));return}
+   if(window.OuenkaTransport?.shouldRepeat(teamTimeline)){startSyncedBuffers(0);return}
    teamSavedDuration=teamTotalDuration;teamStoppedPosition=teamTotalDuration;stopAudio(true,true);
    clearAllQueue();
   }
@@ -167,10 +168,10 @@ function startSyncedBuffers(offset=0){
   const src=window.OuenkaPlaybackSpeed.source(teamAudioContext,item.buffer);window.OuenkaPlaybackSpeed.connect(src,teamAudioContext,output,when+delay);
   src.start(when+delay,Math.min(seek,Math.max(0,item.buffer.duration-.01))*window.OuenkaPlaybackSpeed.bufferScale(teamAudioContext));teamSources.push(src);
  }
- teamStartedAt=when-offset;
+ teamPauseOffset=offset;teamStartedAt=when-offset;
  const playbackContext=teamAudioContext;
  window.ouenkaAudioRecovery?.watchPlayback(playbackContext,()=>teamAudioContext===playbackContext&&!paused&&teamSources.length>0,(fresh,clock)=>{
-  const at=Math.min(teamTotalDuration,Math.max(0,clock-teamStartedAt));
+  const at=Math.min(teamTotalDuration,Math.max(teamPauseOffset,clock-teamStartedAt));
   teamAudioContext=fresh;seekTeamPlayback(at);updateTeamMedley();
  });
  if(!teamMedley){const song=current;window.OuenkaSongbook?.track(teamAudioContext,song,()=>current===song&&!paused&&teamSources.length>0,when)}
@@ -178,7 +179,7 @@ function startSyncedBuffers(offset=0){
  if(teamMedley){
   if(teamEndTimer){clearTimeout(teamEndTimer);teamEndTimer=null}
   const source=teamSources[0],token=teamPlayToken;
-  if(source)source.addEventListener('ended',()=>{if(token!==teamPlayToken||!teamSources.includes(source))return;teamSavedDuration=teamTotalDuration;teamStoppedPosition=teamTotalDuration;stopAudio()},{once:true});
+  if(source)source.addEventListener('ended',()=>{if(token!==teamPlayToken||!teamSources.includes(source))return;if(window.OuenkaTransport?.shouldRepeat(teamTimeline)){startSyncedBuffers(0);return}teamSavedDuration=teamTotalDuration;teamStoppedPosition=teamTotalDuration;stopAudio()},{once:true});
  }else armTeamEndTimer(Math.max(0,((teamTotalDuration-offset)+.2)*1000));
 }
 async function playSong(s,fromQueue=false){

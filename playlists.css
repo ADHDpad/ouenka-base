@@ -97,3 +97,12 @@ html body #results button.playlist-search-candidate .candidate-name {
 }
 
 
+
+/* Playlist names and counts: white, outlined only on yellow backgrounds. */
+html body #lists button.playlist-choice,html[data-site-theme] body #lists button.playlist-choice,
+html body #lists button.playlist-choice small{color:#fff!important;text-shadow:none!important;-webkit-text-stroke:0!important}
+html body #lists button.playlist-choice.yellow-playlist-text,
+html[data-site-theme] body #lists button.playlist-choice.yellow-playlist-text,
+html body #lists button.playlist-choice.yellow-playlist-text small{text-shadow:-1px -1px 0 #000,1px -1px 0 #000,-1px 1px 0 #000,1px 1px 0 #000!important}
+
+html body #lists button.playlist-choice.yellow-playlist-text,html[data-site-theme] body #lists button.playlist-choice.yellow-playlist-text,html body #lists button.playlist-choice.yellow-playlist-text small{color:#111!important;text-shadow:none!important;-webkit-text-stroke:0!important}

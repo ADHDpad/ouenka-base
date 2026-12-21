@@ -95,3 +95,5 @@ html body .quiz-lyric-actions[hidden],html body #quizAudioActions[hidden],html b
 html body .quiz-lyric-actions>button{min-height:44px;padding:8px 6px;margin:0;line-height:1.3;white-space:normal}
 #quizSkip,#roomSkip{min-height:44px}
 .quiz-lyric-actions>button:is(#quizSkip,#roomSkip){grid-column:2;background:transparent;color:var(--site-text,#153451);border:1px solid currentColor}
+
+html body #quizHub .quiz-mode-cards button[hidden]{display:none!important}

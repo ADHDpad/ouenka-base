@@ -97,6 +97,97 @@
     }
   }
 
+
+  // Screenshot OCR: local image processing, no lyrics API or server upload.
+  const ocrPanel = el('div', '');
+  ocrPanel.style.cssText = 'margin:8px 0;display:grid;gap:8px';
+  const ocrButton = el('button', 'スクリーンショットから歌詞を取り込む');
+  ocrButton.type = 'button';
+  const picker = document.createElement('input');
+  picker.type = 'file';
+  picker.accept = 'image/*';
+  picker.multiple = true;
+  picker.hidden = true;
+  const ocrStatus = el('p', '');
+  ocrStatus.setAttribute('role', 'status');
+  const review = document.createElement('textarea');
+  review.rows = 6;
+  review.style.width = '100%';
+  review.placeholder = '読み取り結果を確認・編集してください';
+  review.hidden = true;
+  const apply = el('button', 'この歌詞を使用する');
+  apply.type = 'button';
+  apply.hidden = true;
+  apply.onclick = () => {
+    if (!review.value.trim()) return;
+    const target = $('lyrics');
+    if (target.value.trim() && !confirm('現在の歌詞を置き換えますか？')) return;
+    target.value = review.value.trim();
+    target.dispatchEvent(new Event('input', {bubbles:true}));
+    target.dispatchEvent(new Event('change', {bubbles:true}));
+    ocrStatus.textContent = '歌詞を入力しました。内容を確認してください。';
+  };
+  ocrPanel.append(ocrButton, picker, ocrStatus, review, apply);
+  box.before(ocrPanel);
+  ocrButton.onclick = () => picker.click();
+  let ocrLibrary;
+  function loadOCR() {
+    if (window.Tesseract) return Promise.resolve(window.Tesseract);
+    if (!ocrLibrary) ocrLibrary = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
+      script.onload = () => window.Tesseract ? resolve(window.Tesseract) : reject(Error('OCRを初期化できませんでした'));
+      script.onerror = () => { script.remove(); reject(Error('OCRライブラリを取得できませんでした')); };
+      document.head.append(script);
+    }).catch(error => { ocrLibrary = null; throw error; });
+    return ocrLibrary;
+  }
+  picker.onchange = async () => {
+    const files = Array.from(picker.files || []);
+    picker.value = '';
+    if (!files.length) return;
+    const player = name.value;
+    ocrButton.disabled = true;
+    apply.disabled = true;
+    let worker;
+    let index = 0;
+    try {
+      ocrStatus.textContent = '文字認識を準備中…';
+      const lib = await loadOCR();
+      worker = await lib.createWorker('jpn+eng', 1, {
+        logger: m => {
+          ocrStatus.textContent = m.status === 'recognizing text'
+            ? '文字認識中 ' + (index + 1) + '/' + files.length + ' (' + Math.round(m.progress * 100) + '%)'
+            : '文字認識を準備中…';
+        }
+      });
+      const lines = [];
+      for (index = 0; index < files.length; index++) {
+        const result = await worker.recognize(files[index]);
+        const next = result.data.text.replace(/\r/g, '').split('\n').map(s => s.trim());
+        while (next.length && !next[0]) next.shift();
+        while (next.length && !next[next.length - 1]) next.pop();
+        let overlap = Math.min(lines.length, next.length);
+        while (overlap && lines.slice(-overlap).join('\n') !== next.slice(0, overlap).join('\n')) overlap--;
+        lines.push(...next.slice(overlap));
+      }
+      if (name.value !== player) throw Error('選手が変更されたため、再度取り込んでください。');
+      const value = lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+      if (!value) throw Error('文字が見つかりませんでした。歌詞部分を切り抜いてお試しください。');
+      review.value = value;
+      review.hidden = false;
+      apply.hidden = false;
+      ocrStatus.textContent = '読み取り完了。不要な文字や誤認識を修正してください。';
+    } catch (error) {
+      ocrStatus.textContent = '読み取りに失敗しました。' + error.message;
+    } finally {
+      if (worker) { try { await worker.terminate(); } catch (_) {} }
+      ocrButton.disabled = false;
+      apply.disabled = false;
+    }
+  };
+  name.addEventListener('input', () => { review.value = ''; review.hidden = true; apply.hidden = true; });
+
   name.addEventListener('input', syncName);
   name.addEventListener('change', syncName);
   setInterval(syncName, 300);

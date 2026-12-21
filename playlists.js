@@ -31,12 +31,14 @@
   }
 
   function applyColor(element, value) {
+    const paletteForOutline=window.OuenkaTeamColors?.defaults[value]?window.OuenkaTeamColors.get(value):[value];
+    element.classList.toggle('yellow-playlist-text',paletteForOutline.some(c=>{if(!/^#[0-9a-f]{6}$/i.test(c||''))return false;const [r,g,b]=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16));return r>=150&&g>=140&&Math.abs(r-g)<85&&b<Math.min(r,g)*.8;}));
     const colors=window.OuenkaTeamColors;
     if(colors?.defaults[value]){
       const palette=colors.get(value);
       element.style.setProperty('--list-color',palette[0]);
       element.style.setProperty('--list-background',colors.css(palette,colors.getWidth(value)));
-      element.style.setProperty('--list-ink',colors.ink(palette));
+      element.style.setProperty('--list-ink','#fff');
       return;
     }
     element.style.removeProperty('--list-background');
@@ -47,7 +49,7 @@
     });
     const luminance = .2126 * red + .7152 * green + .0722 * blue;
     element.style.setProperty('--list-color', color);
-    element.style.setProperty('--list-ink', luminance > .179 ? '#000' : '#fff');
+    element.style.setProperty('--list-ink', '#fff');
   }
 
   let dialog;

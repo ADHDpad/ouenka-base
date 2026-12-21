@@ -147,7 +147,7 @@
 
   function analyze(samples,sampleRate,songs) {
     return new Promise((resolve,reject)=>{
-      const worker=new Worker('./humming-worker.js?v=20261210-stable');
+      const worker=new Worker('./humming-worker.js?v=20261219-humming-original');
       const timeout=setTimeout(()=>finish(Error('検索に時間がかかりすぎました。もう一度お試しください。')),22000);
       function finish(error,value) {
         clearTimeout(timeout);

@@ -78,3 +78,36 @@ html body #songList .song-row .favorite-star{
 }
 
 .mini-player{position:fixed;z-index:30;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);width:min(94%,560px);min-height:56px;padding:7px 10px;display:grid;grid-template-columns:42px 1fr 42px;gap:8px;align-items:center;border-radius:10px;background:#071d33;color:#fff;box-shadow:0 5px 22px #0005}.mini-player[hidden]{display:none}.mini-player button{width:36px;height:36px;border:1px solid #7891a5;border-radius:50%;background:#0b3556;color:#fff}.mini-player strong,.mini-player small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mini-player strong{font-size:13px}.mini-player small{margin-top:2px;color:#a9c0d1;font-size:10px}
+
+/* 003: compact player name column, preserve favorite column */
+html body #songList .song-row{grid-template-columns:24px fit-content(clamp(78px,23vw,145px)) auto minmax(0,1fr) 40px;gap:4px}
+@media(max-width:360px){html body #songList .song-row{grid-template-columns:20px fit-content(82px) auto minmax(0,1fr) 40px}}
+
+/* Approved name-width preview: use full name cell, keep star column. */
+html body #songList .song-row{grid-template-columns:24px clamp(90px,25vw,145px) auto minmax(0,1fr) 40px!important;gap:4px!important}
+html body #songList .song-row>.name{width:100%!important;max-width:none!important;min-width:0!important;white-space:normal!important;word-break:normal!important;overflow-wrap:anywhere!important;line-height:1.3!important}
+@media(max-width:360px){html body #songList .song-row{grid-template-columns:20px 86px auto minmax(0,1fr) 40px!important}}
+
+/* Keep status immediately after the actual name, not a separate fixed column. */
+html body #songList .song-row{grid-template-columns:24px minmax(0,1fr) 40px!important;column-gap:4px!important}
+html body #songList .song-row>.song-row-content{display:flex!important;align-items:center!important;gap:4px!important;min-width:0!important}
+html body #songList .song-row>.song-row-content>.name{display:block!important;flex:0 1 auto!important;width:auto!important;max-width:clamp(112px,35vw,220px)!important;min-width:0!important;margin:0!important;padding:0!important;white-space:normal!important;overflow-wrap:anywhere!important;word-break:normal!important}
+html body #songList .song-row>.song-row-content>.tag{flex:none!important;margin:0!important;min-width:56px!important}
+html body #songList .song-row>.song-row-content>.lyrics{flex:1 1 0!important;min-width:0!important;margin:0!important}
+@media(max-width:360px){html body #songList .song-row{grid-template-columns:20px minmax(0,1fr) 40px!important}}
+
+/* Align name, usage status and lyrics across every row. */
+html body #songList .song-row>.song-row-content{display:grid!important;grid-template-columns:minmax(0,clamp(96px,34vw,210px)) 58px minmax(0,1fr)!important;gap:4px!important;align-items:center!important}
+html body #songList .song-row>.song-row-content>.name{width:100%!important;max-width:none!important;min-width:0!important;overflow-wrap:anywhere!important}
+html body #songList .song-row>.song-row-content>.tag{width:100%!important;min-width:0!important;box-sizing:border-box!important;text-align:center!important;white-space:nowrap!important}
+html body #songList .song-row>.song-row-content>.lyrics{width:100%!important;min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;white-space:nowrap!important}
+@media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,100px) 58px minmax(0,1fr)!important}}
+
+/* Narrow aligned name column; allow two lines with ellipsis. */
+html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,clamp(84px,28vw,180px)) 58px minmax(0,1fr)!important}
+html body #songList .song-row>.song-row-content>.name{display:-webkit-box!important;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden!important;text-overflow:ellipsis!important;white-space:normal!important;max-height:2.6em!important;line-height:1.3!important}
+@media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,88px) 58px minmax(0,1fr)!important}}
+
+/* More room for lyric previews; names remain aligned and limited to two lines. */
+html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,clamp(72px,21vw,150px)) 58px minmax(0,1fr)!important}
+@media(max-width:360px){html body #songList .song-row>.song-row-content{grid-template-columns:minmax(0,72px) 58px minmax(0,1fr)!important}}
