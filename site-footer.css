@@ -21,3 +21,7 @@ html body .ob-footer-card span{grid-column:1/-1;grid-row:3;margin-top:2px;paddin
 
 /* Footer heading is always white regardless of theme contrast rules. */
 html body footer.ob-footer h2#obFooterHeading{color:#fff!important;-webkit-text-fill-color:#fff!important;text-shadow:0 1px 3px #0005!important}
+
+
+/* Default palette uses the same gradient as the home league headings, even after resetting a custom theme. */
+html:not([data-site-theme]) body footer.ob-footer h2#obFooterHeading{background:linear-gradient(135deg,#073154,#0b507b)!important}
