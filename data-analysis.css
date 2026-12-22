@@ -65,21 +65,23 @@ a, button, select { font: inherit; }
 .hero-number strong { font-size: clamp(40px,11vw,67px); font-weight: 780; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
 .hero-number span { font-size: 15px; font-weight: 700; }
 .hero-scope { margin: 9px 0 0; font-size: 12px; color: inherit; opacity: .84; overflow-wrap: anywhere; }
-.usage-ring {
-  --usage-angle: 0deg;
-  --ring-size: clamp(84px,25vw,118px);
+.team-share-ring {
+  --team-share-background: rgba(127,158,185,.34);
+  --ring-size: clamp(96px,27vw,128px);
   width: var(--ring-size); height: var(--ring-size);
   display: grid; place-items: center;
-  padding: 8px; border-radius: 50%;
-  background: conic-gradient(currentColor var(--usage-angle), rgba(127,158,185,.34) 0);
+  padding: clamp(12px,3.8vw,18px); border-radius: 50%;
+  background: var(--team-share-background);
+  box-shadow: 0 0 0 1px #ffffff65;
 }
-.usage-ring-inner {
+.team-share-ring-inner {
   width: 100%; height: 100%; border-radius: 50%;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   background: var(--site-main-dark,#102e4a); color: inherit;
+  box-shadow: 0 0 0 1px #ffffff40;
 }
-.usage-ring-inner strong { font-size: clamp(20px,6vw,29px); line-height: 1.1; font-weight: 760; font-variant-numeric: tabular-nums; }
-.usage-ring-inner small { font-size: 11px; margin-top: 3px; opacity: .86; }
+.team-share-ring-inner strong { font-size: clamp(16px,4.8vw,26px); line-height: 1.1; font-weight: 760; font-variant-numeric: tabular-nums; }
+.team-share-ring-inner small { font-size: 10px; margin-top: 3px; opacity: .9; white-space: nowrap; }
 
 .analysis-chart-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); align-items: start; gap: 10px; }
 .analysis-chart { --chart-color: var(--dashboard-accent); }
