@@ -77,6 +77,26 @@
   };
   const percent=(count,total)=>total?Number((count/total*100).toFixed(1))+'%':'—';
   const teamName=song=>song.team||'球団未設定';
+  const teamChartColor=name=>{
+    const color=window.OuenkaTeamColors?.get(name)?.[0];
+    return /^#[0-9a-f]{6}$/i.test(color||'')?color:'#8293a0';
+  };
+  function showTeamShare(groups,total,filtered){
+    const ring=$('analysisTeamShareRing');
+    let offset=0;
+    const stops=groups.flatMap(([name,count])=>{
+      const start=offset/total*100;
+      offset+=count;
+      const end=offset/total*100;
+      const color=teamChartColor(name);
+      return [color+' '+start+'%',color+' '+end+'%'];
+    });
+    ring.style.setProperty('--team-share-background',total?'conic-gradient('+stops.join(', ')+')':'rgba(127,158,185,.34)');
+    $('analysisTeamShareCount').textContent=total?countLabel.format(groups.length)+'球団':'—';
+    const summary=groups.map(([name,count])=>(shortTeams[name]||name)+' '+countLabel.format(count)+'曲・'+percent(count,total)).join('、');
+    detail(ring,'球団別割合',filtered);
+    ring.setAttribute('aria-label',total?'球団別割合：'+summary+'。該当曲を表示':'球団別割合：対象曲なし');
+  }
 
   function scopeSongs(){
     return songs.filter(song=>(!team.value||song.team===team.value)&&
@@ -163,8 +183,7 @@
       for (const [name,count] of entries) {
         const item=element('li');
         if(id==='analysisTeams'){
-          const color=window.OuenkaTeamColors?.get(name)?.[0];
-          if(/^#[0-9a-f]{6}$/i.test(color||''))item.style.setProperty('--chart-color',color);
+          item.style.setProperty('--chart-color',teamChartColor(name));
         }
         const line=element('div');
         line.className='chart-line';
@@ -319,17 +338,13 @@
     const active=activeSongs.length;
     detail($('analysisTotalDetail'),'登録曲数',filtered);
     const total = filtered.length;
-    const rate = total ? Math.round(active / total * 100) : 0;
     $('analysisTotalNumber').textContent=countLabel.format(total);
     const scope = [team.value||'全球団',usage.value==='active'?'使用中のみ':usage.value==='inactive'?'現在未使用のみ':'全曲'];
     if(selectedKey)scope.push(keys.label(selectedKey));
     $('analysisScope').textContent=scope.join(' ・ ');
-    $('analysisUsageRate').textContent=total?rate+'%':'—';
-    const ring=$('analysisUsageRing');
-    ring.style.setProperty('--usage-angle',(rate*3.6)+'deg');
-    ring.setAttribute('aria-label',total?'使用中の割合 '+rate+'%（'+active+'曲）':'対象曲なし');
-    detail(ring,'使用中の応援歌'+(total?'（'+rate+'%）':''),activeSongs);
-    showBars('analysisTeams','球団',group(filtered,teamName),total,filtered,teamName);
+    const teamGroups=group(filtered,teamName);
+    showTeamShare(teamGroups,total,filtered);
+    showBars('analysisTeams','球団',teamGroups,total,filtered,teamName);
     const extra=renderExtra(filtered);
     const metrics = [
       ['使用中',active,'曲','active',activeSongs],

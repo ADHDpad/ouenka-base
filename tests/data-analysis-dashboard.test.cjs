@@ -15,14 +15,14 @@ vm.runInContext(fs.readFileSync(path.join(__dirname,'..','data-analysis.js'),'ut
 setImmediate(()=>{
  assert.equal(doc.analysisTotalNumber.textContent,'7');
  assert.equal(matched(doc.analysisTotalDetail).length,7);
- assert.deepEqual(matched(doc.analysisUsageRing),['選手0','選手2','選手4','選手6']);
+ assert.equal(matched(doc.analysisTeamShareRing).length,7);
  assert.deepEqual(matched(doc.analysisMetrics.children[2]),['選手0']);
  assert.deepEqual(matched(doc.analysisMetrics.children[3]),['選手0']);
  assert.deepEqual(matched(doc.analysisTeams.children[0].children[0]),['選手0']);
  assert.equal(matched(doc.analysisKeys.children[0].children[0]).length,6);
  assert.equal(matched(doc.analysisLyrics.children[0].children[1].children[0]).length,7);
- assert.deepEqual(matched(doc.analysisPitchers.children[0].children[1].children[0]),['選手0']);assert.equal(doc.analysisUsageRate.textContent,'57%');
- assert(Math.abs(parseFloat(doc.analysisUsageRing['--usage-angle'])-205.2)<.001);
+ assert.deepEqual(matched(doc.analysisPitchers.children[0].children[1].children[0]),['選手0']);assert.equal(doc.analysisTeamShareCount.textContent,'7球団');
+ assert(doc.analysisTeamShareRing['--team-share-background'].startsWith('conic-gradient(#e60000 0%'));assert(doc.analysisTeamShareRing['aria-label'].includes('球団0 1曲・14.3%'));
  assert.deepEqual(doc.analysisMetrics.children.map(m=>[m.children[0].textContent,m.children[1].children[0].textContent]),[['使用中','4'],['現在未使用','3'],['お気に入り','1'],['再生回数','2']]);
  assert.equal(doc.analysisTeams.children[0].children.length,5);assert.equal(doc.analysisTeams.children[1].children[1].children.length,2);
  assert.equal(doc.analysisKeys.children[0].children.length,2);
@@ -61,12 +61,12 @@ setImmediate(()=>{
  assert.deepEqual(matched(doc.analysisTeamKeys.children[0].children[1].children[2].children[0]),['選手1']);
  d.onclick();
  assert.equal(c['aria-pressed'],'false');assert.equal(d['aria-pressed'],'true');
- assert.equal(doc.analysisTotalNumber.textContent,'6');
+ assert.equal(doc.analysisTotalNumber.textContent,'6');assert.equal(doc.analysisTeamShareCount.textContent,'6球団');assert.equal(matched(doc.analysisTeamShareRing).length,6);
  assert.equal(doc.analysisFavoriteOverall.children[0].children[0].children[0].textContent,'0%');assert.deepEqual(matched(doc.analysisFavoriteOverall),[]);
  d.onclick();assert.equal(doc.analysisTotalNumber.textContent,'7');
  doc.analysisTeam.value='球団0';doc.analysisTeam.events.change();
- assert.equal(doc.analysisTotalNumber.textContent,'1');assert.equal(doc.analysisUsageRate.textContent,'100%');assert.equal(doc.analysisFavorites.children[0].children.length,1);
- doc.analysisUse.value='inactive';doc.analysisUse.events.change();assert.equal(doc.analysisTotalNumber.textContent,'0');assert.equal(doc.analysisUsageRate.textContent,'—');assert.equal(doc.analysisTeams.children[0].textContent,'対象曲なし');assert.equal(doc.analysisFavorites.children[0].textContent,'対象曲なし');
+ assert.equal(doc.analysisTotalNumber.textContent,'1');assert.equal(doc.analysisTeamShareCount.textContent,'1球団');assert.equal(doc.analysisTeamShareRing['--team-share-background'],'conic-gradient(#e60000 0%, #e60000 100%)');assert.equal(doc.analysisFavorites.children[0].children.length,1);
+ doc.analysisUse.value='inactive';doc.analysisUse.events.change();assert.equal(doc.analysisTotalNumber.textContent,'0');assert.equal(doc.analysisTeamShareCount.textContent,'—');assert.equal(doc.analysisTeamShareRing['--team-share-background'],'rgba(127,158,185,.34)');assert.equal(doc.analysisTeams.children[0].textContent,'対象曲なし');assert.equal(doc.analysisFavorites.children[0].textContent,'対象曲なし');
  songs[1].team='球団0';doc.analysisUse.value='all';doc.analysisUse.events.change();
  const pair=doc.analysisFavorites.children[0].children[0];
  assert.equal(pair.children[1].children[0].children[0].textContent,'50%');
@@ -79,5 +79,17 @@ setImmediate(()=>{
  doc.analysisUse.value='inactive';doc.analysisUse.events.change();assert.equal(doc.analysisTotalNumber.textContent,'0');assert.equal(doc.analysisFavoriteOverall.children[0].children[0].children[0].textContent,'—');
  assert.deepEqual(matched(doc.analysisTotalDetail),[]);assert.deepEqual(matched(doc.analysisFavoriteOverall),[]);
  assert(/<details[^>]+id="analysisKeyFilter"/.test(html)&&/<details[^>]+id="analysisFavoritePanel"/.test(html)&&/<details[^>]+id="analysisTeamKeyPanel"/.test(html));
+ // The requested 3/5, 1/5, 1/5 club composition uses exact, unrounded segment boundaries.
+ window.OuenkaTeamColors.get=name=>[{球団0:'#a84c05',球団1:'#ceca42',球団2:'#202c39'}[name]||'#8293a0'];
+ songs.splice(0,songs.length,...[0,0,0,1,2].map((team,i)=>({name:'新選手'+i,team:'球団'+team,productionNumber:'1',active:i<3,musical_key:'D minor',lyrics:'歌詞'})));
+ c.onclick();doc.analysisTeam.value='';doc.analysisUse.value='all';doc.analysisUse.events.change();
+ assert.equal(doc.analysisTotalNumber.textContent,'5');
+ assert.equal(doc.analysisTeamShareCount.textContent,'3球団');
+ assert.equal(doc.analysisTeamShareRing['--team-share-background'],'conic-gradient(#a84c05 0%, #a84c05 60%, #ceca42 60%, #ceca42 80%, #202c39 80%, #202c39 100%)');
+ assert(doc.analysisTeamShareRing['aria-label'].includes('球団0 3曲・60%'));
+ assert.equal(matched(doc.analysisTeamShareRing).length,5);
+ d.onclick();assert.equal(doc.analysisTeamShareCount.textContent,'3球団');
+ doc.analysisUse.value='active';doc.analysisUse.events.change();assert.equal(doc.analysisTeamShareCount.textContent,'1球団');
+ assert.equal(doc.analysisTeamShareRing['--team-share-background'],'conic-gradient(#a84c05 0%, #a84c05 100%)');
  console.log('PASS dashboard filters, charts, detail membership and fold sections');
 });
