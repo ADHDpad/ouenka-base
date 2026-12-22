@@ -1,5 +1,5 @@
 (()=>{'use strict';
-function log(e){try{const k='ouenkaReviewEventsV1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push({...e,date:new Date().toISOString()});localStorage.setItem(k,JSON.stringify(a))}catch{}}
+function log(e){try{const k='ouenkaReviewEventsV1',a=JSON.parse(localStorage.getItem(k)||'[]');a.push({...e,date:new Date().toISOString()});localStorage.setItem(k,JSON.stringify(a));if(e.kind==='play')window.dispatchEvent(new Event('ouenka-play-history-change'))}catch{}}
 const KEY='ouenkaSongbookV1';
 const key=s=>String(s.player_name??s.name??'').normalize('NFKC').trim()+'#'+String(s.production_number??s.productionNumber??'');
 function all(){try{const data=JSON.parse(localStorage.getItem(KEY)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))return {};for(const r of Object.values(data))if(r&&typeof r==='object')delete r.sung;return data}catch{return {}}}
@@ -24,7 +24,7 @@ function watch(read){
      const song=entry.song;if(!song)continue;
      const span=Math.max(0,Math.min(current.position,entry.end)-Math.max(previous.position,entry.start));
      if(!span)continue;const id=currentKey(song),total=(heardTime.get(id)||0)+span;heardTime.set(id,total);
-     if(total>=.25&&total-span<.25)log({kind:'play',name:song.name||song.player_name,seconds:0});if(total>=.25&&!records[currentKey(song)]?.heard){try{set(song,'heard',true)}catch(e){console.warn('図鑑の記録を保存できませんでした',e)}}
+     if(total>=.25&&total-span<.25){const resolved=window.OuenkaStats?.currentSong(song)||song;log({kind:'play',name:resolved.name||resolved.player_name,productionNumber:String(resolved.production_number??resolved.productionNumber??'')||undefined,songId:resolved.id??undefined,team:resolved.team||'',seconds:0});}if(total>=.25&&!records[currentKey(song)]?.heard){try{set(song,'heard',true)}catch(e){console.warn('図鑑の記録を保存できませんでした',e)}}
     }
    }
   }
