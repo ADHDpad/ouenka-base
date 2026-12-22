@@ -10,20 +10,21 @@
   const favorites=window.OuenkaFavorites?.list()||[],records=window.OuenkaSongbook?.all()||{};
   const {items:picks,hasHistory}=core.recommend(catalog,{events:events(),favorites,records,seed:new Date().toISOString().slice(0,10)+':'+nonce});
   items=picks;
-  $('homeRecommendationIntro').textContent=hasHistory?'再生履歴・お気に入りから選んだ'+items.length+'曲':'いろいろな球団から選んだ'+items.length+'曲';
+  $('homeRecommendationIntro').textContent=hasHistory?'再生履歴から選んだ'+items.length+'曲':'いろいろな球団から選んだ'+items.length+'曲';
   status.textContent=items.length?(hasHistory?'':'再生履歴が増えると、あなたの好みに合わせて更新されます。'):'おすすめできる登録曲がありません。';
   render();
  }
  function render(){
   list.replaceChildren();
   const visible=expanded?items:items.slice(0,3);
-  for(const {song,reason,category} of visible){
+  for(const {song,category} of visible){
    const row=el('article',undefined,'recommendation-row'),color=window.OuenkaTeamColors?.get(song.team)?.[0];
    if(/^#[0-9a-f]{6}$/i.test(color||''))row.style.setProperty('--recommendation-team-color',color);
    const content=el('div',undefined,'recommendation-song');
    const title=el('strong',song.name,'recommendation-name');
    const meta=[shortTeams[song.team]||song.team,core.musicalKey(song),core.tempo(song)?'♩ '+core.tempo(song):''].filter(Boolean).join(' ・ ');
-   content.append(title,el('span',meta,'recommendation-meta'),el('p',reason,'recommendation-reason'));
+   const lyrics=String(song.lyrics??'').trim();
+   content.append(title,el('span',meta,'recommendation-meta'),el('p',lyrics||'歌詞未登録','recommendation-lyrics'));
    const play=el('button','▶','recommendation-play');play.type='button';play.setAttribute('aria-label',song.name+'を再生');play.title='再生';
    play.onclick=()=>{window.ouenkaHomeQueue=items.map(item=>item.song);try{const result=window.playSongData(song);Promise.resolve(result).catch(()=>{status.textContent='音源を再生できませんでした。'})}catch{status.textContent='音源を再生できませんでした。'}};
    row.dataset.category=category;row.append(content,play);list.append(row);
