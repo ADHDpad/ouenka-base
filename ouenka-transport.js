@@ -164,7 +164,104 @@ async function download(url,name){const r=await fetch(url);if(!r.ok)throw Error(
 function saveBlob(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},10000)}
 async function audioBlob(song,urls){const special=urls.audioUrl.replace(/[^/]+$/,'special_audio.m4a');const r=await fetch(special);if(r.ok)return {blob:await r.blob(),ext:'m4a'};if(r.status!==404)throw Error('特別再生用音源を確認できません。');const ctx=new AudioContext();try{const files=await Promise.all([urls.audioUrl,urls.introAccompanimentUrl,urls.accompanimentUrl].map(async u=>{const r=await fetch(u);return r.ok?ctx.decodeAudioData(await r.arrayBuffer()):null}));if(!files[0])throw Error('音源がありません。');const parts=[files[0],files[1]||files[2]].filter(Boolean),rate=44100,n=Math.ceil(Math.max(...parts.map(b=>b.duration))*rate),off=new OfflineAudioContext(2,n,rate);for(const b of parts){const src=off.createBufferSource();src.buffer=b;src.connect(off.destination);src.start()}const b=await off.startRendering(),a=new ArrayBuffer(44+n*4),v=new DataView(a);const str=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));str(0,'RIFF');v.setUint32(4,a.byteLength-8,true);str(8,'WAVE');str(12,'fmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,rate,true);v.setUint32(28,rate*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);str(36,'data');v.setUint32(40,n*4,true);const l=b.getChannelData(0),rr=b.getChannelData(1);for(let i=0;i<n;i++){v.setInt16(44+i*4,Math.max(-1,Math.min(1,l[i]))*32767,true);v.setInt16(46+i*4,Math.max(-1,Math.min(1,rr[i]))*32767,true)}return {blob:new Blob([a],{type:'audio/wav'}),ext:'wav'}}finally{ctx.close()}}
 function loadScript(src){return new Promise((resolve,reject)=>{const e=document.createElement('script');e.src=src;e.onload=resolve;e.onerror=reject;document.head.append(e)})}
-async function explainSong(song){const d=document.createElement('dialog');d.className='ot-choice';const h=document.createElement('h3');h.textContent=(song.name||song.player_name||'応援歌')+' の解説';d.append(h);const body=document.createElement('div');body.textContent='読み込み中…';d.append(body);const close=document.createElement('button');close.textContent='閉じる';close.onclick=()=>d.close();d.append(close);d.onclose=()=>d.remove();document.body.append(d);d.showModal();try{const key=String(song.player_name||song.name)+'#'+String(song.production_number??song.productionNumber??1);const publicData=await fetch('song-explanations.json').then(r=>r.ok?r.json():{}).catch(()=>({}));const local=JSON.parse(localStorage.getItem('ouenka-explanations')||'{}');const entry=local[key]||publicData[key];body.replaceChildren();if(!entry){body.textContent='この応援歌の解説は準備中です。';return}for(const [label,value] of Object.entries({概要:entry.summary,歌詞の魅力:entry.lyrics,音楽分析:entry.music,おすすめ:entry.recommendations,出典:entry.sources})){if(!value)continue;const title=document.createElement('h4');title.textContent=label;const p=document.createElement('p');p.style.whiteSpace='pre-wrap';p.textContent=Array.isArray(value)?value.join('\n'):String(value);body.append(title,p)}for(const [label,value] of Object.entries(entry.ratings||{})){const p=document.createElement('p');p.textContent=label+' '+value+' / 100';const bar=document.createElement('progress');bar.max=100;bar.value=Math.max(0,Math.min(100,Number(value)||0));p.append(bar);body.append(p)}}catch(e){body.textContent='解説を読み込めませんでした。'}}
+async function explainSong(song) {
+ const node=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n;};
+ if(document.querySelector('dialog.oe-dialog[open]'))return;
+ if(!document.getElementById('oe-dialog-style')){
+  const css=node('style');css.id='oe-dialog-style';css.textContent=`
+  html body dialog.oe-dialog{box-sizing:border-box;width:min(820px,calc(100% - 24px))!important;max-width:none!important;max-height:calc(100% - 32px);max-height:calc(100dvh - 32px);padding:0!important;border:0!important;border-radius:18px!important;background:#f2f6fa!important;color:#18334b!important;overflow:auto;overscroll-behavior:contain;box-shadow:0 16px 48px #0005;font-family:system-ui,sans-serif;text-align:left}
+  html body dialog.oe-dialog::backdrop{background:#071d3399}
+  .oe-dialog .oe-header{position:sticky;top:0;z-index:2;padding:12px 16px 16px;background:var(--oe-team,#095b96);color:var(--oe-ink,#fff);border-radius:18px 18px 0 0}
+  .oe-dialog .oe-headline,.oe-dialog .oe-player,.oe-dialog .oe-meta{display:flex;align-items:center;gap:12px;justify-content:space-between;min-width:0}
+  html body .oe-dialog .oe-header :is(h2,h3,p,span,strong){color:inherit!important;margin:0;line-height:1.45;overflow-wrap:anywhere}
+  .oe-dialog .oe-headline{border-bottom:1px solid currentColor;padding-bottom:8px;margin-bottom:12px}
+  .oe-dialog .oe-headline h2{font-size:16px;font-weight:650}
+  html body .oe-dialog .oe-close{width:40px!important;min-width:40px!important;height:40px!important;min-height:40px!important;padding:0!important;border:1px solid currentColor!important;border-radius:50%!important;color:inherit!important;background:transparent!important;font-size:24px!important;line-height:1!important}
+  .oe-dialog .oe-player h3{font-size:clamp(22px,5vw,34px);font-weight:800}
+  .oe-dialog .oe-player strong{font-size:clamp(24px,6vw,38px);font-style:italic;flex-shrink:0}
+  .oe-dialog .oe-team{font-size:13px}
+  .oe-dialog .oe-meta{justify-content:flex-start;flex-wrap:wrap;font-size:13px;margin-top:8px}
+  .oe-dialog .oe-meta span{border:1px solid currentColor;border-radius:6px;padding:3px 8px}
+  .oe-dialog .oe-body{padding:14px;display:grid;gap:10px}
+  .oe-dialog .oe-section{background:#fff;border:1px solid #d6e1ea;border-radius:12px;padding:0 14px;color:#18334b!important;min-width:0}
+  .oe-dialog .oe-section summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;padding:13px 0;font-size:16px;font-weight:750;color:#18334b!important}
+  .oe-dialog .oe-section summary::-webkit-details-marker{display:none}
+  .oe-dialog .oe-section summary::after{content:'＋';margin-left:auto;font-weight:400;color:#496580}
+  .oe-dialog .oe-section[open] summary::after{content:'−'}
+  .oe-dialog .oe-section summary:focus-visible,.oe-dialog button:focus-visible{outline:3px solid #3482d1;outline-offset:2px}
+  .oe-dialog .oe-icon{display:inline-grid;place-items:center;width:28px;height:28px;flex-shrink:0;background:#edf4fa;color:#15598e;border-radius:7px;font-size:16px}
+  html body .oe-dialog .oe-text{white-space:pre-wrap;overflow-wrap:anywhere;color:#18334b!important;font-size:16px;line-height:1.85;margin:0;padding:0 0 15px;text-align:left;font-weight:400}
+  .oe-dialog .oe-rating{padding:6px 0 14px}
+  .oe-dialog .oe-rating-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:14px;font-weight:650;overflow-wrap:anywhere}
+  .oe-dialog progress{appearance:none;width:100%;height:9px;border:0;border-radius:99px;background:#dfe9f1;overflow:hidden}
+  .oe-dialog progress::-webkit-progress-bar{background:#dfe9f1;border-radius:99px}
+  .oe-dialog progress::-webkit-progress-value{background:#176baf;border-radius:99px}
+  .oe-dialog progress::-moz-progress-bar{background:#176baf}
+  html body .oe-dialog .oe-reason,.oe-dialog .oe-note{margin:5px 0;color:#496580!important;font-size:13px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+  .oe-dialog .oe-note{padding:8px 3px}
+  @media(min-width:700px){.oe-dialog .oe-body{padding:20px 26px;gap:13px}.oe-dialog .oe-header{padding:15px 26px 20px}.oe-dialog .oe-section{padding:0 20px}}
+  @media(max-height:420px){.oe-dialog .oe-header{position:static}}
+  `;document.head.append(css);
+ }
+ const dialog=node('dialog',undefined,'oe-dialog');dialog.setAttribute('aria-label','AI応援歌解説');
+ const header=node('div',undefined,'oe-header'),head=node('div',undefined,'oe-headline'),close=node('button','×','oe-close');close.type='button';close.setAttribute('aria-label','解説を閉じる');close.onclick=()=>dialog.close();
+ head.append(node('h2','✦ AI応援歌解説'),close); header.append(head);
+ const team=song.team||song.team_name||'',name=song.player_name||song.name||'応援歌';
+ try{
+  const color=window.OuenkaTeamColors?.get(team)?.[0]||'#095b96';
+  if(/^#[\da-f]{6}$/i.test(color)){
+   const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255).map(x=>x<=.04045?x/12.92:((x+.055)/1.055)**2.4);
+   const lum=.2126*rgb[0]+.7152*rgb[1]+.0722*rgb[2];
+   header.style.setProperty('--oe-team',color);header.style.setProperty('--oe-ink',lum>.179?'#000':'#fff');
+  }
+ }catch{}
+ header.append(node('p',team,'oe-team'));
+ const player=node('div',undefined,'oe-player');player.append(node('h3',name),node('strong',String(song.uniform_number??song.uniformNumber??song.jerseyNumber??'')));header.append(player);
+ const meta=node('div',undefined,'oe-meta');const k=song.musical_key??song.musicalKey??(typeof song.key==='string'&&/^[A-G](?:[#♯b♭])?(?: (?:major|minor))?$/.test(song.key)?song.key:'');const bpm=song.tempo??song.bpm;
+ meta.append(node('span','KEY：'+(k||'未登録')),node('span','BPM：'+(bpm||'未登録')));header.append(meta);
+ const body=node('div',undefined,'oe-body');body.append(node('p','解説を読み込み中…','oe-text'));dialog.append(header,body);
+ dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();close.focus();
+ const key=name.trim()+'#'+String(song.production_number??song.productionNumber??1);
+ function textValue(value){
+  if(value==null)return '';
+  if(Array.isArray(value))return value.map(textValue).filter(Boolean).join('\n\n');
+  if(typeof value==='object')return Object.entries(value).map(([k,v])=>k+'：'+textValue(v)).join('\n');
+  return String(value);
+ }
+ function section(icon,label,value,open=false){
+  const details=node('details',undefined,'oe-section');details.open=open;
+  const summary=node('summary'),symbol=node('span',icon,'oe-icon');symbol.setAttribute('aria-hidden','true');summary.append(symbol,node('span',label));details.append(summary);
+  if(value!==undefined)details.append(node('p',textValue(value)||'未確認・未登録','oe-text'));
+  body.append(details);return details;
+ }
+ try{
+  const local=JSON.parse(localStorage.getItem('ouenka-explanations')||'{}');
+  let entry=local&&Object.prototype.hasOwnProperty.call(local,key)?local[key]:null;
+  if(!entry){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const r=await fetch('song-explanations.json',{cache:'no-store',signal:controller.signal});if(!r.ok)throw Error('取得失敗');const p=await r.json();entry=p&&Object.prototype.hasOwnProperty.call(p,key)?p[key]:null;}finally{clearTimeout(timer)}}
+  if(!dialog.isConnected)return;
+  body.replaceChildren();
+  if(!entry){body.append(node('p','この応援歌の解説は準備中です。','oe-text'));return;}
+  section('✦','応援歌の魅力・総評',entry.summary||'総評は未登録です。',true);
+  section('文','歌詞の解説',entry.lyrics||'歌詞解説は未登録です。');
+  section('♫','音楽的特徴',entry.music||'音楽分析は未確認です。');
+  section('♪','メロディーの解説',entry.melody||'詳細な旋律分析は未確認・未登録です。');
+  section('♬','コード進行の解説',entry.chords||'コード進行の詳細は未確認・未登録です。');
+  section('♩','テンポ・リズム',entry.rhythm||(bpm?'登録テンポ：'+bpm+' BPM。実際のリズムの詳細は未確認・未登録です。':'詳細は未確認・未登録です。'));
+  section('★','応援歌の個性',entry.character||'個性の詳細解説は未登録です。');
+  section('＋','おすすめ応援歌',textValue(entry.recommendations)||'確認済みのおすすめ曲はありません。');
+  const rating=section('▥','AI評価');
+  let count=0;
+  for(const [label,value] of Object.entries(entry.ratings||{})){
+   if(value===null||value===''||!Number.isFinite(Number(value))||typeof value==='object')continue;
+   const score=Math.max(0,Math.min(100,Number(value))),block=node('div',undefined,'oe-rating'),line=node('div',undefined,'oe-rating-label'),bar=node('progress');bar.max=100;bar.value=score;bar.setAttribute('aria-label',label);
+   line.append(node('span',label),node('strong',score+' / 100'));block.append(line,bar);
+   const reason=entry.ratingReasons?.[label];if(reason)block.append(node('p',textValue(reason),'oe-reason'));rating.append(block);count++;
+  }
+  if(!count)rating.append(node('p','評価は未登録です。','oe-text'));
+  section('↗','出典・分析根拠',textValue(entry.sources)||'出典未登録');
+  body.append(node('p','AI解説には主観的な解釈・評価が含まれます。未確認の項目は確認後に更新します。','oe-note'));
+ }catch(e){body.replaceChildren(node('p','解説を読み込めませんでした。通信状態を確認して、もう一度開いてください。','oe-text'));}
+}
 function choose(kind){const song=state().song||{},name=song.name||song.player_name||'応援歌',urls=window.OuenkaMedleyCore?.registeredAudioUrls(song);const d=document.createElement('dialog');d.className='ot-choice ot-approved-choice';d.style.setProperty('--ot-button-bg',sheet.style.getPropertyValue('--ot-button-bg'));const h=document.createElement('h3');h.textContent=kind==='share'?'共有方法':kind==='export'?'出力形式':'報告内容';const handle=document.createElement('div');handle.className='ot-handle';const x=document.createElement('button');x.className='ot-x';x.textContent='×';x.setAttribute('aria-label','閉じる');x.onclick=()=>d.close();const desc=document.createElement('p');desc.className='ot-desc';desc.textContent=kind==='share'?'応援歌の共有方法を選択してください。':kind==='export'?'保存するファイル形式を選択してください。':'該当する報告内容を選択してください。';d.append(handle,h,x,desc);const status=document.createElement('p');let cancelVideo=null;const add=(label,fn)=>{const b=document.createElement('button');const meta={"ファイルで共有": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6\"/></svg>", "応援歌を音声ファイルとして共有"], "動画で共有": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"3\" y=\"5\" width=\"13\" height=\"14\" rx=\"2\"/><path d=\"m16 10 5-3v10l-5-3\"/></svg>", "歌詞画面付きの動画として共有"], "MIDI": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0m12-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0\"/></svg>", "音楽制作ソフトで編集できる形式"], "GarageBand": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 7V4h7l2 3h9v14H3zM12 8v3m0 2v3m0 2v2\"/></svg>", "GarageBandプロジェクト形式"], "音源の誤り": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M9 18V5l12-2v13M9 18a3 2 0 1 1-6 0 3 2 0 0 1 6 0m12-2a3 2 0 1 1-6 0 3 2 0 0 1 6 0\"/></svg>", "メロディー・テンポなど"], "歌詞の誤り": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6\"/></svg>", "誤字・脱字・歌詞変更など"], "選手情報の誤り": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"7\" r=\"4\"/><path d=\"M4 21v-3a8 8 0 0 1 16 0v3\"/></svg>", "球団・背番号・使用年度など"], "その他": ["<svg viewBox=\"0 0 24 24\" width=\"24\" height=\"24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 3h18v14H9l-6 4z\"/></svg>", "その他の不具合や修正依頼"]}[label];b.className="ot-option";b.innerHTML=`<span class="ot-option-icon">${meta[0]}</span><span>${label}<small>${meta[1]}</small></span><span class="ot-chevron">›</span>`;b.onclick=async()=>{b.disabled=true;try{await fn();if(d.open)status.textContent='処理が完了しました。'}catch(e){status.textContent=e.message||'処理できませんでした。'}finally{b.disabled=false}};d.append(b)};if(kind==='share'){add('ファイルで共有',async()=>{if(!urls)throw Error('登録情報がありません。');const a=await audioBlob(song,urls);saveBlob(a.blob,name+'.'+a.ext)});add('動画で共有',async()=>{if(!urls)throw Error('登録情報がありません。');if(!window.MediaRecorder||!HTMLCanvasElement.prototype.captureStream)throw Error('この端末は動画出力に対応していません。');let cancelled=false,stopRecording=null;const progress=document.createElement('dialog');progress.className='ot-choice ot-saving';progress.innerHTML='<h3>動画を保存中…</h3><progress></progress><p>しばらくお待ちください。</p><button type=button>中断する</button>';cancelVideo=()=>{cancelled=true;stopRecording?.();progress.close()};progress.querySelector('button').onclick=cancelVideo;progress.oncancel=e=>{e.preventDefault();cancelVideo()};document.body.append(progress);progress.showModal();let ctx;try{const a=await audioBlob(song,urls);if(cancelled)return;ctx=new AudioContext();await ctx.resume();const b=await ctx.decodeAudioData(await a.blob.arrayBuffer()),c=document.createElement('canvas');c.width=720;c.height=1280;const g=c.getContext('2d'),grad=g.createLinearGradient(0,0,720,1280),colors=window.OuenkaTeamColors?.get(song.team)||['#003c85','#1683ce','#1683ce'];grad.addColorStop(0,colors[2]);grad.addColorStop(1,colors[0]);g.fillStyle=grad;g.fillRect(0,0,720,1280);g.fillStyle='white';g.textAlign='center';g.font='bold 44px sans-serif';g.fillText(name,360,200,650);g.font='30px sans-serif';String(song.lyrics||song.lyric||'').split(/\n|<br\s*\/?\s*>/).forEach((line,i)=>g.fillText(line,360,300+i*48,650));const dest=ctx.createMediaStreamDestination(),src=ctx.createBufferSource();src.buffer=b;src.connect(dest);const stream=c.captureStream(25);dest.stream.getAudioTracks().forEach(t=>stream.addTrack(t));const mime=['video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));if(!mime)throw Error('動画形式に対応していません。');const rec=new MediaRecorder(stream,{mimeType:mime}),chunks=[];rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};const done=new Promise((resolve,reject)=>{rec.onstop=resolve;rec.onerror=reject});stopRecording=()=>{try{src.stop()}catch{}if(rec.state!=='inactive')rec.stop();};if(cancelled){stream.getTracks().forEach(t=>t.stop());return}rec.start();src.start();const started=performance.now(),meter=progress.querySelector('progress');meter.max=b.duration;const timer=setInterval(()=>{meter.value=Math.min(b.duration,(performance.now()-started)/1000)},100);src.onended=()=>{if(rec.state!=='inactive')rec.stop()};try{await done}finally{clearInterval(timer);stream.getTracks().forEach(t=>t.stop())}if(cancelled){d.close();return}saveBlob(new Blob(chunks,{type:mime}),name+(mime.includes('mp4')?'.mp4':'.webm'))}finally{if(ctx)ctx.close();progress.remove();cancelVideo=null;if(cancelled&&d.open)d.close()}})}else if(kind==='export'){add('MIDI',async()=>{if(!window.JSZip)await loadScript('https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js');if(!window.OuenkaGarageBandMidi)await loadScript('garageband-midi.js');await window.OuenkaGarageBandMidi.exportSong(song)});add('GarageBand',()=>download(song.garageBand||urls?.garageBandUrl,name+'.zip')) }else{for(const [label,category] of [['音源の誤り','melody'],['歌詞の誤り','lyrics'],['選手情報の誤り','other'],['その他','other']])add(label,async()=>{if(!window.OuenkaSongFeedback)await loadScript('song-feedback.js');d.close();window.OuenkaSongFeedback.open(song,'report',category,label);});}d.append(status);const close=document.createElement('button');close.textContent='キャンセル';close.className='ot-cancel';close.onclick=()=>d.close();d.append(close);let y;d.addEventListener('touchstart',e=>{y=e.touches[0].clientY},{passive:true});d.addEventListener('touchend',e=>{if(e.changedTouches[0].clientY-y>70)d.close()},{passive:true});d.onclose=()=>d.remove();document.body.append(d);d.showModal()}
 function restoreSheet(){
  songSlide?.cancel();
