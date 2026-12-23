@@ -2,7 +2,13 @@
 const main=document.querySelector('main'),header=document.querySelector('body>header');if(!main||!header)return;
 const user=document.getElementById('user-settings'),admin=document.getElementById('admin-settings'),dialog=document.getElementById('sharedMenuDialog'),general=document.getElementById('sharedGeneralMenu');
 const index=document.createElement('section');index.id='settingsIndex';index.className='settings-index';index.innerHTML='<h2>設定項目一覧</h2><p>変更したい項目を選んでください。</p>';
-const review=document.createElement('section');review.id='publicationReviewSettings';review.className='card';review.innerHTML='<h2>公開前チェックリスト</h2><p>登録した応援歌の設定・再生を確認して公開します。</p><a class="settings-data-link" href="publication-review.html">チェックリストを開く ›</a>';admin.append(review);const lr=document.createElement("section");lr.id="lyricReviewSettings";lr.className="card";lr.innerHTML='<h2>歌詞クイズチェックリスト</h2><a href="lyric-review.html">チェックリストを開く ›</a>';admin.append(lr);
+const review=document.createElement('section');review.id='publicationReviewSettings';review.className='card';review.innerHTML='<h2>公開前チェックリスト</h2><p>登録した応援歌の設定・再生を確認して公開します。</p><a class="settings-data-link" href="publication-review.html">チェックリストを開く ›</a>';admin.append(review);
+for(const [id,title,tab] of [['registrationZipAudit','ZIP添付確認','zip'],['productionNumberAudit','制作番号の二重チェック','numbers']]){
+ const section=document.createElement('section');section.id=id;section.className='card';
+ const h=document.createElement('h2');h.textContent=title;const a=document.createElement('a');a.href='registration-audit.html?tab='+tab;a.className='settings-data-link';a.textContent=title+'を開く ›';
+ section.append(h,a);admin.append(section);
+}
+const lr=document.createElement("section");lr.id="lyricReviewSettings";lr.className="card";lr.innerHTML='<h2>歌詞クイズチェックリスト</h2><a href="lyric-review.html">チェックリストを開く ›</a>';admin.append(lr);
 const usage=document.createElement('section');usage.id='usageYearsSettings';usage.className='card';usage.innerHTML='<h2>使用年度設定</h2><p>応援歌ごとの使用年度を確認・編集します。</p><a class="settings-data-link" href="usage-years.html">使用年度設定を開く ›</a>';admin.append(usage);
 window.OuenkaBulkShareSettings?.install(user,admin);
 window.OuenkaNumberHistory?.install(admin);
@@ -89,7 +95,7 @@ function jump(item){
  if(!gate.open){password.value='';error.textContent='';gate.showModal();password.focus()}
 }
 const directPages={
- dataRegistration:'save.html',registrationPlansLink:'save.html#registrationPlans',publicationReviewSettings:'publication-review.html',lyricReviewSettings:'lyric-review.html',
+ dataRegistration:'save.html',registrationPlansLink:'save.html#registrationPlans',publicationReviewSettings:'publication-review.html',registrationZipAudit:'registration-audit.html?tab=zip',productionNumberAudit:'registration-audit.html?tab=numbers',lyricReviewSettings:'lyric-review.html',
  usageYearsSettings:'usage-years.html',musicalKeySettings:'key-manager.html',pitcherAudit:'pitcher-audit.html',introSettings:'intro-settings.html'
 };
 function openItem(item){
@@ -121,7 +127,7 @@ if(paletteGrid&&paletteFavorites){
 }
 const hiddenFromSettings=new Set(['uniformNumberHistory']);
 function list(destination){for(const group of groups){const h=document.createElement('h3');h.textContent=group.label;destination.append(h);const nav=document.createElement('nav');nav.setAttribute('aria-label',group.label+'の項目');for(const item of group.items){if(hiddenFromSettings.has(item.id))continue;const b=document.createElement('button');b.type='button';const title=document.createElement('span');title.textContent=({'ホームのメニューバーに表示するボタン':'ホームメニューボタン設定','1-9・メドレーのタイトルバーに表示するボタン':'1-9・メドレーのボタン設定','端末間でお気に入りを共有':'お気に入りの共有','端末間で応援歌図鑑を共有':'応援歌図鑑の共有','球団の初期カラー（歌詞カード・挿絵）':'球団の初期カラー設定'})[item.title]||item.title;b.setAttribute('aria-label',item.title);const arrow=document.createElement('span');arrow.textContent='›';arrow.setAttribute('aria-hidden','true');b.append(title,arrow);b.onclick=()=>jump(item);nav.append(b)}destination.append(nav)}}
-const descriptions=[[/追加選手ZIP登録ツール/,'Windowsのデータフォルダへ音源を一括追加','folder-plus'],[/データ登録/,'応援歌の新規登録・既存データの編集','folder-plus'],[/予定一覧/,'追加予定の選手を確認・編集','list'],[/配色|カラー/,'表示色やグラデーションを変更','palette'],[/同期|共有/,'端末間で設定やデータを共有','sync'],[/チェック|確認/,'登録内容や設定を確認','check'],[/メニュー|タイトルバー/,'表示する操作ボタンを設定','menu'],[/年度|背番号/,'選手情報と使用履歴を管理','calendar'],[/キー|前奏|モード|音源/,'応援歌の音楽設定を管理','music'],[/報告|リクエスト/,'届いた報告や要望を確認','message']];
+const descriptions=[[/ZIP添付確認/,'元データZIPの添付・公開状況を確認','folder-plus'],[/制作番号の二重チェック/,'複数曲の重複や欠番を2回確認','check'],[/追加選手ZIP登録ツール/,'Windowsのデータフォルダへ音源を一括追加','folder-plus'],[/データ登録/,'応援歌の新規登録・既存データの編集','folder-plus'],[/予定一覧/,'追加予定の選手を確認・編集','list'],[/配色|カラー/,'表示色やグラデーションを変更','palette'],[/同期|共有/,'端末間で設定やデータを共有','sync'],[/チェック|確認/,'登録内容や設定を確認','check'],[/メニュー|タイトルバー/,'表示する操作ボタンを設定','menu'],[/年度|背番号/,'選手情報と使用履歴を管理','calendar'],[/キー|前奏|モード|音源/,'応援歌の音楽設定を管理','music'],[/報告|リクエスト/,'届いた報告や要望を確認','message']];
 const paths={'folder-plus':'M3 7h7l2 2h9v11H3z M12 12v5 M9.5 14.5h5',list:'M8 6h13 M8 12h13 M8 18h13 M3 6h1 M3 12h1 M3 18h1',palette:'M12 3a9 9 0 1 0 0 18h2a2 2 0 0 0 0-4h-1a2 2 0 0 1 0-4h5a3 3 0 0 0 3-3c0-4-4-7-9-7z M7 9h.1 M11 6h.1 M16 8h.1',sync:'M20 7H5l4-4 M4 17h15l-4 4 M20 7v5 M4 17v-5',check:'M5 12l4 4L19 6',menu:'M4 6h16 M4 12h16 M4 18h16',calendar:'M4 5h16v16H4z M8 3v4 M16 3v4 M4 10h16',music:'M9 18V5l12-2v13 M9 18a3 2 0 1 1-3-2c2 0 3 1 3 2 M21 16a3 2 0 1 1-3-2c2 0 3 1 3 2',message:'M4 4h16v13H9l-5 4z',settings:'M12 3v18 M3 12h18 M6 6l12 12 M18 6L6 18'};
 const tabbar=document.createElement('div');tabbar.className='settings-category-tabs';tabbar.setAttribute('role','tablist');index.append(tabbar);
 const panels=[];

@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><script src="site-navigation.js?v=20261216-r6"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071d33"><title>公開前チェックリスト</title><script src="creator-password.js?v=20261203-shared-admin"></script><script src="review-store.js?v=3"></script><script src="ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="site-theme.js"></script><script src="team-colors.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><link rel="stylesheet" href="site-theme.css"><link rel="stylesheet" href="song-status-badge.css?v=20261204-mix"><link rel="stylesheet" href="publication-review.css?v=20261218-player"><link rel="stylesheet" href="creator-login.css?v=1"><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script></head><body><header><strong>公開前チェックリスト</strong><a href="settings.html">戻る</a></header><main><div id="gate" class="creator-auth-overlay"><form class="creator-login"><h2>CREATOR LOGIN</h2><p>応援歌BASE 作成者専用画面</p><input type="password" autocomplete="current-password" placeholder="作成者用パスワード" aria-label="作成者用パスワード" required><button type="submit">作成者画面を開く</button><div id="error" class="creator-auth-error" role="alert"></div><a class="creator-back" href="settings.html">◀戻る</a></form></div><div id="content" hidden>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><script src="site-navigation.js?v=20261216-r6"></script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#071d33"><title>公開前チェックリスト</title><script src="creator-password.js?v=20261203-shared-admin"></script><script src="review-store.js?v=20261223-zip"></script><script src="registration-audit-core.js?v=20261223"></script><script src="ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script src="site-theme.js"></script><script src="team-colors.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><link rel="stylesheet" href="site-theme.css"><link rel="stylesheet" href="song-status-badge.css?v=20261204-mix"><link rel="stylesheet" href="publication-review.css?v=20261223-zip"><link rel="stylesheet" href="creator-login.css?v=1"><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script></head><body><header><strong>公開前チェックリスト</strong><a href="settings.html">戻る</a></header><main><div id="gate" class="creator-auth-overlay"><form class="creator-login"><h2>CREATOR LOGIN</h2><p>応援歌BASE 作成者専用画面</p><input type="password" autocomplete="current-password" placeholder="作成者用パスワード" aria-label="作成者用パスワード" required><button type="submit">作成者画面を開く</button><div id="error" class="creator-auth-error" role="alert"></div><a class="creator-back" href="settings.html">◀戻る</a></form></div><div id="content" hidden>
   <section class="review-summary" aria-labelledby="reviewDraftsTitle">
     <div>
       <h2 id="reviewDraftsTitle">未公開の応援歌</h2>
@@ -7,10 +7,12 @@
     <div class="summary-actions">
       <div class="actions">
         <a class="action secondary" href="save.html">新規登録</a>
+        <a class="action secondary" href="registration-audit.html?tab=zip">ZIP添付確認</a>
+        <a class="action secondary" href="registration-audit.html?tab=numbers">制作番号チェック</a>
         <button id="batchZip" type="button">確認済み曲の一括ZIP作成</button>
         <button id="batchPublish" type="button">一括公開</button>
       </div>
-      <p class="review-note">ZIPを展開してGitHubに配置・Pushした後に公開してください。</p>
+      <p class="review-note">元データ（GarageBand ZIP）の添付と、PC保存用ZIPの作成は別の確認です。PC保存用ZIPを展開してGitHubに配置・Pushした後に公開してください。</p>
     </div>
   </section>
   <p id="status" role="status"></p>
@@ -65,4 +67,4 @@
     </div>
     <audio id="reviewPlayerAudio" preload="metadata" hidden></audio>
   </aside>
-</div></main><script src="publication-review.js?v=20261218-player"></script><script defer src="access-counts.js?v=20261126"></script></body></html>
+</div></main><script src="publication-review.js?v=20261223-zip"></script><script defer src="access-counts.js?v=20261126"></script></body></html>
