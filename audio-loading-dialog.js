@@ -17,7 +17,8 @@ function openLoading(total){
 }
 const original=core.build;
 core.build=async function(ctx,items,options={}){
- if(!items.length)return original.call(this,ctx,items,options);
+ // Background medley prefetch must never interrupt the UI or other loads.
+ if(!items.length||options.showLoadingDialog===false)return original.call(this,ctx,items,options);
  const loading=openLoading(items.length);
  try{return await original.call(this,ctx,items,{...options,cancelled(){loading.check();options.cancelled?.()},onProgress(loaded,total){loading.update(loaded,total);options.onProgress?.(loaded,total)}})}
  finally{loading.close()}
