@@ -18,7 +18,7 @@
    const i=ordinal%n,opening=ordinal===0,key=opening?'opening':String(i);
    if(!cache.has(key)){
     const pending=core().build(ctx,[items[i]],{
-     opening,render:false,nakajimaMode:true,concurrency:1,load,
+     opening,render:false,nakajimaMode:true,concurrency:1,load,showLoadingDialog:false,
      cancelled:()=>abort(signal)
     }).then(t=>({song:t.separated[0],extra:t.openingExtraSec}));
     cache.set(key,pending);
