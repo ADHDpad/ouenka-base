@@ -1,13 +1,351 @@
-<!doctype html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MIDI作成 | 応援歌BASE</title><style>body{font:16px system-ui;background:#eef3f8;color:#102d48;margin:0}header{background:#123c60;color:white;padding:18px}header a{color:white}main{max-width:850px;margin:auto;padding:16px}section{background:white;padding:16px;border-radius:12px;margin-bottom:16px}input,button{font:inherit;padding:8px;max-width:100%;box-sizing:border-box}button{background:#125582;color:white;border:0;border-radius:6px;margin:5px}button:disabled{opacity:.5}table{width:100%}td input{width:100%}video{max-width:100%;max-height:240px}small{display:block}</style><header><a href="settings.html">‹ 設定</a>　応援歌BASE / MIDI作成（試験版 v2）</header><main><section><h2>動画からメロディを解析</h2><p>端末内の音声解析です。単音の応援歌向け。画面の音符認識は未対応です。伴奏や雑音がある場合は修正してください。</p><input id="files" type="file" accept="video/*,audio/*,.mp4,.mov" multiple><label> BPM <input id="bpm" type="number" min="40" max="300" value="170"></label><button id="run">一括解析</button><button id="zip" disabled>ZIP出力</button><p id="status" role="status"></p></section><div id="results"></div></main><script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script><script>
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MIDI作成 | 応援歌BASE</title>
+<style>
+:root{color-scheme:light;--navy:#123c60;--blue:#125582;--bg:#eef3f8;--line:#d4e1eb;--muted:#50697d}
+*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;background:var(--bg);color:#102d48;margin:0}
+header{background:var(--navy);color:white;padding:16px;display:flex;align-items:center;gap:16px;font-weight:700}header a{color:white;text-decoration:none;white-space:nowrap}header span{flex:1}
+main{max-width:900px;margin:auto;padding:16px 12px}section{background:white;padding:16px;border-radius:12px;margin-bottom:16px;box-shadow:0 1px 5px #173e5a10}
+h1{font-size:1.25rem;margin:0 0 12px}h2{font-size:1rem;margin:0 0 10px}p{margin:.45rem 0}.muted{color:var(--muted);font-size:.9rem}label{font-size:.9rem;font-weight:600}input,button{font:inherit;max-width:100%}input[type=number],input[type=text]{border:1px solid var(--line);border-radius:7px;padding:9px;width:100%;background:white;color:#102d48}input[type=file]{display:block;width:100%;padding:10px 0}
+button{background:var(--blue);color:white;border:0;border-radius:8px;padding:10px 14px;min-height:44px;font-weight:600;cursor:pointer}button.secondary{background:#e6eef5;color:#164467}button:disabled{opacity:.48;cursor:not-allowed}
+.flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.flex>*{min-width:0}.bpm{width:100px}.grow{flex:1;min-width:140px}progress{width:100%;height:12px;accent-color:var(--blue);margin:8px 0}.warning{background:#fff3d9;color:#775213;border-radius:8px;padding:9px;font-size:.88rem}.error{background:#fde8e6;color:#8e251b;border-radius:8px;padding:9px}
+.preview{display:block;width:100%;height:100px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0}.source{width:100%;max-height:260px;background:#0a1624;border-radius:8px;margin-top:10px}details{margin:12px 0}summary{font-weight:650;cursor:pointer;padding:4px 0}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:4px;text-align:left}td input[type=number]{min-width:64px;padding:7px}td button{font-size:.8rem;padding:7px;min-height:36px}th{white-space:nowrap;color:var(--muted)}.playrow{display:flex;gap:8px;flex-wrap:wrap}.playrow button{flex:1}.status{font-size:.92rem;overflow-wrap:anywhere}.count{font-weight:700;font-variant-numeric:tabular-nums}
+</style></head><body>
+<header><a href="settings.html">‹ 設定</a><span>MIDI作成（画面認識版）</span></header>
+<main><section><h1>パワプロ動画からMIDIを作成</h1><p class="muted">画面の水色のメロディ音符を小節ごとに読み取ります。ピンクのハモリ、太鼓、掛け声は対象外です。</p>
+<label for="files">動画を選択（複数可）</label><input id="files" type="file" accept="video/*,.mp4,.mov" multiple>
+<div class="flex"><label for="bpm">出力BPM</label><input class="bpm" id="bpm" type="number" min="40" max="300" value="170"><label><input type="checkbox" id="autoBpm"> 元動画のテンポを推定</label></div>
+<div class="flex" style="margin-top:12px"><button id="run" class="grow">画面を解析</button><button id="cancel" class="secondary" disabled>中止</button><button id="zip" disabled>ZIP保存</button></div>
+<progress id="progress" value="0" max="100" hidden></progress><p id="status" class="status" role="status" aria-live="polite"></p>
+<p class="muted">青いピアノロールを全体表示し、再生カーソルが最初から最後まで動く動画を使用してください。操作ボタンで音符が隠れている場合は要確認になります。</p>
+</section><div id="results"></div></main><script>
 'use strict';
-const $=id=>document.getElementById(id), results=[];
-function pitch(x,offset,sr,threshold){const n=1024,max=Math.floor(sr/65),min=Math.floor(sr/1800);let energy=0;for(let j=0;j<n;j++)energy+=x[offset+j]**2;if(energy/n<threshold)return null;const d=new Float32Array(max+1);let sum=0,best=min;for(let t=1;t<=max;t++){let v=0;for(let j=0;j<n-max;j++){const z=x[offset+j]-x[offset+j+t];v+=z*z}sum+=v;d[t]=sum?v*t/sum:1;if(t>=min&&d[t]<d[best])best=t}let t=min;while(t<max&&d[t]>.25)t++;if(t===max){t=best;if(d[t]>.42)return null}else while(t+1<max&&d[t+1]<d[t])t++;const l=d[t-1],c=d[t],r=d[t+1],den=l-2*c+r;const lag=t+(Number.isFinite(den)&&den?Math.max(-.5,Math.min(.5,.5*(l-r)/den)):0);const note=Math.round(69+12*Math.log2(sr/lag/440));return note>=0&&note<=127?note:null}
-async function analyze(buffer){const sr=16000,ctx=new OfflineAudioContext(1,Math.ceil(buffer.duration*sr),sr),source=ctx.createBufferSource();source.buffer=buffer;source.connect(ctx.destination);source.start();const mono=await ctx.startRendering(),x=mono.getChannelData(0),hop=160,frames=[];let peak=0;for(let i=0;i<x.length;i++)peak=Math.max(peak,Math.abs(x[i]));const threshold=Math.max(1e-10,peak*peak*.000015);const padded=new Float32Array(x.length+1024);padded.set(x,512);for(let i=0;i<x.length;i+=hop){frames.push(pitch(padded,i,sr,threshold));if(frames.length%100===0){$('status').textContent='音声解析 '+Math.min(100,Math.round(i/x.length*100))+'% ('+(i/sr).toFixed(1)+' / '+buffer.duration.toFixed(1)+'秒)';await new Promise(r=>setTimeout(r,0))}}const smooth=frames.map((v,i)=>i>0&&i+1<frames.length&&frames[i-1]===frames[i+1]?frames[i-1]:v);const notes=[];for(let i=0;i<smooth.length;){let j=i+1;while(j<smooth.length&&smooth[j]===smooth[i])j++;if(smooth[i]!==null&&(j-i)>=3)notes.push({p:smooth[i],s:i*hop/sr,d:Math.min(buffer.duration,j*hop/sr)-i*hop/sr});i=j}return notes}
-async function mediaDuration(file){const el=document.createElement('video'),url=URL.createObjectURL(file);try{return await new Promise(resolve=>{const timer=setTimeout(()=>resolve(NaN),5000);el.onloadedmetadata=()=>{clearTimeout(timer);resolve(el.duration)};el.onerror=()=>{clearTimeout(timer);resolve(NaN)};el.preload='metadata';el.src=url})}finally{el.removeAttribute('src');el.load();URL.revokeObjectURL(url)}}
+/* The editor's 16th-note grid, not its audio track, is the source of notes.
+   Input frames are normalized to 510 pixels wide and RGBA. */
+const W=510, STEP=307.5/16;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function median(a){if(!a.length)return null;a=[...a].sort((x,y)=>x-y);return a[Math.floor(a.length/2)]}
+function blue(r,g,b){return b-r>35&&b-g>18&&g-r>12&&r>=80&&b>=130}
+function cyan(r,g,b){return g>155&&g-b>-15&&g-r>28&&g-r<120}
+function geo(data,h){
+ // Editor background is a nearly uninterrupted band of blue grid rows.
+ let runs=[],st=-1,last=-100;
+ for(let y=20;y<h-10;y++){
+  let n=0;for(let x=120;x<500;x+=4){let p=(y*W+x)*4;if(blue(data[p],data[p+1],data[p+2]))n++}
+  if(n>=43){if(y-last>12){if(st>=0)runs.push([st,last]);st=y}last=y}
+ }
+ if(st>=0)runs.push([st,last]);
+ let best=runs.filter(([a,b])=>b-a>=145&&b-a<=205).sort((a,b)=>Math.abs((a[1]-a[0])-173)-Math.abs((b[1]-b[0])-173))[0];
+ if(!best)return null;
+ const y0=best[0],y1=y0+173;let x0=-1;
+ for(let x=58;x<=150;x++){
+  let n=0;for(let y=y0+3;y<y1-3;y+=2){let p=(y*W+x)*4;if(blue(data[p],data[p+1],data[p+2]))n++}
+  if(n>(y1-y0)*.32){let k=0;for(let y=y0+6;y<y1-5;y++){let p=(y*W+x-11)*4;if(Math.max(data[p],data[p+1],data[p+2])-Math.min(data[p],data[p+1],data[p+2])<35)k++}if(k>(y1-y0)*.6){x0=x-1;break}}
+ }
+ if(x0<58||x0>115)return null;
+ // Require alternating mostly neutral piano keys immediately to the left of the grid.
+ let count=0;for(let y=y0+6;y<y1-5;y++){let p=(y*W+x0-10)*4; if(Math.max(data[p],data[p+1],data[p+2])-Math.min(data[p],data[p+1],data[p+2])<35)count++}
+ if(count<(y1-y0)*.6)return null;
+ // Narrow orange playback cursor.
+ let bestX=-1,bestN=0;
+ for(let x=x0-2;x<Math.min(508,x0+330);x++){
+  let n=0;for(let y=y0;y<=y1;y++){
+   let p=(y*W+x)*4,r=data[p],g=data[p+1],b=data[p+2];
+   if(r-b>30&&r-g>8&&r>110)n++;
+  }
+  if(n>bestN){bestN=n;bestX=x}
+ }
+ if(bestN<(y1-y0)*.48||bestX>x0+STEP*16+9)return null;
+ // Stable note pitch grid: C5 lies ten semitone lanes below the top border.
+ const yC=y0+57.5, semitone=(y1-y0+1)/29.5;
+ return {x0,y0,y1,yC,semitone,x:bestX,quality:bestN};
+}
+function inspect(data,h,t,fixed){
+ let g=geo(data,h);
+ if(fixed){
+  let {x0,y0,y1}=fixed,bestN=0,bestX=-1;
+  for(let x=x0-2;x<Math.min(508,x0+317);x++){
+   let n=0;for(let y=y0;y<=y1;y++){let p=(y*W+x)*4,r=data[p],gg=data[p+1],b=data[p+2];if(r-b>30&&r-gg>8&&r>110)n++}
+   if(n>bestN){bestN=n;bestX=x}
+  }
+  if(bestN<(y1-y0)*.45)return null;
+  g={...fixed,x:bestX,quality:bestN};
+ }
+ if(!g)return null;
+ const {x0,y0,y1,yC,semitone}=g;
+ let occ=[],strength=[],blocked=[];
+ for(let s=0;s<16;s++){
+  let c=Math.round(x0+(s+.5)*STEP),best=0,row=0;
+  for(let y=y0;y<=y1;y++){
+   let n=0;for(let x=c-5;x<c+5;x++){let p=(y*W+x)*4;if(cyan(data[p],data[p+1],data[p+2]))n++}
+   if(n>best){best=n;row=y}
+  }
+  let pitch=best>=5?Math.round(72+(yC-row)/semitone):0;
+  occ.push(pitch);strength.push(best);
+  // Grey video-control circles obscure the blue lanes. Track affected pitch rows.
+  let obscured=[];for(let p=53;p<=83;p++){
+   const yy=Math.round(yC+(72-p)*semitone);if(yy<y0+3||yy>y1-3)continue;
+   let dark=0;for(let y=yy-3;y<=yy+3;y++)for(let x=c-5;x<c+5;x++){let q=(y*W+x)*4;if(data[q]<115&&data[q+1]-data[q]<19)dark++}
+   if(dark>=35)obscured.push(p)
+  }blocked.push(obscured);
+ }
+ // Extract black note-name glyphs. Grid rules are blue, so they are rejected.
+ let labels=[];
+ for(let s=0;s<16;){
+  const p=occ[s];let e=s+1;while(e<16&&occ[e]===p)e++;
+  if(p){
+   let a=Math.round(x0+s*STEP),b=Math.round(x0+e*STEP);
+   let yp=Math.round(yC+(72-p)*semitone),clusters=[],start=-1,last=-99,weight=0,sum=0;
+   for(let x=a;x<b;x++){
+    let n=0;for(let y=Math.max(y0,yp-11);y<=yp-2;y++){
+     let z=(y*W+x)*4,r=data[z],gg=data[z+1],bb=data[z+2];
+     if(r<105&&gg<120&&bb<155&&bb-r<90)n++;
+    }
+    // eliminate vertical black cursor/grid boundary by checking a longer outside strip
+    let v=0;for(let y=Math.max(y0,yp-22);y<Math.max(y0,yp-12);y++){let z=(y*W+x)*4;if(data[z]<115&&data[z+1]<115&&data[z+2]<135)v++}
+    if(n>=2&&v<5){
+     if(x-last>4){if(start>=0&&weight>=5&&last-start>=2)clusters.push({x:sum/weight,w:weight});start=x;sum=0;weight=0}
+     last=x;sum+=x*n;weight+=n;
+    }
+   }
+   if(start>=0&&weight>=5&&last-start>=2)clusters.push({x:sum/weight,w:weight});
+   for(const q of clusters){const c=(q.x-x0)/STEP;if(p>=79&&c<.65)continue;labels.push({p,c,w:q.w});}
+  }
+  s=e;
+ }
+ return {...g,t,occ,strength,labels,blocked};
+}
+function groupFrames(frames){
+ let groups=[],last=null;for(const f of frames){
+  if(!last||f.t-last.t>1.6||(f.x-last.x)<-100||Math.abs(f.y0-last.y0)>8||Math.abs(f.x0-last.x0)>6)groups.push([]);
+  groups.at(-1).push(f);last=f;
+ }
+ // A single-frame candidate at the very end may be a partial repeat.
+ return groups.filter(a=>a.length>=2||a[0].quality>110);
+}
+function mergeGroup(frames){
+ const occ=[],votes=[];
+ for(let s=0;s<16;s++){
+  const counts=new Map();for(const f of frames){let p=f.occ[s];let v=p?f.strength[s]:5;counts.set(p,(counts.get(p)||0)+v)}
+  let a=[...counts].sort((a,b)=>b[1]-a[1]);let p=a[0][0];occ.push(p);votes.push(a[0][1]/a.reduce((v,q)=>v+q[1],0));
+ }
+ // Keep glyphs backed by at least two frames when possible. Use weighted cluster center.
+ let repaired=[];
+ for(let s=1;s<15;s++){
+  if(!occ[s]&&occ[s-1]&&occ[s-1]===occ[s+1]&&frames.filter(f=>f.blocked[s].includes(occ[s-1])).length>=frames.length*.6){
+   occ[s]=occ[s-1];repaired.push(s);
+  }
+ }
+ const labels=[];
+ for(const f of frames)for(const l of f.labels){
+  const j=clamp(Math.floor(l.c),0,15);if(occ[j]!==l.p)continue;
+  let q=labels.find(q=>q.p===l.p&&Math.abs(q.c-l.c)<.48);
+  if(!q){q={p:l.p,c:l.c,w:0,n:0};labels.push(q)}
+  q.c=(q.c*q.w+l.c*l.w)/(q.w+l.w);q.w+=l.w;q.n++;
+ }
+ return {occ,votes,labels:labels.filter(q=>q.n>=Math.min(2,frames.length)||q.w>=26).sort((a,b)=>a.c-b.c),frames,repaired};
+}
+function same(a,b){return a.every((v,i)=>v===b[i])}
+function trim(groups){
+ // Ignore empty call-only bars; stop at a repeat *after* a completely empty bar.
+ let a=groups.map(mergeGroup);const start=a.findIndex(g=>g.occ.some(p=>p>0));if(start<0)return [];
+ a=a.slice(start);
+ for(let j=5;j<a.length;j++){
+  if(a[j-1].occ.every(p=>!p)&&same(a[j].occ,a[0].occ)){a=a.slice(0,j);break}
+ }
+ while(a.length&&!a.at(-1).occ.some(p=>p))a.pop();
+ return a;
+}
+function subdivide(start,end,labels){
+ const n=end-start;if(!labels.length)return [[start,end]];
+ const centers=labels.map(v=>v.c).sort((a,b)=>a-b);
+ // A label can be partially clipped or displaced for very short notes.
+ // Find integer boundaries whose midpoints most closely fit the visible centers.
+ let dp=new Map([[start,{cost:0,parts:[]}]]);
+ for(let i=0;i<centers.length;i++){
+  const next=new Map();for(const [s,v] of dp){
+   for(let e=s+1;e<=end-(centers.length-i-1);e++){
+    if(i===centers.length-1&&e!==end)continue;
+    const cost=v.cost+((s+e)/2-centers[i])**2;
+    if(!next.has(e)||next.get(e).cost>cost)next.set(e,{cost,parts:[...v.parts,[s,e]]});
+   }
+  }dp=next;
+ }
+ let sol=dp.get(end);if(!sol||sol.cost>centers.length*1.15)return [[start,end]];
+ return sol.parts;
+}
+function extract(groups,bpm){
+ let bars=trim(groups);if(!bars.length)throw Error('水色の音符のあるピアノロールを認識できませんでした。画面全体が見える動画を選んでください。');
+ let occ=bars.flatMap(b=>b.occ),labels=bars.flatMap((b,j)=>b.labels.map(q=>({...q,c:q.c+j*16})));
+ let notes=[],warnings=[];
+ for(let s=0;s<occ.length;){let p=occ[s],e=s+1;while(e<occ.length&&occ[e]===p)e++;if(p){
+  let ls=labels.filter(q=>q.p===p&&q.c>=s-.05&&q.c<=e+.05);
+  const repaired=bars.some((b,j)=>b.repaired.some(k=>j*16+k>=s&&j*16+k<e));
+  if(repaired){ls=[];warnings.push('動画の操作ボタンで隠れた音符を補間：'+(Math.floor(s/16)+1)+'小節');}
+  let parts=subdivide(s,e,ls);
+  if(!ls.length)warnings.push('音符区切り要確認：'+(Math.floor(s/16)+1)+'小節');
+  for(const [a,b] of parts)notes.push({p,step:a,len:b-a,s:a*60/bpm/4,d:(b-a)*60/bpm/4});
+ }s=e}
+ return {bars,notes,warnings:[...new Set(warnings)]};
+}
+if(typeof module!=='undefined')module.exports={inspect,groupFrames,mergeGroup,extract,geo,trim,subdivide,median};
+const $=id=>document.getElementById(id),results=[];
+let cancelled=false,playing=null;
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+function mediaEvent(el,event,ms=15000){
+ return new Promise((resolve,reject)=>{let timer;
+ const clear=()=>{clearTimeout(timer);el.removeEventListener(event,okay);el.removeEventListener('error',fail)};
+ const okay=()=>{clear();resolve()},fail=()=>{clear();reject(Error('動画の読み込みに失敗しました'))};
+ el.addEventListener(event,okay,{once:true});el.addEventListener('error',fail,{once:true});timer=setTimeout(()=>{clear();reject(Error('動画の読み込みがタイムアウトしました'))},ms);
+ })
+}
+async function grab(video,canvas,ctx,t){
+ if(cancelled)throw Error('中止しました');
+ t=Math.min(Math.max(0,t),Math.max(0,video.duration-.04));
+ if(Math.abs(video.currentTime-t)>.007||video.readyState<2){const ready=mediaEvent(video,'seeked');video.currentTime=t;await ready}
+ // On iOS, the seek completion and decoded frame can be one animation frame apart.
+ await new Promise(r=>requestAnimationFrame(r));
+ ctx.drawImage(video,0,0,canvas.width,canvas.height);
+ return ctx.getImageData(0,0,canvas.width,canvas.height).data;
+}
+function predictedBpm(groups){
+ let speeds=[];
+ for(const group of groups)for(let i=1;i<group.length;i++){let a=group[i-1],b=group[i],dt=b.t-a.t,dx=b.x-a.x;if(dt>=.15&&dt<=.65&&dx>15&&dx<170)speeds.push(dx/dt)}
+ if(!speeds.length)return null;
+ return Math.round(median(speeds)*240/(STEP*16));
+}
+function gapWarnings(groups){
+ let w=[];const bpm=predictedBpm(groups),bar=bpm?240/bpm:1.3;
+ for(let i=1;i<groups.length;i++){
+  let a=groups[i-1].at(-1),b=groups[i][0];
+  if(b.t-a.t>bar*1.2&&a.x-a.x0>STEP*5&&b.x-b.x0<STEP*12)w.push('動画内で小節の検出が途切れました。元動画の操作ボタンや画面切替を確認してください。');
+ }
+ return [...new Set(w)]
+}
+async function analyzeVideo(file,bpm,auto,report){
+ const video=document.createElement('video');video.muted=true;video.playsInline=true;video.preload='auto';
+ video.style.cssText='position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:.01;pointer-events:none';
+ const url=URL.createObjectURL(file);document.body.append(video);
+ try{
+  const ready=mediaEvent(video,'loadedmetadata');video.src=url;video.load();await ready;
+  if(!Number.isFinite(video.duration)||video.duration<.5||!video.videoWidth)throw Error('有効な動画を選択してください');
+  if(video.duration>180)throw Error('3分以内の応援歌動画に分割してください');
+  const duration=video.duration,canvas=document.createElement('canvas');canvas.width=W;canvas.height=Math.round(video.videoHeight/video.videoWidth*W);
+  if(canvas.height>1800)throw Error('画面の比率がサポート範囲外です');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});if(!ctx)throw Error('画像解析を利用できません');
+  const geos=[];
+  for(let i=0;i<10;i++){
+   const time=(i+.5)*duration/10;
+   const data=await grab(video,canvas,ctx,time),g=geo(data,canvas.height);
+   if(g)geos.push(g);report('ピアノロールの位置を確認 '+(i+1)+'/10',i*2)
+  }
+  if(!geos.length)throw Error('青いピアノロールと再生カーソルが見つかりません。動画全体を表示し、再生中の画面を録画してください。');
+  // Median coordinates reject subtitles, transient playback overlays and non-editor frames.
+  const fixed={x0:median(geos.map(g=>g.x0)),y0:median(geos.map(g=>g.y0))};
+  fixed.y1=fixed.y0+173;fixed.yC=fixed.y0+57.5;fixed.semitone=174/29.5;
+  const frames=[],total=Math.ceil(duration*4);
+  for(let i=0;i<total;i++){
+   const time=Math.min(duration-.04,i*.25+.125),data=await grab(video,canvas,ctx,time);
+   const f=inspect(data,canvas.height,time,fixed);if(f)frames.push(f);
+   if(i%4===0||i===total-1)report('画面解析 '+time.toFixed(1)+' / '+duration.toFixed(1)+'秒',20+80*(i+1)/total)
+  }
+  if(frames.length<4)throw Error('再生中の小節を十分に認識できませんでした');
+  const groups=groupFrames(frames),original=predictedBpm(groups);
+  const useBpm=auto&&original>=40&&original<=300?original:bpm;
+  const result=extract(groups,useBpm);
+  if(result.bars.length<2)throw Error('1小節以下しか認識できません。動画全体を再確認してください。');
+  let warnings=[...result.warnings,...gapWarnings(groups)];
+  if(result.bars.some(b=>b.votes.some((v,s)=>b.occ[s]&&v<.55)))warnings.push('判定が分かれた音符があります。元動画と照合してください。');
+  if(auto&&!(original>=40&&original<=300))warnings.push('テンポの推定ができなかったため、入力された出力BPMを使用しました。');
+  return {file,duration,bpm:useBpm,original,bars:result.bars.length,notes:result.notes,warnings:[...new Set(warnings)],sampled:total,recognizedFrames:frames.length};
+ }finally{video.pause();video.removeAttribute('src');video.load();video.remove();URL.revokeObjectURL(url)}
+}
 function vlq(n){let a=[n&127];while(n>>=7)a.unshift((n&127)|128);return a}
-function midi(notes,bpm){const tick=s=>Math.max(0,Math.round(s*bpm*480/60)),tempo=Math.round(60000000/bpm),events=[];for(const n of notes){if(!Number.isFinite(n.s)||!Number.isFinite(n.d)||!Number.isInteger(n.p)||n.p<0||n.p>127||n.s<0||n.d<=0||n.s+n.d>3600)throw Error('音符の値を確認してください');events.push([tick(n.s),1,n.p],[Math.max(tick(n.s)+1,tick(n.s+n.d)),0,n.p])}events.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);let tr=[0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255],last=0;for(const [t,on,p] of events){tr.push(...vlq(t-last),on?144:128,p,on?90:0);last=t}tr.push(0,255,47,0);const l=tr.length;return new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,l>>>24,l>>>16&255,l>>>8&255,l&255,...tr])}
-function download(data,name){const u=URL.createObjectURL(new Blob([data]));const a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),30000)}
-function render(item){const sec=document.createElement('section');const name=document.createElement('input');name.value=item.name;name.setAttribute('aria-label','選手名');name.oninput=()=>item.name=name.value;sec.append(name);const info=document.createElement('p');const last=Math.max(0,...item.notes.map(n=>n.s+n.d));info.textContent='音声全長 '+item.duration.toFixed(2)+'秒 / 最終検出 '+last.toFixed(2)+'秒 / '+item.notes.length+'音'+(item.duration-last>1?'（後半の未検出・無音を確認してください）':'');sec.append(info);const v=document.createElement(item.file.type.startsWith('audio')?'audio':'video');v.controls=true;v.src=URL.createObjectURL(item.file);sec.append(v);const table=document.createElement('table');table.innerHTML='<thead><tr><th>音程(MIDI)</th><th>開始秒</th><th>長さ秒</th><th></th></tr></thead>';const body=document.createElement('tbody');table.append(body);function rows(){body.replaceChildren();for(const n of item.notes){const row=body.insertRow();for(const k of ['p','s','d']){const inp=document.createElement('input');inp.type='number';inp.step=k==='p'?'1':'.001';inp.value=k==='p'?n[k]:n[k].toFixed(3);inp.onchange=()=>n[k]=Number(inp.value);row.insertCell().append(inp)}const b=document.createElement('button');b.textContent='削除';b.onclick=()=>{item.notes.splice(item.notes.indexOf(n),1);rows()};row.insertCell().append(b)}}rows();sec.append(table);const add=document.createElement('button');add.textContent='音符追加';add.onclick=()=>{item.notes.push({p:60,s:0,d:.2});rows()};const play=document.createElement('button');play.textContent='MIDI試聴';play.onclick=async()=>{const ac=new AudioContext();await ac.resume();let end=0;for(const n of item.notes){if(n.s<0||n.d<=0||n.s+n.d>3600)continue;const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=440*2**((n.p-69)/12);g.gain.value=.08;o.connect(g).connect(ac.destination);o.start(ac.currentTime+.05+n.s);o.stop(ac.currentTime+.05+n.s+n.d);end=Math.max(end,n.s+n.d)}setTimeout(()=>ac.close(),(end+.2)*1000)};const save=document.createElement('button');save.textContent='MIDI保存';save.onclick=()=>{try{download(midi(item.notes,item.bpm),item.name+'.mid')}catch(e){alert(e.message)}};sec.append(add,play,save);$('results').append(sec)}
-$('run').onclick=async()=>{const files=[...$('files').files],bpm=Number($('bpm').value);if(!files.length||bpm<40||bpm>300)return; $('run').disabled=true;let ac;try{ac=new AudioContext();await ac.resume();for(const f of files){$('status').textContent='解析中：'+f.name;try{const b=await ac.decodeAudioData(await f.arrayBuffer());const duration=await mediaDuration(f);if(Number.isFinite(duration)&&b.duration+0.5<duration)throw Error('動画 '+duration.toFixed(1)+'秒に対し音声を '+b.duration.toFixed(1)+'秒しか読み込めません。別形式の音声で再試行してください');const notes=await analyze(b);if(!notes.length)throw Error('音符を検出できませんでした');const item={duration:b.duration,file:f,name:f.name.replace(/\.[^.]+$/,''),notes,bpm};results.push(item);render(item)}catch(e){$('status').textContent=f.name+'：解析不可 '+e.message;const p=document.createElement('p');p.textContent=$('status').textContent;$('results').append(p)}}$('status').textContent='処理終了。音符を確認してください。'}finally{if(ac)await ac.close();$('run').disabled=false;$('zip').disabled=!results.length}};
-$('zip').onclick=async()=>{try{if(!window.JSZip)throw Error('ZIPライブラリを読み込めません。個別保存を使用してください。');const z=new JSZip(),names=new Set();for(const r of results){const name=r.name.replace(/[\\/]/g,'_')+'.mid';if(names.has(name))throw Error('選手名が重複しています');names.add(name);z.file(name,midi(r.notes,r.bpm))}download(await z.generateAsync({type:'uint8array'}),'ouenka-midi.zip')}catch(e){alert(e.message)}};
-</script></html>
+function valid(item){
+ if(!item.notes.length)throw Error('音符がありません');
+ const name=item.name.trim();if(!name)throw Error('選手名を入力してください');
+ if(/[\\/:*?"<>|]/.test(name))throw Error('選手名にファイル名として使えない文字があります');
+ if(!Number.isFinite(item.bpm)||item.bpm<40||item.bpm>300)throw Error('BPMは40〜300にしてください');
+ for(const n of item.notes)if(!Number.isInteger(n.p)||n.p<0||n.p>127||!Number.isInteger(n.step)||n.step<0||!Number.isInteger(n.len)||n.len<1||n.step+n.len>2880)throw Error('音程・開始・長さは整数で入力してください');
+ const sorted=[...item.notes].sort((a,b)=>a.step-b.step);
+ for(let i=1;i<sorted.length;i++)if(sorted[i].step<sorted[i-1].step+sorted[i-1].len)throw Error('メロディ音符が重なっています。開始と長さを確認してください');
+ return name
+}
+function midi(item){
+ valid(item);const tempo=Math.round(60000000/item.bpm),events=[];
+ for(const n of item.notes)events.push([n.step*120,1,n.p],[(n.step+n.len)*120,0,n.p]);
+ events.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+ let tr=[0,255,3,6,77,101,108,111,100,121,0,255,81,3,tempo>>16&255,tempo>>8&255,tempo&255,0,255,88,4,4,2,24,8,0,192,56],last=0;
+ for(const [t,on,p] of events){tr.push(...vlq(t-last),on?144:128,p,on?90:0);last=t}
+ const end=Math.max(last,item.bars*1920);tr.push(...vlq(end-last),255,47,0);
+ const l=tr.length;return new Uint8Array([77,84,104,100,0,0,0,6,0,0,0,1,1,224,77,84,114,107,l>>>24,l>>>16&255,l>>>8&255,l&255,...tr])
+}
+const crcTable=Uint32Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i&1)?(0xedb88320^(i>>>1)):i>>>1;return i>>>0});
+function crc32(a){let c=0xffffffff;for(const b of a)c=(c>>>8)^crcTable[(c^b)&255];return (c^0xffffffff)>>>0}
+function zip(items){
+ let parts=[],dirs=[],offset=0;const te=new TextEncoder(),names=new Set();
+ function header(size,fn){const a=new Uint8Array(size),v=new DataView(a.buffer);fn(v);return a}
+ for(const item of items){
+  const name=valid(item)+'.mid';if(names.has(name))throw Error('選手名が重複しています：'+name);names.add(name);
+  const n=te.encode(name),d=midi(item),crc=crc32(d);
+  const local=header(30,v=>{v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x800,true);v.setUint32(14,crc,true);v.setUint32(18,d.length,true);v.setUint32(22,d.length,true);v.setUint16(26,n.length,true)});
+  const central=header(46,v=>{v.setUint32(0,0x02014b50,true);v.setUint16(4,20,true);v.setUint16(6,20,true);v.setUint16(8,0x800,true);v.setUint32(16,crc,true);v.setUint32(20,d.length,true);v.setUint32(24,d.length,true);v.setUint16(28,n.length,true);v.setUint32(42,offset,true)});
+  parts.push(local,n,d);dirs.push(central,n);offset+=local.length+n.length+d.length
+ }
+ const len=dirs.reduce((a,b)=>a+b.length,0);
+ parts.push(...dirs,header(22,v=>{v.setUint32(0,0x06054b50,true);v.setUint16(8,items.length,true);v.setUint16(10,items.length,true);v.setUint32(12,len,true);v.setUint32(16,offset,true)}));
+ return new Blob(parts,{type:'application/zip'})
+}
+function download(data,name,type='audio/midi'){
+ const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type})),a=document.createElement('a');
+ a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)
+}
+function stopPlay(){if(playing){clearTimeout(playing.timer);playing.ac.close().catch(()=>{});playing.button.textContent='MIDI試聴';playing=null}}
+async function play(item,button){
+ if(playing?.button===button){stopPlay();return}stopPlay();
+ try{
+  if(!item.notes.length)throw Error('音符がありません');
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw Error('試聴を利用できません');
+  const ac=new AC();await ac.resume();const base=ac.currentTime+.05,beat=60/item.bpm/4;let end=0;
+  for(const n of item.notes){if(n.step<0||n.len<1||!Number.isFinite(n.p))continue;const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=440*2**((n.p-69)/12);
+   const a=base+n.step*beat,b=a+n.len*beat;g.gain.setValueAtTime(0,a);g.gain.linearRampToValueAtTime(.15,a+Math.min(.012,(b-a)/3));g.gain.setValueAtTime(.15,Math.max(a+.015,b-.012));g.gain.linearRampToValueAtTime(0,b);o.connect(g).connect(ac.destination);o.start(a);o.stop(b+.005);end=Math.max(end,b-base)}
+  button.textContent='停止';playing={ac,button,timer:setTimeout(stopPlay,(end+.2)*1000)}
+ }catch(e){alert(e.message)}
+}
+function plot(canvas,item){
+ canvas.width=720;canvas.height=180;const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;
+ c.fillStyle='#f2f7fc';c.fillRect(0,0,w,h);
+ const ns=item.notes,steps=Math.max(item.bars*16,1,...ns.map(n=>n.step+n.len)),min=Math.min(60,...ns.map(n=>n.p))-1,max=Math.max(72,...ns.map(n=>n.p))+1,dy=h/(max-min+1),dx=w/steps;
+ for(let t=0;t<=steps;t+=4){c.strokeStyle=t%16?'#d5e3ee':'#94b4cb';c.beginPath();c.moveTo(t*dx,0);c.lineTo(t*dx,h);c.stroke()}
+ for(const n of ns){c.fillStyle='#168cab';c.fillRect(n.step*dx,(max-n.p)*dy,Math.max(1,n.len*dx-.65),Math.max(2,dy-1))}
+}
+function render(item){
+ item.name=/^(screenrecording|screen recording|img_|rpReplay)/i.test(item.file.name)?'':item.file.name.replace(/\.[^.]+$/,'');
+ const sec=document.createElement('section'),title=document.createElement('label');title.textContent='選手名';const name=document.createElement('input');name.type='text';name.placeholder='選手名を入力';name.value=item.name;name.oninput=()=>item.name=name.value;title.append(name);sec.append(title);
+ const info=document.createElement('p');info.className='count';const info2=document.createElement('p');info2.className='muted';const c=document.createElement('canvas');c.className='preview';c.setAttribute('aria-label','認識したメロディのピアノロール');sec.append(info,info2,c);
+ const update=()=>{info.textContent=item.bars+'小節 / '+item.notes.length+'音 / '+item.bpm+' BPM';info2.textContent='動画 '+item.duration.toFixed(1)+'秒・'+item.sampled+'フレームを確認'+(item.original?'・元動画推定 '+item.original+' BPM':'');plot(c,item)};
+ if(item.warnings.length){const warn=document.createElement('div');warn.className='warning';warn.textContent='要確認：'+item.warnings.join(' / ');sec.append(warn)}
+ const bpmWrap=document.createElement('label');bpmWrap.textContent='出力BPM';const bp=document.createElement('input');bp.type='number';bp.min=40;bp.max=300;bp.value=item.bpm;bp.className='bpm';bp.oninput=()=>{item.bpm=Number(bp.value);update()};bpmWrap.append(bp);sec.append(bpmWrap);
+ const actions=document.createElement('div');actions.className='playrow';actions.style.marginTop='12px';const p=document.createElement('button');p.textContent='MIDI試聴';p.onclick=()=>play(item,p);const sv=document.createElement('button');sv.textContent='MIDI保存';sv.onclick=()=>{try{download(midi(item),valid(item)+'.mid')}catch(e){alert(e.message)}};actions.append(p,sv);sec.append(actions);
+ const source=document.createElement('details');const sourceTitle=document.createElement('summary');sourceTitle.textContent='元動画を確認';source.append(sourceTitle);source.ontoggle=()=>{if(source.open&&!source.querySelector('video')){const v=document.createElement('video');v.className='source';v.controls=true;v.playsInline=true;v.preload='metadata';v.src=URL.createObjectURL(item.file);source.append(v)}};sec.append(source);
+ const detail=document.createElement('details');const title2=document.createElement('summary');title2.textContent='音符を編集';detail.append(title2);
+ const scroll=document.createElement('div');scroll.className='scroll';const table=document.createElement('table');table.innerHTML='<thead><tr><th>音程</th><th>開始(16分)</th><th>長さ(16分)</th><th></th></tr></thead>';const body=document.createElement('tbody');table.append(body);scroll.append(table);detail.append(scroll);
+ function rows(){body.replaceChildren();for(const n of item.notes){const row=body.insertRow();for(const k of ['p','step','len']){const inp=document.createElement('input');inp.type='number';inp.step='1';inp.value=n[k];inp.onchange=()=>{n[k]=Number(inp.value);update()};row.insertCell().append(inp)}const del=document.createElement('button');del.textContent='削除';del.className='secondary';del.onclick=()=>{item.notes.splice(item.notes.indexOf(n),1);rows();update()};row.insertCell().append(del)}}
+ const add=document.createElement('button');add.textContent='音符追加';add.className='secondary';add.onclick=()=>{item.notes.push({p:60,step:Math.max(0,...item.notes.map(n=>n.step+n.len)),len:2});rows();update()};detail.append(add);sec.append(detail);rows();update();$('results').append(sec)
+}
+$('run').onclick=async()=>{
+ const files=[...$('files').files],bpm=Number($('bpm').value),auto=$('autoBpm').checked;
+ if(!files.length){$('status').textContent='動画を選択してください。';return}
+ if(!Number.isFinite(bpm)||bpm<40||bpm>300){$('status').textContent='BPMは40〜300にしてください。';return}
+ stopPlay();cancelled=false;results.length=0;$('results').replaceChildren();$('run').disabled=true;$('cancel').disabled=false;$('zip').disabled=true;$('progress').hidden=false;
+ let failed=0;
+ try{for(let i=0;i<files.length&&!cancelled;i++){const f=files[i];try{
+  const item=await analyzeVideo(f,bpm,auto,(s,v)=>{$('status').textContent=(i+1)+' / '+files.length+'　'+s;$('progress').value=((i*100+v)/files.length)});
+  if(cancelled)break;results.push(item);render(item);
+ }catch(e){if(cancelled)break;failed++;const er=document.createElement('section');er.className='error';er.textContent=f.name+'：'+e.message;$('results').append(er)}}}
+ finally{$('run').disabled=false;$('cancel').disabled=true;$('zip').disabled=!results.length;$('progress').hidden=true;$('status').textContent=cancelled?'中止しました。完了 '+results.length+'本':('解析終了：'+results.length+'本'+(failed?' / 失敗 '+failed+'本':''));}
+};
+$('cancel').onclick=()=>{cancelled=true;$('status').textContent='中止しています…'};
+$('zip').onclick=()=>{try{download(zip(results),'応援歌MIDI.zip','application/zip')}catch(e){alert(e.message)}};
+
+</script></body></html>
