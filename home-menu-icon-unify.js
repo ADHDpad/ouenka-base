@@ -61,7 +61,7 @@ function decorate(nav){
   }else if(path==='1-9.html'){
    icon.innerHTML=lineupIcon;
   }else{
-   const kind=href.endsWith('#homePlayerSearch')?'trumpet'
+   const kind=href.includes('mode=my-ranking')?'medal':href.endsWith('#homePlayerSearch')?'trumpet'
     :href.endsWith('#homeTeams')?'baseball'
     :item.matches('#homeMenuAudioReset,#homeMenuUpdate,[data-audio-reset],[data-site-update]')?'reset'
     :pageIcons[path]||actionIcons[oldText?.[0]];

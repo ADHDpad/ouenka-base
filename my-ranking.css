@@ -1,0 +1,89 @@
+/* MYランキング uses the existing theme tokens and keeps the normal medley untouched. */
+html body:not(.my-ranking-mode) #lineupTopActions>[data-ranking-action],html body [data-ranking-action][hidden],html body #myRankingOverview[hidden],html body #myRankingAppend[hidden],html body #myRankingEmpty[hidden]{display:none!important}
+body.my-ranking-mode #lineupTopActions>button:not([data-ranking-action]):not(#sharedBackButton),
+body.my-ranking-mode .titlebar-pinned,body.my-ranking-mode .title-row,
+body.my-ranking-mode .add-row-wrap,body.my-ranking-mode .bottom-actions,
+body.my-ranking-mode .reuse-action-wrap,body.my-ranking-mode .preview-card{display:none!important}
+html body.my-ranking-mode .topbar{padding-left:max(64px,calc(54px + env(safe-area-inset-left)))!important;padding-right:max(6px,env(safe-area-inset-right))!important}
+html body.my-ranking-mode #sharedNavigation{padding-left:max(4px,env(safe-area-inset-left))!important}
+html body.my-ranking-mode #sharedMenuButton{min-width:44px!important;padding:8px!important}
+html body.my-ranking-mode #lineupTopActions{display:flex!important;gap:4px;align-items:center;overflow-x:auto}
+html body.my-ranking-mode #lineupTopActions>button[data-ranking-action],
+html body.my-ranking-mode #lineupTopActions>#sharedBackButton{
+ display:flex!important;flex:1 0 auto!important;flex-direction:column;align-items:center;justify-content:center;
+ min-height:48px!important;min-width:48px!important;padding:4px 6px!important;gap:3px;font-size:11px!important;line-height:1.1!important;white-space:nowrap
+}
+html body.my-ranking-mode #lineupTopActions>button[data-ranking-action]::before,
+html body.my-ranking-mode #lineupTopActions>button[data-ranking-action]::after{content:none!important;display:none!important}
+html body.my-ranking-mode #sharedBackButton{flex:0 0 auto!important;margin-left:auto!important}
+.rank-action-icon{font-size:21px;line-height:22px;font-weight:800}.rank-action-label{font-size:11px;line-height:14px}
+html body.my-ranking-mode .page{max-width:900px;padding-bottom:130px}
+html body.my-ranking-mode .hero{padding:14px 12px}.my-ranking-mode .hero h1{font-size:clamp(24px,5vw,32px)}
+.my-ranking-mode .hero p{font-size:13px}
+.my-ranking-overview{padding:14px 14px 8px;color:var(--site-text,#132f43)}
+.rank-overview-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.rank-overview-line strong{font-size:25px;font-weight:900;font-variant-numeric:tabular-nums}
+.rank-overview-line small{font-size:13px;color:var(--site-muted,#536b7d)}
+#myRankingProgress{display:block;width:100%;height:8px;margin:10px 0 7px;accent-color:var(--site-main,#1467af)}
+#myRankingLoopSlot label{margin:4px 0!important;font-size:13px;white-space:nowrap}
+.my-ranking-mode #status{margin:4px 14px 8px}
+#myRankingEmpty{padding:24px 12px;text-align:center;color:var(--site-muted,#536b7d)}
+#myRankingEmpty strong{display:block;color:var(--site-text,#132f43);font-size:17px;margin-bottom:5px}
+#myRankingAppend{margin:12px 14px;min-height:48px;width:calc(100% - 28px)}
+html body.my-ranking-mode .player-row{
+ grid-template-columns:40px 44px minmax(0,1fr) 42px!important;
+ align-items:center!important;gap:5px!important;margin-bottom:6px!important
+}
+.my-rank-number{
+ width:100%;height:46px;border:1px solid var(--site-line,#cbd6df);border-radius:8px;
+ background:var(--site-surface,#edf3f8);color:var(--site-text,#14324c);display:flex;align-items:center;justify-content:center;
+ font-size:16px;font-weight:900;font-variant-numeric:tabular-nums
+}
+html body.my-ranking-mode .player-row[data-row="1"] .my-rank-number{background:#dcb047!important;color:#362600!important;border-color:#b48c2b!important}
+html body.my-ranking-mode .player-row[data-row="2"] .my-rank-number{background:#c8d2df!important;color:#253348!important;border-color:#a7b4c5!important}
+html body.my-ranking-mode .player-row[data-row="3"] .my-rank-number{background:#bd865e!important;color:#fff!important;border-color:#9c6c48!important}
+html body.my-ranking-mode .search-wrap{display:flex;flex-direction:column;justify-content:center;min-height:46px;padding:3px 39px 3px 10px;border:1px solid var(--site-line,#cbd6df);border-radius:8px;background:#fff!important;overflow:hidden}
+html body.my-ranking-mode #lineup .search-wrap .player-search{width:100%;height:25px!important;min-height:25px!important;border:0!important;box-shadow:none!important;border-radius:0!important;background:#fff!important;color:#142b40!important;padding:0!important;line-height:25px;font-size:15px!important;font-weight:700;pointer-events:none;text-overflow:ellipsis}
+html body.my-ranking-mode .search-wrap .search-icon,html body.my-ranking-mode .search-wrap .suggestions{display:none!important}
+.my-rank-team{color:#556677;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html body.my-ranking-mode .search-wrap .clear{right:4px!important;min-height:34px!important;min-width:32px!important;background:transparent!important;border:0!important;color:#4b596a!important;box-shadow:none!important}
+html body.my-ranking-mode .order,html body.my-ranking-mode .move-handle{height:46px!important;min-height:46px!important;width:100%!important}
+html body.my-ranking-mode .move-handle{font-size:22px!important}
+.my-ranking-dialog{
+ box-sizing:border-box;width:min(94vw,560px);max-height:min(86dvh,720px);padding:18px;
+ border:1px solid var(--site-line,#cbd5df);border-radius:14px;background:#fff;color:#142b40;overflow:auto;
+ box-shadow:0 16px 45px #08243c44
+}
+.my-ranking-dialog::backdrop{background:#06172880}
+.rank-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.rank-dialog-head h2{font-size:20px;margin:0}
+.rank-dialog-head button{min-height:44px;min-width:48px;width:auto!important;flex:0 0 auto;border-radius:8px}
+.rank-insert-control{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rank-insert-control label{font-weight:800}
+.my-ranking-dialog input{box-sizing:border-box;min-height:44px;padding:8px 12px;border:1px solid #cbd5df;border-radius:8px;background:#fff;color:#132f43;font-size:16px!important}
+.rank-insert-control input{width:103px;text-align:center;font-weight:800}
+#myRankingInsertRange{font-size:12px;color:#52677a;margin:6px 0 12px}
+.rank-source-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:8px}
+.rank-source-tabs button{min-height:44px;border:1px solid #cbd5df;border-radius:7px;background:#fff;color:#142b40;font-weight:700}
+.rank-source-tabs button[aria-pressed=true]{background:var(--site-main,#1467af)!important;color:#fff!important;border-color:transparent!important}
+#myRankingSearch{width:100%}
+#myRankingResults{display:grid;gap:6px;max-height:42dvh;overflow:auto;overscroll-behavior:contain;padding:8px 0}
+html body .my-ranking-dialog .rank-result{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
+ min-height:52px;padding:9px 12px;background:#fff!important;color:#142b40!important;border:1px solid #d0d8e0!important;border-left:5px solid var(--rank-team-color,#9eb2c5)!important;border-radius:8px!important;box-shadow:none!important
+}
+.rank-result>span:first-child{min-width:0}.rank-result strong,.rank-result small{display:block;overflow-wrap:anywhere}
+.rank-result small{font-size:11px;color:#53677a;margin-top:4px}.rank-result-action{font-size:15px;font-weight:800;white-space:nowrap}
+.rank-result:disabled{opacity:.5;cursor:default}.rank-result:disabled .rank-result-action{font-size:11px}
+.rank-empty-results{padding:14px 8px;color:#52677a;text-align:center;font-size:13px}
+#myRankingNotice,#myRankingMoveNotice{color:#a32626;font-size:13px;min-height:0;margin:7px 0}
+.rank-move-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.rank-move-actions button{min-height:44px;padding:8px 18px;border-radius:8px}
+@media(max-width:600px){
+ html body.my-ranking-mode .lineup{padding:5px 4px!important}
+ html body.my-ranking-mode .player-row{grid-template-columns:34px 36px minmax(0,1fr) 34px!important;gap:4px!important}
+ .my-rank-number{font-size:14px}
+ html body.my-ranking-mode .search-wrap{padding-left:7px}
+}
+html body.my-ranking-mode #lineupTopActions>button[data-ranking-action] .rank-action-icon{font-size:21px!important;line-height:22px!important;font-weight:800}
+html body.my-ranking-mode #lineupTopActions>button[data-ranking-action] .rank-action-label{font-size:12px!important;line-height:14px!important}
