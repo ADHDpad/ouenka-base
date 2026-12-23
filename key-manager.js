@@ -6,7 +6,7 @@
   const api = 'https://ouenka-base-data.ninzin5600.workers.dev/songs';
   const dirty = new Map();
   const candidates = new Map();
-  const endingRunKey = 'ouenkaAllEndingKeysCompletedV1';
+  const endingRunKey = 'ouenkaAllEndingKeysPlaybackV2';
   let endingRunCompleted = localStorage.getItem(endingRunKey) === '1';
   let songs = [];
   let busy = false;
@@ -39,7 +39,7 @@
       name.textContent = song.player_name;
       const detail = document.createElement('small');
       const candidate = candidates.get(song.id);
-      detail.textContent = [song.team, '#' + song.production_number, candidate && '要確認', candidate?.endingNote && '終音 ' + candidate.endingNote,
+      detail.textContent = [song.team, '#' + song.production_number, candidate && '終音を検出できず・要確認', candidate?.endingNote && '終音 ' + candidate.endingNote,
         candidate?.candidate && '候補 ' + keyLabel(candidate.candidate)]
         .filter(Boolean).join(' ／ ');
       name.append(detail);
@@ -126,22 +126,22 @@
     status('処理中の曲が終わったところで中止します。');
   };
 
-  async function scan(forceEnding = false) {
-    if (busy || (forceEnding && endingRunCompleted)) return;
+  async function scan(allSongs = false) {
+    if (busy || (allSongs && endingRunCompleted)) return;
     if (!OuenkaCreatorPassword.unlocked()) {
       status('作成者の認証期限が切れました。ページを開き直してください。');
       return;
     }
-    if (forceEnding && dirty.size) {
+    if (allSongs && dirty.size) {
       status('全曲の一括設定を実行する前に、手動変更を保存してください。');
       return;
     }
-    const pending = forceEnding ? songs : songs.filter(song => !hasRegisteredKey(song) && !dirty.has(song.id));
+    const pending = allSongs ? songs : songs.filter(song => !hasRegisteredKey(song) && !dirty.has(song.id));
     if (!pending.length) {
       status('一括登録の対象曲はありません。');
       return;
     }
-    if (forceEnding && !confirm(`全${pending.length}曲を対象に、最後の音を主音としてキーを設定します。登録済みのキーも上書きします。中止までに保存された変更は残ります。実行しますか？`)) return;
+    if (allSongs && !confirm(`全${pending.length}曲を対象に、再生用m4aの最後の音を主音としてキーを設定します。登録済みのキーも上書きします。中止までに保存された変更は残ります。実行しますか？`)) return;
     stop = false;
     lock(true, true);
     let context;
@@ -173,13 +173,13 @@
         if (stop) break;
         status(`${++checked}/${pending.length} ${song.player_name} を解析中（保存済み ${saved}曲）`);
         try {
-          const result = await OuenkaKeys.analyze(song, context, forceEnding);
+          const result = await OuenkaKeys.analyze(song, context);
           if (result.key === 'unknown') {
             candidates.set(song.id, result);
             uncertain++;
           } else {
             candidates.delete(song.id);
-            if (forceEnding && result.key === song.musical_key) unchanged++;
+            if (allSongs && result.key === song.musical_key) unchanged++;
             else batch.push({song, key: result.key});
           }
         } catch {
@@ -188,11 +188,11 @@
         if (batch.length >= 10) await flush();
       }
       await flush();
-      if (forceEnding && !stop && !failed && !skipped) {
+      if (allSongs && !stop && !failed && !skipped && !uncertain) {
         localStorage.setItem(endingRunKey, '1');
         endingRunCompleted = true;
       }
-      const endingStats = forceEnding ? ` · 同じキー ${unchanged}曲 · 終音を検出できず ${uncertain}曲` : ` · 判定保留 ${uncertain}曲`;
+      const endingStats = ` · 同じキー ${unchanged}曲 · 終音を検出できず ${uncertain}曲`;
       status(`${stop ? '中止' : '完了'} · 登録 ${saved}曲${endingStats} · 音源取得・解析失敗 ${failed}曲 · 更新済み・削除済み ${skipped}曲`);
     } catch (error) {
       status(`${error.message}（保存済み ${saved}曲）`);
