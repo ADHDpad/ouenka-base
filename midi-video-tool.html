@@ -10,15 +10,30 @@ h1{font-size:1.25rem;margin:0 0 12px}h2{font-size:1rem;margin:0 0 10px}p{margin:
 button{background:var(--blue);color:white;border:0;border-radius:8px;padding:10px 14px;min-height:44px;font-weight:600;cursor:pointer}button.secondary{background:#e6eef5;color:#164467}button:disabled{opacity:.48;cursor:not-allowed}
 .flex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.flex>*{min-width:0}.bpm{width:100px}.grow{flex:1;min-width:140px}progress{width:100%;height:12px;accent-color:var(--blue);margin:8px 0}.warning{background:#fff3d9;color:#775213;border-radius:8px;padding:9px;font-size:.88rem}.error{background:#fde8e6;color:#8e251b;border-radius:8px;padding:9px}
 .preview{display:block;width:100%;height:100px;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:10px 0}.source{width:100%;max-height:260px;background:#0a1624;border-radius:8px;margin-top:10px}details{margin:12px 0}summary{font-weight:650;cursor:pointer;padding:4px 0}.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.85rem}th,td{padding:4px;text-align:left}td input[type=number]{min-width:64px;padding:7px}td button{font-size:.8rem;padding:7px;min-height:36px}th{white-space:nowrap;color:var(--muted)}.playrow{display:flex;gap:8px;flex-wrap:wrap}.playrow button{flex:1}.status{font-size:.92rem;overflow-wrap:anywhere}.count{font-weight:700;font-variant-numeric:tabular-nums}
+
+.queue{display:grid;gap:8px;margin:10px 0}.queue-row{display:flex;align-items:center;gap:8px;padding:10px;border:1px solid var(--line);border-radius:9px}.queue-info{flex:1;min-width:0;overflow-wrap:anywhere}.queue-info strong,.queue-info small{display:block}.queue-info small{color:var(--muted)}.queue-actions{display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end}.queue-actions button{padding:8px 10px;font-size:.86rem}.queue-row[data-state="error"]{border-color:#dc9a91}.queue-row[data-state="done"] .queue-state{color:#23734e}.queue-state{font-size:.8rem;font-weight:700}.queue-summary{font-size:.9rem;color:var(--muted)}.name-line{display:flex;gap:8px;align-items:center;justify-content:space-between}.name-line strong{overflow-wrap:anywhere}.name-line button{flex-shrink:0}.picker{width:min(540px,calc(100vw - 24px));max-height:calc(100dvh - 32px);border:0;border-radius:14px;padding:16px;color:#102d48;box-shadow:0 12px 32px #123c6040;overflow:auto}.picker::backdrop{background:#102d4880}.picker h2{font-size:1.15rem}.picker input[type=search]{width:100%;font:inherit;border:1px solid var(--line);padding:10px;border-radius:8px;margin:8px 0}.plan-list{display:grid;gap:6px;max-height:42vh;overflow-y:auto}.plan-option{width:100%;text-align:left;background:#f0f5fa;color:#102d48;border:1px solid var(--line);font-weight:600;overflow-wrap:anywhere}.plan-option small{display:block;font-weight:400;color:var(--muted)}.plan-option[aria-pressed="true"]{border:2px solid var(--blue);background:#e1f0f9}.manual-row{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}.manual-row button{margin-top:6px}.queue a,.picker a{color:var(--blue);font-weight:650}@media(max-width:430px){.queue-row{align-items:stretch;flex-direction:column}.queue-actions{justify-content:stretch}.queue-actions button{flex:1}.picker{padding:12px}}
 </style></head><body>
 <header><a href="settings.html">‹ 設定</a><span>MIDI作成（画面認識版）</span></header>
 <main><section><h1>パワプロ動画からMIDIを作成</h1><p class="muted">画面の水色のメロディ音符を小節ごとに読み取ります。ピンクのハモリ、太鼓、掛け声は対象外です。</p>
-<label for="files">動画を選択（複数可）</label><input id="files" type="file" accept="video/*,.mp4,.mov" multiple>
+<h2>動画一括登録</h2>
+<label for="files">動画を追加（複数選択可）</label><input id="files" type="file" accept="video/*,.mp4,.mov" multiple>
+<p class="muted" id="planStatus"></p>
+<div class="flex"><button id="assignAll" class="secondary" disabled>選手を順番に選択</button><button id="clearQueue" class="secondary" disabled>一覧をクリア</button></div>
+<div id="queue" class="queue"></div><p id="queueSummary" class="queue-summary" aria-live="polite">動画を追加してください。</p>
+<p class="muted">選手名は登録予定一覧から選択し、MIDIのファイル名に使用します。<a href="save.html#registrationPlans" target="_blank" rel="noopener">登録予定一覧を開く</a></p>
 <div class="flex"><label for="bpm">出力BPM</label><input class="bpm" id="bpm" type="number" min="40" max="300" value="170"><label><input type="checkbox" id="autoBpm"> 元動画のテンポを推定</label></div>
-<div class="flex" style="margin-top:12px"><button id="run" class="grow">画面を解析</button><button id="cancel" class="secondary" disabled>中止</button><button id="zip" disabled>ZIP保存</button></div>
+<div class="flex" style="margin-top:12px"><button id="run" class="grow" disabled>一括MIDI作成</button><button id="cancel" class="secondary" disabled>中止</button><button id="zip" disabled>ZIP一括保存</button></div>
 <progress id="progress" value="0" max="100" hidden></progress><p id="status" class="status" role="status" aria-live="polite"></p>
 <p class="muted">青いピアノロールを全体表示し、再生カーソルが最初から最後まで動く動画を使用してください。操作ボタンで音符が隠れている場合は要確認になります。</p>
-</section><div id="results"></div></main><script>
+</section><div id="results"></div></main>
+<dialog id="planPicker" class="picker" aria-labelledby="pickerTitle">
+<div class="flex"><h2 id="pickerTitle" class="grow">登録予定一覧から選択</h2><button id="closePicker" class="secondary">閉じる</button></div>
+<p id="pickerFile" class="count"></p>
+<label for="planSearch">選手名・球団・背番号で絞り込み</label><input id="planSearch" type="search" placeholder="選手名・球団・背番号" autocomplete="off">
+<label><input id="includeDone" type="checkbox"> 登録済みも表示する</label>
+<p id="pickerCount" class="muted"></p><div id="planList" class="plan-list"></div>
+<details class="manual-row"><summary>一覧にいない選手を手入力</summary><label for="manualName">選手名</label><input type="text" id="manualName" placeholder="選手名を入力"><button id="assignManual">この名前で選択</button></details>
+</dialog><script>
 'use strict';
 /* The editor's 16th-note grid, not its audio track, is the source of notes.
    Input frames are normalized to 510 pixels wide and RGBA. */
@@ -190,7 +205,120 @@ function extract(groups,bpm){
 }
 if(typeof module!=='undefined')module.exports={inspect,groupFrames,mergeGroup,extract,geo,trim,subdivide,median};
 const $=id=>document.getElementById(id),results=[];
-let cancelled=false,playing=null;
+let cancelled=false,playing=null,busy=false;
+const PLAN_KEY='ouenka-registration-plans-v1',queue=[];
+let pickerEntry=null,assignSequence=false;
+const nameNorm=s=>String(s??'').normalize('NFKC').replace(/[\s・･]/g,'').toLowerCase();
+const searchNorm=s=>nameNorm(s).replace(/[ぁ-ゖ]/g,ch=>String.fromCharCode(ch.charCodeAt(0)+0x60));
+const fileStem=f=>f.name.replace(/\.[^.]+$/,'');
+const genericFile=f=>/^(screenrecording|screen recording|img_|rpReplay)/i.test(f.name);
+const suggestName=f=>genericFile(f)?'':fileStem(f);
+function readPlans(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(PLAN_KEY)||'[]');
+  if(!Array.isArray(raw))throw Error('予定一覧の形式が不正です');
+  return {rows:raw.filter(p=>p&&typeof p==='object'&&String(p.player_name??p.name??'').trim()).map(p=>({
+   id:String(p.id??[p.player_name??p.name,p.team,p.year,p.uniform_number].join('|')),
+   name:String(p.player_name??p.name).trim(),team:String(p.team??''),reading:String(p.reading??p.furigana??''),number:String(p.uniform_number??p.number??''),year:p.year??'',done:p.done===true,aliases:Array.isArray(p.aliases)?p.aliases:[]
+  })),error:''};
+ }catch(e){return {rows:[],error:'登録予定一覧を読み込めません：'+e.message}}
+}
+function planMeta(p){return [p.team,p.number!==''?'#'+p.number:'',p.year?String(p.year)+'年':'',p.done?'登録済み':'未登録'].filter(Boolean).join(' / ')}
+function duplicate(entry,name,planId){
+ return queue.some(e=>e!==entry&&((planId&&e.planId===planId)||(name&&nameNorm(e.name)===nameNorm(name))));
+}
+function syncPlanStatus(){
+ const {rows,error}=readPlans();
+ $('planStatus').textContent=error||('登録予定一覧：'+rows.filter(p=>!p.done).length+'件（未登録）'+(rows.length?' / 全'+rows.length+'件':'。登録予定の選手がいません。手入力もできます。'));
+}
+function setName(entry,name,plan=null){
+ name=String(name).trim();
+ if(!name||/[\\/:*?"<>|]/.test(name)){alert('選手名を確認してください。');return false}
+ if(duplicate(entry,name,plan?.id)){alert('同じ選手名が既に選択されています。別の選手を選んでください。');return false}
+ entry.name=name;entry.planId=plan?.id||'';entry.plan=plan;
+ if(entry.item){entry.item.name=name;entry.item.refreshName?.()}
+ renderQueue();return true;
+}
+function removeResult(entry){
+ if(!entry.item)return;
+ if(playing)stopPlay();
+ const i=results.indexOf(entry.item);if(i>=0)results.splice(i,1);
+ const sec=entry.item.section;
+ for(const v of sec?.querySelectorAll('video')||[]){URL.revokeObjectURL(v.src);v.pause()}
+ sec?.remove();entry.item=null;
+}
+function renderQueue(){
+ const wrap=$('queue');wrap.replaceChildren();
+ const pending=queue.filter(e=>!e.item),missing=queue.filter(e=>!e.name).length;
+ for(const [i,entry] of queue.entries()){
+  const row=document.createElement('div');row.className='queue-row';row.dataset.state=entry.item?'done':entry.error?'error':'pending';
+  const info=document.createElement('div');info.className='queue-info';
+  const title=document.createElement('strong');title.textContent=entry.name||'選手未選択';
+  const file=document.createElement('small');file.textContent=(i+1)+'. '+entry.file.name;
+  const meta=document.createElement('small');meta.textContent=entry.plan?planMeta(entry.plan):entry.name?'手入力':'登録予定一覧から選択してください';
+  const st=document.createElement('span');st.className='queue-state';st.textContent=entry.item?'MIDI作成済み':entry.error?'解析失敗：'+entry.error:entry.working?'解析中…':'未解析';
+  info.append(title,file,meta,st);
+  const actions=document.createElement('div');actions.className='queue-actions';
+  const pick=document.createElement('button');pick.textContent=entry.name?'選手変更':'選手選択';pick.disabled=busy;pick.onclick=()=>openPicker(entry,false);
+  const del=document.createElement('button');del.className='secondary';del.textContent='削除';del.disabled=busy;del.onclick=()=>{if(entry.item&&!confirm(entry.name+' の作成済みMIDIも一覧から削除しますか？'))return;removeResult(entry);queue.splice(queue.indexOf(entry),1);renderQueue()};
+  actions.append(pick);
+  if(entry.item){const again=document.createElement('button');again.className='secondary';again.textContent='再解析';again.disabled=busy;again.onclick=()=>{if(confirm(entry.name+' の編集済み音符も破棄して再解析しますか？')){removeResult(entry);entry.error='';renderQueue()}};actions.append(again)}
+  actions.append(del);row.append(info,actions);wrap.append(row);
+ }
+ $('queueSummary').textContent=queue.length?queue.length+'本登録 / 選手選択済み '+(queue.length-missing)+'本 / MIDI作成済み '+results.length+'本':'動画を追加してください。';
+ $('run').disabled=busy||!pending.length||missing>0;
+ $('run').textContent=pending.length?'一括MIDI作成（'+pending.length+'本）':'一括MIDI作成';
+ $('cancel').disabled=!busy;$('zip').disabled=busy||!results.length;$('zip').textContent=results.length?'ZIP一括保存（'+results.length+'本）':'ZIP一括保存';
+ $('assignAll').disabled=busy||!missing;$('clearQueue').disabled=busy||!queue.length;
+ $('files').disabled=busy;$('bpm').disabled=busy;$('autoBpm').disabled=busy;
+}
+function renderPicker(){
+ if(!pickerEntry)return;
+ const {rows,error}=readPlans(),q=searchNorm($('planSearch').value);
+ const shown=rows.filter(p=>($('includeDone').checked||!p.done)&&(!q||[p.name,p.reading,p.team,p.number,p.year,...p.aliases].some(v=>searchNorm(v).includes(q))));
+ $('pickerCount').textContent=error||shown.length+'件'+(shown.length?'':' — 検索条件を変更するか手入力してください。');
+ const list=$('planList');list.replaceChildren();
+ for(const p of shown){
+  const b=document.createElement('button');b.className='plan-option';b.type='button';b.disabled=duplicate(pickerEntry,p.name,p.id);
+  b.setAttribute('aria-pressed',String(pickerEntry.planId===p.id));b.append(document.createTextNode(p.name));
+  const sub=document.createElement('small');sub.textContent=planMeta(p)+(b.disabled?' / 選択済み':'');b.append(sub);
+  b.onclick=()=>{if(setName(pickerEntry,p.name,p))advancePicker()};list.append(b);
+ }
+}
+function openPicker(entry,sequence){
+ if(busy)return;
+ pickerEntry=entry;assignSequence=sequence;syncPlanStatus();
+ $('pickerFile').textContent=(queue.indexOf(entry)+1)+' / '+queue.length+'：'+entry.file.name;
+ $('planSearch').value='';$('includeDone').checked=Boolean(entry.plan?.done);
+ $('manualName').value=entry.name||suggestName(entry.file);
+ $('planPicker').querySelector('.manual-row').open=false;
+ renderPicker();if(!$('planPicker').open)$('planPicker').showModal();
+ $('planList').scrollTop=0;
+}
+function advancePicker(){
+ const next=assignSequence&&queue.find(e=>!e.name);
+ if(next)openPicker(next,true);else $('planPicker').close();
+}
+$('closePicker').onclick=()=>$('planPicker').close();
+$('planPicker').addEventListener('close',()=>{pickerEntry=null;assignSequence=false});
+$('planSearch').oninput=renderPicker;$('includeDone').onchange=renderPicker;
+$('assignManual').onclick=()=>{if(pickerEntry&&setName(pickerEntry,$('manualName').value))advancePicker()};
+$('assignAll').onclick=()=>{const next=queue.find(e=>!e.name);if(next)openPicker(next,true)};
+$('clearQueue').onclick=()=>{if(!confirm('登録した動画一覧と作成済みMIDIをクリアしますか？'))return;for(const entry of queue)removeResult(entry);queue.length=0;$('status').textContent='';renderQueue()};
+$('files').onchange=()=>{
+ if(busy)return;
+ const {rows}=readPlans();
+ for(const file of Array.from($('files').files||[])){
+  if(queue.some(e=>e.file.name===file.name&&e.file.size===file.size&&e.file.lastModified===file.lastModified))continue;
+  const entry={file,name:'',planId:'',plan:null,item:null,error:'',working:false};queue.push(entry);
+  const exact=rows.filter(p=>!p.done&&nameNorm(p.name)===nameNorm(fileStem(file)));
+  if(exact.length===1&&!duplicate(entry,exact[0].name,exact[0].id)&&!/[\\/:*?"<>|]/.test(exact[0].name)){entry.name=exact[0].name;entry.planId=exact[0].id;entry.plan=exact[0]}
+ }
+ $('files').value='';syncPlanStatus();renderQueue();
+};
+window.addEventListener('storage',e=>{if(e.key===PLAN_KEY){syncPlanStatus();renderPicker()}});
+window.addEventListener('focus',syncPlanStatus);
+syncPlanStatus();renderQueue();
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 function mediaEvent(el,event,ms=15000){
  return new Promise((resolve,reject)=>{let timer;
@@ -319,9 +447,12 @@ function plot(canvas,item){
  for(let t=0;t<=steps;t+=4){c.strokeStyle=t%16?'#d5e3ee':'#94b4cb';c.beginPath();c.moveTo(t*dx,0);c.lineTo(t*dx,h);c.stroke()}
  for(const n of ns){c.fillStyle='#168cab';c.fillRect(n.step*dx,(max-n.p)*dy,Math.max(1,n.len*dx-.65),Math.max(2,dy-1))}
 }
-function render(item){
- item.name=/^(screenrecording|screen recording|img_|rpReplay)/i.test(item.file.name)?'':item.file.name.replace(/\.[^.]+$/,'');
- const sec=document.createElement('section'),title=document.createElement('label');title.textContent='選手名';const name=document.createElement('input');name.type='text';name.placeholder='選手名を入力';name.value=item.name;name.oninput=()=>item.name=name.value;title.append(name);sec.append(title);
+function render(item,entry){
+ const sec=document.createElement('section'),title=document.createElement('div');title.className='name-line';
+ const name=document.createElement('strong'),change=document.createElement('button');change.className='secondary';change.textContent='選手変更';change.onclick=()=>openPicker(entry,false);
+ const file=document.createElement('p');file.className='muted';file.textContent=item.file.name;
+ item.section=sec;item.refreshName=()=>{name.textContent=item.name;change.disabled=busy};item.refreshName();
+ title.append(name,change);sec.append(title,file);
  const info=document.createElement('p');info.className='count';const info2=document.createElement('p');info2.className='muted';const c=document.createElement('canvas');c.className='preview';c.setAttribute('aria-label','認識したメロディのピアノロール');sec.append(info,info2,c);
  const update=()=>{info.textContent=item.bars+'小節 / '+item.notes.length+'音 / '+item.bpm+' BPM';info2.textContent='動画 '+item.duration.toFixed(1)+'秒・'+item.sampled+'フレームを確認'+(item.original?'・元動画推定 '+item.original+' BPM':'');plot(c,item)};
  if(item.warnings.length){const warn=document.createElement('div');warn.className='warning';warn.textContent='要確認：'+item.warnings.join(' / ');sec.append(warn)}
@@ -334,18 +465,23 @@ function render(item){
  const add=document.createElement('button');add.textContent='音符追加';add.className='secondary';add.onclick=()=>{item.notes.push({p:60,step:Math.max(0,...item.notes.map(n=>n.step+n.len)),len:2});rows();update()};detail.append(add);sec.append(detail);rows();update();$('results').append(sec)
 }
 $('run').onclick=async()=>{
- const files=[...$('files').files],bpm=Number($('bpm').value),auto=$('autoBpm').checked;
- if(!files.length){$('status').textContent='動画を選択してください。';return}
+ const pending=queue.filter(e=>!e.item),bpm=Number($('bpm').value),auto=$('autoBpm').checked;
+ if(busy||!pending.length)return;
+ if(queue.some(e=>!e.name)){$('status').textContent='すべての動画に選手名を割り当ててください。';return}
  if(!Number.isFinite(bpm)||bpm<40||bpm>300){$('status').textContent='BPMは40〜300にしてください。';return}
- stopPlay();cancelled=false;results.length=0;$('results').replaceChildren();$('run').disabled=true;$('cancel').disabled=false;$('zip').disabled=true;$('progress').hidden=false;
- let failed=0;
- try{for(let i=0;i<files.length&&!cancelled;i++){const f=files[i];try{
-  const item=await analyzeVideo(f,bpm,auto,(s,v)=>{$('status').textContent=(i+1)+' / '+files.length+'　'+s;$('progress').value=((i*100+v)/files.length)});
-  if(cancelled)break;results.push(item);render(item);
- }catch(e){if(cancelled)break;failed++;const er=document.createElement('section');er.className='error';er.textContent=f.name+'：'+e.message;$('results').append(er)}}}
- finally{$('run').disabled=false;$('cancel').disabled=true;$('zip').disabled=!results.length;$('progress').hidden=true;$('status').textContent=cancelled?'中止しました。完了 '+results.length+'本':('解析終了：'+results.length+'本'+(failed?' / 失敗 '+failed+'本':''));}
+ stopPlay();cancelled=false;busy=true;$('progress').value=0;$('progress').hidden=false;renderQueue();results.forEach(item=>item.refreshName?.());
+ let failed=0,completed=0;
+ try{for(let i=0;i<pending.length&&!cancelled;i++){const entry=pending[i];entry.working=true;entry.error='';renderQueue();
+  try{
+   const item=await analyzeVideo(entry.file,bpm,auto,(s,v)=>{$('status').textContent=(i+1)+' / '+pending.length+'　'+entry.name+'：'+s;$('progress').value=((i*100+v)/pending.length)});
+   if(cancelled)break;item.name=entry.name;entry.item=item;results.push(item);render(item,entry);completed++;
+  }catch(e){if(cancelled)break;failed++;entry.error=e.message||String(e)}
+  finally{entry.working=false;renderQueue()}
+ }}
+ finally{busy=false;$('progress').hidden=true;renderQueue();results.forEach(item=>item.refreshName?.());
+ $('status').textContent=cancelled?'中止しました。作成済み '+completed+'本（残りは再実行できます）':'今回の作成：'+completed+'本'+(failed?' / 失敗 '+failed+'本（再実行できます）':'');}
 };
 $('cancel').onclick=()=>{cancelled=true;$('status').textContent='中止しています…'};
-$('zip').onclick=()=>{try{download(zip(results),'応援歌MIDI.zip','application/zip')}catch(e){alert(e.message)}};
+$('zip').onclick=()=>{try{const ordered=queue.filter(e=>e.item).map(e=>e.item);if(ordered.length<queue.length&&!confirm('未作成の動画が '+(queue.length-ordered.length)+'本あります。作成済み '+ordered.length+'本だけZIP保存しますか？'))return;download(zip(ordered),'応援歌MIDI.zip','application/zip')}catch(e){alert(e.message)}};
 
 </script></body></html>
