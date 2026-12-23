@@ -20,6 +20,19 @@ class Context {
 let key=0;
 window.OuenkaPlaybackSpeed={source:(ctx,buffer)=>{const node=ctx.createBufferSource();node.buffer=buffer;return node;},connect(){},getKey:()=>key,setKey:value=>{key=value},prepareKey:async()=>{}};
 require('../ouenka-medley-core.js');
+// Exercise the actual UI wrapper, including the dialog serial/cancellation logic.
+let opens=0,dialog;
+global.location={pathname:'/ouenka-base/medley.html'};
+global.document={
+ getElementById:()=>dialog,
+ createElement:()=>{
+  const button={},status={};
+  return {style:{},open:false,querySelector:selector=>selector==='button'?button:status,
+   addEventListener(){},removeEventListener(){},showModal(){this.open=true;opens++},close(){this.open=false}};
+ },
+ body:{append:element=>{dialog=element}}
+};
+require('../audio-loading-dialog.js');
 require('../medley-stream.js');
 const items=Array.from({length:201},(_,i)=>({name:'Song '+i,tempo:i%3===1?140:170,bars:i%3===0?12:10,i}));
 function loader(ctx,counts){
@@ -38,7 +51,9 @@ const flush=async()=>{for(let i=0;i<40;i++)await new Promise(resolve=>setImmedia
 function endOne(ctx){const node=ctx.nodes[0];assert.ok(node);ctx.currentTime=node.end;node.finish();}
 test('ranges preserve mixed-tempo timing and two-track transition waveform',async()=>{
  const ctx=new Context(),songs=items.slice(0,6),load=loader(ctx);
+ const before=opens;
  const full=await OuenkaMedleyCore.build(ctx,songs,{load,opening:true,render:true});
+ assert.equal(opens,before+1,'ordinary build still shows one loading dialog');
  const r=OuenkaLongMedley.renderer(ctx,songs,false,load,new AbortController().signal);
  let total=0;
  for(let i=0;i<songs.length;i++){
@@ -51,9 +66,10 @@ test('ranges preserve mixed-tempo timing and two-track transition waveform',asyn
   total+=buffer.duration;
  }
  assert.ok(Math.abs(total-full.duration)<.01);
+ assert.equal(opens,before+1,'streaming decode never opens a loading dialog');
 });
 test('201 songs start after a few loads and play to completion with at most 3 ranges',async()=>{
- const ctx=new Context(),counts={calls:0};let ended=0,error;
+ const ctx=new Context(),counts={calls:0};let ended=0,error;const before=opens;
  const load=loader(ctx,counts);
  const player=OuenkaLongMedley.create({context:ctx,items,rows:items.map(x=>x.i),loop:false,load:(_,item,file,optional,signal)=>{signal.throwIfAborted();return load(item,file,optional)},onEnd:()=>ended++,onError:e=>error=e});
  assert.equal(await player.start(),true);
@@ -65,6 +81,7 @@ test('201 songs start after a few loads and play to completion with at most 3 ra
  }
  assert.equal(error,undefined);
  assert.equal(ended,1);
+ assert.equal(opens,before,'no dialogs during playback of 201 tracks');
  assert.equal(ctx.nodes.length,0);
  assert.ok(ctx.maxNodes<=OuenkaLongMedley.LOOKAHEAD);
  assert.ok(ctx.maxBufferFrames<25000);
