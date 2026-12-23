@@ -87,6 +87,7 @@ body.row-dragging *{cursor:grabbing!important}
 </style>
 <script src="./ouenka-transport.js?v=20261218-original-tempo"></script>
 <script src="./ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
+<script src="./medley-stream.js?v=20261223-long-playback"></script>
 <script src="audio-loading-dialog.js?v=20261103-r331"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
 <script src="./lineup-settings.js?v=20261112-r362"></script>
@@ -179,6 +180,7 @@ let completedMedleyUrl=null;
 let completedMedleyAudio=null;
 let medleyBuilding=false;
 let liveMedleyContext=null;
+let liveMedleyStream=null;
 let liveMedleySources=[];
 let liveMedleyStopTimer=null;
 
@@ -619,18 +621,20 @@ async function fetchDecodeAudioCached(ctx,path){
  if(!cache.has(url)){const pending=(async()=>{const bytes=await fetchAudioDataCached(url);try{return await ctx.decodeAudioData(bytes)}catch(e){throw Error('音源のデコードに失敗：'+url+' / '+(e.message||e))}})();cache.set(url,pending)}
  const pending=cache.get(url);try{return await pending}catch(e){if(cache.get(url)===pending)cache.delete(url);throw e}
 }
-async function fetchFirstExistingAudio(ctx,item,fileName,optional=false){
+async function fetchFirstExistingAudio(ctx,item,fileName,optional=false,uncached=false,signal=null){
  let lastError=null;
  const key=String(item.name||item.playerName||'')+'/'+String(item.productionNumber||'')+'/'+fileName;
  const preferred=oneNineResolvedPaths.get(key);
  const candidates=[...new Set([preferred,...separatedAudioCandidates(item,fileName)].filter(Boolean))];
  for(const path of candidates){
+  signal?.throwIfAborted();
   if(oneNineMissingPaths.has(path))continue;
   try{
-   const decoded=await fetchDecodeAudioCached(ctx,path);
+   const decoded=uncached?await ctx.decodeAudioData(await fetchAudioDataCached(path)):await fetchDecodeAudioCached(ctx,path);
+   signal?.throwIfAborted();
    oneNineResolvedPaths.set(key,path);
    return decoded;
-  }catch(e){lastError=e;if(/HTTP 404/.test(String(e)))oneNineMissingPaths.add(path);else break}
+  }catch(e){if(signal?.aborted)throw e;lastError=e;if(/HTTP 404/.test(String(e)))oneNineMissingPaths.add(path);else break}
  }
  if(optional)return null;
  throw lastError||new Error(`${fileName} が見つかりません。`);
@@ -665,6 +669,7 @@ function audioBufferToWav(buffer){
 }
 
 function stopOneNineMedley(resetKey=true){
+ if(liveMedleyStream){liveMedleyStream.stop();liveMedleyStream=null;}
  if(resetKey)window.OuenkaPlaybackSpeed?.setKey(0);
  window.OuenkaLineupTransport?.stopped();
  if(completedMedleyAudio){try{completedMedleyAudio.pause();completedMedleyAudio.currentTime=0}catch(e){}}
@@ -713,6 +718,55 @@ window.OuenkaMedleyLoop={repeat(){return false},configure(source,timeline,scale)
  return timeline.loopStart+Math.max(0,Math.min(timeline.normalDuration-.0001,time));
 }};
 
+async function playLongMedley(ctx,selected,loop,key){
+ const snapshot=currentRows().map(row=>({...row}));
+ const rows=snapshot.map((row,i)=>row.name?i:-1).filter(i=>i>=0);
+ const title=()=>document.getElementById('lineupTitle').value||'メドレー';
+ const stream=window.OuenkaLongMedley.create({
+  context:ctx,items:selected,rows,loop,
+  load:(context,item,file,optional,signal)=>fetchFirstExistingAudio(context,item,file,optional,true,signal),
+  onContext:fresh=>{liveMedleyContext=fresh;watch(fresh);},
+  onEnd:()=>{if(liveMedleyStream===stream){stopOneNineMedley();hideStatus();}},
+  onError:error=>{if(liveMedleyStream===stream){stopOneNineMedley();showPlaybackError(error,'メドレーの音源を読み込めませんでした。');}}
+ });
+ liveMedleyStream=stream;liveMedleyContext=ctx;
+ function watch(context){
+  window.ouenkaAudioRecovery?.watchPlayback(context,()=>liveMedleyStream===stream&&!stream.paused,async(fresh,clock)=>{
+   try{await stream.recover(fresh,clock)}catch(error){if(liveMedleyStream===stream){stopOneNineMedley();showPlaybackError(error,'メドレーの再生を再開できませんでした。');}}
+  });
+ }
+ const adapter={
+  errorMessage:()=> '再生操作ができませんでした。',
+  state:()=>{
+   const v=stream.view(),song=snapshot[v.rowIndices[v.index]]||{};
+   return {song,allowLoop:false,trackStart:v.starts[v.index],modeTitle:title()+(v.estimated?"（時間は推定）":""),lyrics:song.lyrics,title:title()+' ／ '+(song.name||''),
+    duration:v.duration,currentTime:v.time,playing:stream.playing,paused:!stream.stopped&&stream.paused,
+    hasPrevious:v.ordinal>0||v.time>v.starts[v.index]+.1,hasNext:loop||v.index<selected.length-1};
+  },
+  previous:()=>stream.move(-1),next:()=>stream.move(1),
+  pause:()=>stream.pause(),play:()=>stream.stopped?buildAndPlayOneNineMedley():stream.play(),
+  keyState:()=>({steps:window.OuenkaPlaybackSpeed.getKey(),limit:6,available:!stream.stopped}),
+  stop:()=>stopOneNineMedley(),seek:time=>stream.seek(time),changeKey:(delta,signal)=>stream.changeKey(delta,signal)
+ };
+ window.OuenkaTransport?.mount(adapter);
+ window.OuenkaSongbook?.watch(()=>{if(liveMedleyStream!==stream)return null;const v=stream.view();return {playing:stream.playing,clock:stream.context.currentTime,position:v.time,entries:v.starts.map((start,i)=>({song:snapshot[v.rowIndices[i]],start,end:v.starts[i+1]??v.duration}))}});
+ const started=await stream.start();
+ if(!started||liveMedleyStream!==stream)return false;
+ if(key!==oneNineAudioKey())throw new window.OuenkaMedleyCore.PlaybackError('作成中に選手が変わりました。もう一度再生してください。');
+ watch(ctx);
+ if(navigator.mediaSession){
+  try{
+   navigator.mediaSession.metadata=new MediaMetadata({title:'メドレー',artist:'OUENKA BASE',album:'FIGHT SONG'});
+   navigator.mediaSession.setActionHandler('play',async()=>{await stream.play();navigator.mediaSession.playbackState='playing'});
+   navigator.mediaSession.setActionHandler('pause',async()=>{await stream.pause();navigator.mediaSession.playbackState='paused'});
+   navigator.mediaSession.setActionHandler('stop',()=>stopOneNineMedley());
+   navigator.mediaSession.playbackState='playing';
+  }catch(e){console.warn('長時間メドレー MediaSession',e)}
+ }
+ hideStatus();
+ return true;
+}
+
 async function buildAndPlayOneNineMedley(){
  if(medleyBuilding)return;
  if(liveMedleyContext){stopOneNineMedley();hideStatus();return}
@@ -732,6 +786,14 @@ async function buildAndPlayOneNineMedley(){
   const selected=await getSelectedMedleyPlayers();
   if(!selected.length)throw new window.OuenkaMedleyCore.PlaybackError('選手を1人以上選択してください。');
   const key=oneNineAudioKey();
+  // Short medleys retain the original single-buffer render. Long queues
+  // use bounded song-sized ranges rather than allocating the whole playlist.
+  if(selected.length>=16){
+   setStatus('音源を順次読み込み中…','ok');
+   const started=await playLongMedley(ctx,selected,loop,key);
+   if(btn&&started){btn.disabled=false;btn.textContent="■ メドレーを停止";}
+   return;
+  }
   let timeline=await makeOneNineAudio(ctx,selected,false,!loop);
   let playbackTimeline;
   if(loop){
@@ -782,6 +844,7 @@ async function buildAndPlayOneNineMedley(){
   if(btn){btn.disabled=false;btn.textContent="■ メドレーを停止"}
 
  }catch(error){
+  if(liveMedleyStream){liveMedleyStream.stop();liveMedleyStream=null;}
   try{await ctx.close()}catch(e){}
   liveMedleyContext=null;
   liveMedleySources=[];
@@ -790,6 +853,7 @@ async function buildAndPlayOneNineMedley(){
  }finally{
   if(ctx)oneNineDecodedCache.delete(ctx);
   medleyBuilding=false;
+  if(btn)btn.disabled=false;
   loopCheckbox.disabled=false;
  }
 }
@@ -1068,5 +1132,5 @@ fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();queueMedl
 <script src="./active-roster.js?v=20261205-team-year"></script>
 <script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261218-original-tempo"></script><script src="./lineup-controls.js?v=20261218-original-tempo"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
-<script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261127-favorites-star"></script><script src="ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="song-key-filter.js?v=20261221-key-label"></script><script src="medley-random-policy.js?v=20261221-key-counts"></script><script src="medley-random.js?v=20261222-count-tap"></script><script defer src="access-counts.js?v=20261126"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><script>const playlistSave=document.createElement("button");playlistSave.type="button";playlistSave.id="playlistSaveButton";playlistSave.className="chat top-menu-button";playlistSave.textContent="プレイリストに保存";playlistSave.onclick=()=>{const rows=currentRows().filter(r=>r.name&&r.productionNumber);if(rows.length)OuenkaPlaylists.promptAdd(rows);else alert("曲を追加してください")};document.getElementById("loadLineupButton").after(playlistSave);</script><script src="update-20261215.js?v=20261216-quick-team"></script></body>
+<script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261127-favorites-star"></script><script src="ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="song-key-filter.js?v=20261221-key-label"></script><script src="medley-random-policy.js?v=20261221-key-counts"></script><script src="medley-random.js?v=20261223-long-playback"></script><script defer src="access-counts.js?v=20261126"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><script>const playlistSave=document.createElement("button");playlistSave.type="button";playlistSave.id="playlistSaveButton";playlistSave.className="chat top-menu-button";playlistSave.textContent="プレイリストに保存";playlistSave.onclick=()=>{const rows=currentRows().filter(r=>r.name&&r.productionNumber);if(rows.length)OuenkaPlaylists.promptAdd(rows);else alert("曲を追加してください")};document.getElementById("loadLineupButton").after(playlistSave);</script><script src="update-20261215.js?v=20261216-quick-team"></script></body>
 </html>
