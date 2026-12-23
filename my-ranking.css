@@ -30,25 +30,51 @@ html body.my-ranking-mode .hero{padding:14px 12px}.my-ranking-mode .hero h1{font
 #myRankingEmpty{padding:24px 12px;text-align:center;color:var(--site-muted,#536b7d)}
 #myRankingEmpty strong{display:block;color:var(--site-text,#132f43);font-size:17px;margin-bottom:5px}
 #myRankingAppend{margin:12px 14px;min-height:48px;width:calc(100% - 28px)}
-html body.my-ranking-mode .player-row{
- grid-template-columns:40px 44px minmax(0,1fr) 42px!important;
- align-items:center!important;gap:5px!important;margin-bottom:6px!important
+/* Match the favorites page: white song card, colored edge, song name,
+   team/status chips and a two-line lyric excerpt. Ranking controls stay at the sides. */
+html body.my-ranking-mode .player-row.my-ranking-card{
+ grid-template-columns:44px minmax(0,1fr) 48px!important;
+ grid-template-rows:minmax(44px,auto) minmax(40px,auto);
+ grid-template-areas:"rank info play" "remove info move";
+ align-items:center!important;column-gap:10px!important;row-gap:4px!important;
+ margin:0 0 8px!important;padding:10px 9px 10px 8px!important;
+ background:#fff!important;color:#183049!important;
+ border:1px solid #d8e3ec!important;border-left:5px solid var(--favorite-accent,#52788e)!important;
+ border-radius:10px!important;box-shadow:0 1px 3px #18304908
 }
-.my-rank-number{
- width:100%;height:46px;border:1px solid var(--site-line,#cbd6df);border-radius:8px;
- background:var(--site-surface,#edf3f8);color:var(--site-text,#14324c);display:flex;align-items:center;justify-content:center;
+html body.my-ranking-mode .lineup{padding:8px 12px 4px}
+html body.my-ranking-mode .player-row.my-ranking-card.drag-ghost{box-shadow:0 16px 34px #071d334f!important}
+html body.my-ranking-mode .my-rank-number{
+ grid-area:rank;width:100%;height:44px!important;min-height:44px!important;padding:0!important;
+ border:1px solid #d8e3ec!important;border-radius:8px!important;
+ background:#edf3f8!important;color:#183049!important;display:flex;align-items:center;justify-content:center;
  font-size:16px;font-weight:900;font-variant-numeric:tabular-nums
 }
 html body.my-ranking-mode .player-row[data-row="1"] .my-rank-number{background:#dcb047!important;color:#362600!important;border-color:#b48c2b!important}
 html body.my-ranking-mode .player-row[data-row="2"] .my-rank-number{background:#c8d2df!important;color:#253348!important;border-color:#a7b4c5!important}
 html body.my-ranking-mode .player-row[data-row="3"] .my-rank-number{background:#bd865e!important;color:#fff!important;border-color:#9c6c48!important}
-html body.my-ranking-mode .search-wrap{display:flex;flex-direction:column;justify-content:center;min-height:46px;padding:3px 39px 3px 10px;border:1px solid var(--site-line,#cbd6df);border-radius:8px;background:#fff!important;overflow:hidden}
-html body.my-ranking-mode #lineup .search-wrap .player-search{width:100%;height:25px!important;min-height:25px!important;border:0!important;box-shadow:none!important;border-radius:0!important;background:#fff!important;color:#142b40!important;padding:0!important;line-height:25px;font-size:15px!important;font-weight:700;pointer-events:none;text-overflow:ellipsis}
-html body.my-ranking-mode .search-wrap .search-icon,html body.my-ranking-mode .search-wrap .suggestions{display:none!important}
-.my-rank-team{color:#556677;font-size:10px;line-height:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body.my-ranking-mode .search-wrap .clear{right:4px!important;min-height:34px!important;min-width:32px!important;background:transparent!important;border:0!important;color:#4b596a!important;box-shadow:none!important}
-html body.my-ranking-mode .order,html body.my-ranking-mode .move-handle{height:46px!important;min-height:46px!important;width:100%!important}
-html body.my-ranking-mode .move-handle{font-size:22px!important}
+html body.my-ranking-mode .my-ranking-card .search-wrap{
+ grid-area:info;min-width:0;align-self:center;padding:0!important;border:0!important;border-radius:0!important;background:transparent!important;overflow:hidden
+}
+html body.my-ranking-mode .my-ranking-card .player-search[hidden],
+html body.my-ranking-mode .my-ranking-card .search-icon,
+html body.my-ranking-mode .my-ranking-card .suggestions{display:none!important}
+html body.my-ranking-mode .my-rank-song-info{min-width:0;display:grid;gap:5px}
+html body.my-ranking-mode .my-rank-song-info .favorite-name{display:block;font-size:clamp(16px,3.5vw,20px);line-height:1.35;font-weight:750;color:#183049!important;overflow-wrap:anywhere}
+html body.my-ranking-mode .my-rank-song-info .favorite-meta{display:flex;align-items:center;flex-wrap:wrap;gap:4px;min-width:0}
+html body.my-ranking-mode .my-rank-song-info :is(.favorite-team-label,.favorite-status,.rank-production-number){display:inline-block;padding:2px 6px;border-radius:5px;font-size:12px;font-weight:700;line-height:1.4;overflow-wrap:anywhere;max-width:100%}
+html body.my-ranking-mode .my-rank-song-info .favorite-team-label{background:var(--favorite-accent,#52788e);color:var(--favorite-accent-ink,#fff)!important}
+html body.my-ranking-mode .my-rank-song-info .favorite-status{background:#eef1f5;color:#52657a!important}
+html body.my-ranking-mode .my-rank-song-info .favorite-status[data-active=true]{background:#e3f3ec;color:#176446!important}
+html body.my-ranking-mode .my-rank-song-info .rank-production-number{padding:2px 0;font-weight:500;color:#52657a!important}
+html body.my-ranking-mode .my-rank-song-info .favorite-lyric{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow:hidden;overflow-wrap:anywhere;font-size:13px;line-height:1.4;color:#52657a!important}
+html body.my-ranking-mode .my-ranking-card .order{grid-area:play;box-sizing:border-box;display:grid;place-items:center;width:100%!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:8px!important;line-height:1;font-size:19px}
+html body.my-ranking-mode .my-ranking-card .move-handle{grid-area:move;display:grid;place-items:center;height:44px!important;min-height:44px!important;width:100%!important;padding:0!important;background:#edf3f8!important;color:#385673!important;border:1px solid #d8e3ec!important;border-radius:8px!important;font-size:22px!important}
+html body.my-ranking-mode .my-ranking-card .rank-remove{
+ grid-area:remove;position:static!important;inset:auto!important;transform:none!important;
+ display:grid;place-items:center;width:100%!important;min-width:0!important;height:40px!important;min-height:40px!important;padding:0!important;
+ background:#f5f8fb!important;color:#66798c!important;border:1px solid #d8e3ec!important;border-radius:8px!important;box-shadow:none!important;font-size:20px!important
+}
 .my-ranking-dialog{
  box-sizing:border-box;width:min(94vw,560px);max-height:min(86dvh,720px);padding:18px;
  border:1px solid var(--site-line,#cbd5df);border-radius:14px;background:#fff;color:#142b40;overflow:auto;
@@ -68,22 +94,37 @@ html body.my-ranking-mode .move-handle{font-size:22px!important}
 .rank-source-tabs button[aria-pressed=true]{background:var(--site-main,#1467af)!important;color:#fff!important;border-color:transparent!important}
 #myRankingSearch{width:100%}
 #myRankingResults{display:grid;gap:6px;max-height:42dvh;overflow:auto;overscroll-behavior:contain;padding:8px 0}
-html body .my-ranking-dialog .rank-result{
- display:flex;align-items:center;justify-content:space-between;gap:10px;text-align:left;
- min-height:52px;padding:9px 12px;background:#fff!important;color:#142b40!important;border:1px solid #d0d8e0!important;border-left:5px solid var(--rank-team-color,#9eb2c5)!important;border-radius:8px!important;box-shadow:none!important
+/* Reuse the personal search's search-candidate and lyric-search-candidate classes. */
+html body.my-ranking-mode #myRankingResults .rank-result{
+ position:relative;display:block;box-sizing:border-box;width:100%;min-height:90px;
+ margin:0!important;padding:14px 94px 14px 16px!important;text-align:left;
+ border-radius:8px!important;overflow:hidden
 }
-.rank-result>span:first-child{min-width:0}.rank-result strong,.rank-result small{display:block;overflow-wrap:anywhere}
-.rank-result small{font-size:11px;color:#53677a;margin-top:4px}.rank-result-action{font-size:15px;font-weight:800;white-space:nowrap}
-.rank-result:disabled{opacity:.5;cursor:default}.rank-result:disabled .rank-result-action{font-size:11px}
+html body.my-ranking-mode #myRankingResults .rank-result .candidate-name{font:800 18px/1.4 system-ui!important}
+html body.my-ranking-mode #myRankingResults .rank-result :is(.candidate-team,.candidate-lyric){font:500 12px/1.6 system-ui!important}
+html body.my-ranking-mode #myRankingResults .rank-result[data-registered=true]::after{content:'✓'}
+html body.my-ranking-mode #myRankingResults .rank-candidate-hit{
+ position:absolute!important;inset:0!important;z-index:1;display:block!important;
+ width:100%!important;height:100%!important;min-height:0!important;padding:0!important;
+ background:transparent!important;background-image:none!important;border:0!important;
+ border-radius:8px!important;box-shadow:none!important
+}
+html body.my-ranking-mode #myRankingResults .rank-candidate-hit:focus-visible{outline:3px solid #60c4ff!important;outline-offset:-3px}
+html body.my-ranking-mode #myRankingResults .rank-candidate-hit:disabled{cursor:default}
+html body.my-ranking-mode #myRankingResults .rank-result .favorite-star{z-index:2;position:absolute!important;right:40px!important;top:50%!important;transform:translateY(-50%)!important}
 .rank-empty-results{padding:14px 8px;color:#52677a;text-align:center;font-size:13px}
 #myRankingNotice,#myRankingMoveNotice{color:#a32626;font-size:13px;min-height:0;margin:7px 0}
 .rank-move-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
 .rank-move-actions button{min-height:44px;padding:8px 18px;border-radius:8px}
 @media(max-width:600px){
- html body.my-ranking-mode .lineup{padding:5px 4px!important}
- html body.my-ranking-mode .player-row{grid-template-columns:34px 36px minmax(0,1fr) 34px!important;gap:4px!important}
- .my-rank-number{font-size:14px}
- html body.my-ranking-mode .search-wrap{padding-left:7px}
+ html body.my-ranking-mode .lineup{padding:6px 7px 4px!important}
+ html body.my-ranking-mode .player-row.my-ranking-card{grid-template-columns:40px minmax(0,1fr) 44px!important;column-gap:8px!important;padding:9px 7px!important}
+ html body.my-ranking-mode .my-rank-number{font-size:14px}
+ html body.my-ranking-mode #myRankingResults .rank-result{padding-left:13px!important}
+}
+@media(min-width:700px){
+ html body.my-ranking-mode .player-row.my-ranking-card{grid-template-columns:48px minmax(0,1fr) 56px!important;column-gap:14px!important;padding:13px 16px 13px 12px!important}
+ html body.my-ranking-mode .my-rank-song-info .favorite-lyric{font-size:14px}
 }
 html body.my-ranking-mode #lineupTopActions>button[data-ranking-action] .rank-action-icon{font-size:21px!important;line-height:22px!important;font-weight:800}
 html body.my-ranking-mode #lineupTopActions>button[data-ranking-action] .rank-action-label{font-size:12px!important;line-height:14px!important}
