@@ -259,7 +259,55 @@ if(!items.length)return status('曲を選択してください。');closeIndivid
   pause.disabled = false;
 }
 startBuffer(result.buffer, 0);
-status('再生中：'+items.map(x=>x.player_name).join(' → '))}catch(e){if(token===epoch){stop();status(e.message)}}}const item=d=>({...d.meta,files:d.files,draftKey:d.key});function renderOrder(){const added=new Set(order.map(entry=>entry.draftKey));$('addAllDrafts').disabled=!drafts.some(draft=>!added.has(draft.key));const box=$('order');box.replaceChildren();order.forEach((x,i)=>{const row=el('div');row.append(el('span',`${i+1}. ${x.player_name} `),button('↑',()=>{if(i){[order[i-1],order[i]]=[order[i],order[i-1]];renderOrder()}}),button('削除',()=>{order.splice(i,1);renderOrder()}));box.append(row)});if(!order.length)box.textContent='曲を追加してください。'}async function save(d){await OuenkaReview.put(d)}async function zip(d){const next=await json(api+'/songs/next-number?name='+encodeURIComponent(d.meta.player_name),{cache:'no-store'});d.meta.production_number=next.next_production_number;const z=new JSZip(),folder=z.folder(d.meta.player_name.replace(/[\\/:*?"<>|]/g,'_')).folder(String(d.meta.production_number));for(const [name,blob] of Object.entries(d.files))if(blob)folder.file(name,blob);const blob=await z.generateAsync({type:'blob'});const url=URL.createObjectURL(blob),a=el('a');a.href=url;a.download=d.meta.player_name+'_'+d.meta.production_number+'_PC保存用.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),5000);d.zipReady=true;delete d.zipBatch;await save(d);status('ZIPを展開し、GitHubのデータフォルダへ配置してPushしてください。');render()}async function publish(d,batch=false,nextNumbers=new Map()){if((busy&&!batch)||!d.checks.every(Boolean)||!d.zipReady)return;if(!batch&&!confirm('GitHubへの音源配置・Pushが完了しましたか？'))return;if(!batch){busy=true;render();}try{const name=d.meta.player_name;
+status('再生中：'+items.map(x=>x.player_name).join(' → '))}catch(e){if(token===epoch){stop();status(e.message)}}}const item=d=>({...d.meta,files:d.files,draftKey:d.key});function renderOrder(){const added=new Set(order.map(entry=>entry.draftKey));$('addAllDrafts').disabled=!drafts.some(draft=>!added.has(draft.key));const box=$('order');box.replaceChildren();order.forEach((x,i)=>{const row=el('div');row.append(el('span',`${i+1}. ${x.player_name} `),button('↑',()=>{if(i){[order[i-1],order[i]]=[order[i],order[i-1]];renderOrder()}}),button('削除',()=>{order.splice(i,1);renderOrder()}));box.append(row)});if(!order.length)box.textContent='曲を追加してください。'}async function save(d){await OuenkaReview.put(d)}const audit=window.OuenkaRegistrationAudit;
+function numberConflict(d){
+  if(!audit.assigned(d)||audit.number(d.meta)===null)return false;
+  return drafts.some(other=>other.key!==d.key&&audit.assigned(other)&&audit.name(other.meta)===audit.name(d.meta)&&audit.number(other.meta)===audit.number(d.meta));
+}
+async function assignedNumbers(selected){
+  const nextByName=new Map();
+  for(const draft of selected){
+    const name=audit.name(draft.meta);
+    if(!nextByName.has(name)){
+      const next=await json(api+'/songs/next-number?name='+encodeURIComponent(name)+'&_='+Date.now(),{cache:'no-store'});
+      nextByName.set(name,Number(next.next_production_number));
+    }
+  }
+  return audit.allocateNumbers(drafts,selected,nextByName);
+}
+async function zip(d){
+  if(busy||!d.checks.every(Boolean))return;
+  busy=true;render();
+  try{
+    const number=(await assignedNumbers([d])).get(d.key);
+    const updated={...d,meta:{...d.meta,production_number:number},zipReady:true,zipNumberAssigned:true};
+    delete updated.zipBatch;
+    const z=new JSZip(),folder=z.folder(safeFolderName(updated.meta.player_name)).folder(String(number));
+    for(const [name,blob] of Object.entries(updated.files))if(blob)folder.file(name,blob);
+    const blob=await z.generateAsync({type:'blob'});
+    await save(updated);Object.assign(d,updated);
+    const url=URL.createObjectURL(blob),a=el('a');a.href=url;
+    a.download=updated.meta.player_name+'_'+number+'_PC保存用.zip';a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+    status('制作番号 '+number+' のZIPを作成しました。GitHubに配置・Pushしてください。');
+  }catch(error){status('ZIP作成に失敗しました：'+error.message);}
+  finally{busy=false;render();}
+}
+async function attachDraftZip(d,file){
+  if(busy||!file)return;
+  if(!OuenkaCreatorPassword.unlocked()){status('作成者認証の有効期限が切れました。画面を更新してください。');return;}
+  if(audit.hasZip(d)&&!confirm(d.meta.player_name+' のGarageBand ZIPを差し替えますか？'))return;
+  busy=true;render();status('GarageBand ZIPを確認しています…');
+  try{
+    await audit.validateZip(file,window.JSZip);
+    const updated=await OuenkaReview.attachGarageBand(d.key,file);
+    drafts=drafts.map(item=>item.key===d.key?updated:item);
+    order=order.map(entry=>entry.draftKey===updated.key?item(updated):entry);
+    status(updated.meta.player_name+' に元データZIPを添付しました。確認チェックと再生音源は維持しています。PC保存用ZIPは再作成してください。');
+  }catch(error){status('ZIP添付に失敗しました：'+error.message);}
+  finally{busy=false;render();renderOrder();}
+}
+async function publish(d,batch=false,nextNumbers=new Map()){if((busy&&!batch)||!d.checks.every(Boolean)||!d.zipReady||numberConflict(d))return;if(!batch&&!confirm('GitHubへの音源配置・Pushが完了しましたか？'))return;if(!batch){busy=true;render();}try{const name=d.meta.player_name;
 const expected=Number(d.meta.production_number);
 if(!nextNumbers.has(name)){
   const next=await json(api+'/songs/next-number?name='+encodeURIComponent(name)+'&_='+Date.now(),{cache:'no-store'});
@@ -267,7 +315,7 @@ if(!nextNumbers.has(name)){
 }
 if(nextNumbers.get(name)!==expected){
   throw Error('現在の次の制作番号は '+nextNumbers.get(name)+' です。ZIPの内容を確認してください。');
-}const u=OuenkaMedleyCore.registeredAudioUrls(d.meta);const base=u.melodyUrl.replace(/melody\.m4a$/,'');for(const f of Object.keys(d.files).filter(f=>d.files[f]&&f.endsWith('.m4a'))){const r=await fetch(base+f,{method:'HEAD',cache:'no-store'});if(!r.ok)throw Error('公開音源が確認できません：'+f)}const result=await json(api+'/songs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d.meta)});if(Number(result.production_number)!==expected){
+}const u=OuenkaMedleyCore.registeredAudioUrls(d.meta);const base=u.melodyUrl.replace(/melody\.m4a$/,'');for(const f of Object.keys(d.files).filter(f=>d.files[f]&&f.endsWith('.m4a'))){const r=await fetch(base+f,{method:'HEAD',cache:'no-store'});if(!r.ok)throw Error('公開音源が確認できません：'+f)}if(audit.hasZip(d)&&await audit.probeZip(d.meta)!=='attached')throw Error('GarageBand ZIPの公開を確認できません。GitHubへの配置・Pushを確認してください。');const result=await json(api+'/songs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d.meta)});if(Number(result.production_number)!==expected){
   await OuenkaReview.remove(d.key);
   drafts=drafts.filter(x=>x.key!==d.key);
   renderOrder();
@@ -498,7 +546,7 @@ function editDraft(draft) {
         : key === 'uniform_number' ? field.value.trim() || null
         : field.value.trim();
     }
-    const updated = {...draft, meta, files:{...files}, checks:draft.checks.map(() => false), zipReady:false};
+    const updated = {...draft, meta, files:{...files}, checks:draft.checks.map(() => false), zipNumberAssigned:meta.player_name===draft.meta.player_name&&audit.assigned(draft), zipReady:false};
     delete updated.zipBatch;
     ok.disabled = cancel.disabled = body.inert = true;
     feedback.hidden = false;
@@ -534,7 +582,7 @@ function render() {
   box.replaceChildren();
   const ready = drafts.filter(draft => draft.checks.every(Boolean));
   const publishCount = batchPublishCandidates().length;
-  const counts = [['未公開',drafts.length],['確認済み',ready.length],['公開準備済み',publishCount]];
+  const counts = [['未公開',drafts.length],['確認済み',ready.length],['公開準備済み',publishCount],['元ZIP添付あり',drafts.filter(audit.hasZip).length],['元ZIP未添付',drafts.filter(d=>!audit.hasZip(d)).length]];
   $('summary').replaceChildren(...counts.map(([label,count]) => {
     const metric = el('div');
     metric.append(el('dt',label),el('dd',count+'曲'));
@@ -573,11 +621,12 @@ function render() {
       pitcherBadge.className = 'tag pitcher';
       heading.append(pitcherBadge);
     }
-    const badge = el('span',allChecked && draft.zipReady ? 'ZIP作成済み' : allChecked ? '確認済み' : '確認 '+completed+'／'+labels.length);
+    const badge = el('span',allChecked && draft.zipReady ? 'PC用ZIP作成済み' : allChecked ? '確認済み' : '確認 '+completed+'／'+labels.length);
     badge.className = 'review-badge';
     badge.dataset.ready = String(allChecked);
     heading.append(badge);
     const info = el('p',[
+      '制作番号 '+(audit.number(meta)??'未設定')+(audit.assigned(draft)?'（確定）':'（仮）'),
       'フリガナ '+(meta.reading || '未登録'),
       '背番号 '+(meta.uniform_number ?? '未登録'),
       meta.player_type === '現在使用' ? '使用中' : '未使用',
@@ -592,6 +641,18 @@ function render() {
     actions.className = 'actions song-actions';
     actions.append(button('編集',()=>editDraft(draft)),button('個人再生',()=>loadIndividual(draft)),
       button('メドレーに追加',()=>{order.push(item(draft));renderOrder()}));
+
+    const zipBox=el('div');zipBox.className='review-zip-attachment';
+    const zipInfo=el('div');zipInfo.className='review-zip-info';
+    const zipBadge=el('strong',audit.hasZip(draft)?'✓ 元ZIP添付あり':'！ 元ZIP未添付');
+    zipBadge.className='review-zip-badge';zipBadge.dataset.attached=String(audit.hasZip(draft));
+    zipInfo.append(zipBadge,el('small',audit.hasZip(draft)?(draft.garagebandSourceName||'garageband.zip'):'GarageBand元データ'));
+    const picker=el('input');picker.type='file';picker.accept='.zip,application/zip,application/x-zip-compressed';picker.hidden=true;
+    picker.setAttribute('aria-label',meta.player_name+' のGarageBand ZIP');
+    picker.onchange=()=>attachDraftZip(draft,picker.files[0]);
+    const attach=button(audit.hasZip(draft)?'ZIPを差し替え':'ZIPを追加',()=>picker.click());attach.disabled=busy;
+    zipBox.append(zipInfo,attach,picker);
+    if(numberConflict(draft)){const warning=el('p','制作番号がほかの未公開曲と重複しています。ZIPを再作成してください。');warning.className='review-number-warning';zipBox.append(warning);}
 
     const checks = el('fieldset');
     checks.className = 'review-checks';
@@ -619,16 +680,16 @@ function render() {
     remove.className = 'review-delete';
     remove.setAttribute('aria-label',meta.player_name+'をチェックリストから削除');
     download.disabled = busy || !allChecked;
-    publishOne.disabled = busy || !draft.zipReady || !allChecked;
+    publishOne.disabled = busy || !draft.zipReady || !allChecked || numberConflict(draft);
     remove.disabled = busy;
     footer.append(download,publishOne,remove);
-    card.append(identity,actions,checks,footer);
+    card.append(identity,actions,zipBox,checks,footer);
     box.append(card);
   }
   if(individualKey && !currentIndividual())closeIndividual();
   else if(individualKey)updateIndividualButtons();
 }
-$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.target.querySelector('input');if(input.disabled)return;input.disabled=true;try{if(!OuenkaCreatorPassword.unlocked()){ $('error').textContent='認証中…';await OuenkaCreatorPassword.login(input.value);input.value='';}drafts=(await OuenkaReview.all()).sort((a,b)=>a.createdAt-b.createdAt);$('gate').hidden=true;$('content').hidden=false;render();renderOrder()}catch(e){$('error').textContent=e.message}finally{input.disabled=false}};if(OuenkaCreatorPassword.unlocked())$('gate').querySelector('form').onsubmit({preventDefault(){},target:$('gate').querySelector('form')});function safeFolderName(name){
+$('gate').querySelector('form').onsubmit=async e=>{e.preventDefault();const input=e.target.querySelector('input');if(input.disabled)return;input.disabled=true;try{if(!OuenkaCreatorPassword.unlocked()){ $('error').textContent='認証中…';await OuenkaCreatorPassword.login(input.value);input.value='';}drafts=(await OuenkaReview.all()).sort((a,b)=>a.createdAt-b.createdAt);$('gate').hidden=true;$('content').hidden=false;render();renderOrder();const target=new URLSearchParams(location.search).get('draft');if(target)requestAnimationFrame(()=>[...document.querySelectorAll('#list .review-card')].find(card=>card.dataset.draftKey===target)?.scrollIntoView({block:'start'}))}catch(e){$('error').textContent=e.message}finally{input.disabled=false}};if(OuenkaCreatorPassword.unlocked())$('gate').querySelector('form').onsubmit({preventDefault(){},target:$('gate').querySelector('form')});function safeFolderName(name){
   return name.replace(/[\\/:*?"<>|]/g,'_');
 }
 
@@ -640,22 +701,14 @@ $('batchZip').onclick = async () => {
   render();
   try {
     const zip = new JSZip();
-    const nextNumbers = new Map();
+    const numbers=await assignedNumbers(selected);
     const prepared = [];
     const batch = Date.now();
     for(const draft of selected){
-      const name = draft.meta.player_name;
-      if(!nextNumbers.has(name)){
-        const next = await json(api + '/songs/next-number?name=' + encodeURIComponent(name), {cache:'no-store'});
-        nextNumbers.set(name, next.next_production_number);
-      }
-      const number = nextNumbers.get(name);
-      nextNumbers.set(name, number + 1);
-      const folder = zip.folder(safeFolderName(name)).folder(String(number));
-      for(const [filename, file] of Object.entries(draft.files)){
-        if(file) folder.file(filename, file);
-      }
-      prepared.push({...draft, meta:{...draft.meta, production_number:number}, zipReady:true, zipBatch:batch});
+      const number=numbers.get(draft.key);
+      const folder=zip.folder(safeFolderName(draft.meta.player_name)).folder(String(number));
+      for(const [filename,file] of Object.entries(draft.files))if(file)folder.file(filename,file);
+      prepared.push({...draft,meta:{...draft.meta,production_number:number},zipReady:true,zipNumberAssigned:true,zipBatch:batch});
     }
     const blob = await zip.generateAsync({type:'blob'});
     await OuenkaReview.putAll(prepared);
@@ -676,7 +729,7 @@ $('batchZip').onclick = async () => {
 };
 
 function batchPublishCandidates(){
-  return drafts.filter(draft => draft.zipReady && draft.checks.every(Boolean))
+  return drafts.filter(draft => draft.zipReady && draft.checks.every(Boolean) && !numberConflict(draft))
     .sort((a,b) => a.meta.player_name.localeCompare(b.meta.player_name, 'ja') ||
       a.meta.production_number - b.meta.production_number);
 }

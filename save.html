@@ -659,7 +659,7 @@ main{max-width:760px}
 input,textarea,select{scroll-margin-top:90px}
 @media(max-width:700px){input,textarea,select{font-size:16px!important}}
 </style>
-<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261216-song-colors"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261215-merged"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261215-merged"></script><script defer src="shared-navigation.js?v=20261216-quick-team"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=2"></script><link rel="stylesheet" href="creator-login.css?v=1"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><style>
+<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261216-song-colors"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261215-merged"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261215-merged"></script><script defer src="shared-navigation.js?v=20261216-quick-team"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=20261223-zip"></script><link rel="stylesheet" href="creator-login.css?v=1"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><style>
 main{max-width:860px}main .card{padding:20px;border-radius:14px;margin-bottom:14px}main .form-group{min-width:0}
 main button:not([hidden]):not(.saved-search-clear):not(.search-clear-button){min-height:44px;height:auto;aspect-ratio:auto;white-space:normal;line-height:1.35;border-radius:9px;padding:10px 14px;font-size:14px;font-weight:700;max-width:100%}
 main .player-search-row,main .lyric-search-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,auto);align-items:center;gap:8px}
@@ -1760,10 +1760,6 @@ $("zipFile")
     "change",
     async () => {
 
-      if(editingSong){
-        cancelEditMode(false);
-      }
-
       const f =
         $("zipFile")
           .files?.[0];
@@ -1781,10 +1777,7 @@ $("zipFile")
           .display =
           "none";
 
-        $("registerArea")
-          .style
-          .display =
-          "none";
+        if(!editingSong)$("registerArea").style.display="none";
 
         return;
       }
@@ -1820,10 +1813,7 @@ $("zipFile")
           .textContent =
           "× ZIPファイルではありません";
 
-        $("registerArea")
-          .style
-          .display =
-          "none";
+        if(!editingSong)$("registerArea").style.display="none";
 
         return;
       }
@@ -1858,6 +1848,10 @@ $("zipFile")
         .style
         .display =
         "block";
+
+      // An existing song's ZIP is a replacement, not a new registration.
+      // Keep player identity, production number and all other fields intact.
+      if(editingSong){clearMessage();return;}
 
       const auto =
         f.name
@@ -2213,7 +2207,7 @@ if(!name){
 
   try{
 
-        const draft={key:crypto.randomUUID(),createdAt:Date.now(),checks:[false,false,false,false,false],meta:{player_name:name,reading,team,player_type:type,tempo:Number($("songTempo").value),intro_bars:Number($("introBars").value)||0,is_chance_theme:$("chanceTheme").checked,is_other_theme:$("otherTheme").checked,is_generic:$("songGeneric").checked,is_pitcher_song:$("songPitcher").checked,random_excluded:$("songRandomExcluded").checked,uniform_number:number===""?null:Number(number),lyrics,production_number:requestedProductionNumber,audio_filename:"audio.m4a",garageband_filename:"garageband.zip"},files:{"audio.m4a":selectedAudioFile,"melody.m4a":selectedMelodyAudioFile,"accompaniment.m4a":selectedAccompanimentAudioFile,"intro_melody.m4a":selectedIntroMelodyAudioFile,"intro_accompaniment.m4a":selectedIntroAccompanimentAudioFile,"special_audio.m4a":selectedSpecialAudioFile,"garageband.zip":selectedZipFile}};
+        const draft={key:crypto.randomUUID(),createdAt:Date.now(),garagebandSourceName:selectedZipFile?.name||'',checks:[false,false,false,false,false],meta:{player_name:name,reading,team,player_type:type,tempo:Number($("songTempo").value),intro_bars:Number($("introBars").value)||0,is_chance_theme:$("chanceTheme").checked,is_other_theme:$("otherTheme").checked,is_generic:$("songGeneric").checked,is_pitcher_song:$("songPitcher").checked,random_excluded:$("songRandomExcluded").checked,uniform_number:number===""?null:Number(number),lyrics,production_number:requestedProductionNumber,audio_filename:"audio.m4a",garageband_filename:"garageband.zip"},files:{"audio.m4a":selectedAudioFile,"melody.m4a":selectedMelodyAudioFile,"accompaniment.m4a":selectedAccompanimentAudioFile,"intro_melody.m4a":selectedIntroMelodyAudioFile,"intro_accompaniment.m4a":selectedIntroAccompanimentAudioFile,"special_audio.m4a":selectedSpecialAudioFile,"garageband.zip":selectedZipFile}};
     await OuenkaReview.put(draft);
     window.RegistrationPlans?.complete(draft.meta);
     clearNewRegisterForm();
@@ -2710,7 +2704,11 @@ async function updateExistingSong(){
     );
 
     await renderSavedList();
-    if(new URLSearchParams(location.search).has("editSong")){window.OuenkaNavigation.href="lyric-review.html";return;}
+    if(new URLSearchParams(location.search).has("editSong")){
+      const back=new URLSearchParams(location.search).get("returnTo");
+      window.OuenkaNavigation.href=back==="audit-zip"?"registration-audit.html?tab=zip":back==="audit-numbers"?"registration-audit.html?tab=numbers":"lyric-review.html";
+      return;
+    }
 
     /*
       更新成功後も画面上では内容を確認できるよう、

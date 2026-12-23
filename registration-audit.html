@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<script src="site-navigation.js?v=20261216-r6"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>応援歌登録チェック | 応援歌BASE</title>
+<script src="site-theme.js"></script><script src="creator-password.js?v=20261203-shared-admin"></script>
+<script src="review-store.js?v=20261223-zip"></script><script src="registration-audit-core.js?v=20261223"></script>
+<link rel="stylesheet" href="site-theme.css"><link rel="stylesheet" href="creator-login.css"><link rel="stylesheet" href="registration-audit.css?v=20261223">
+<script defer src="registration-audit.js?v=20261223"></script></head>
+<body><header><h1 id="pageTitle">応援歌登録チェック</h1><a href="settings.html">◀ 戻る</a></header>
+<main>
+<div id="gate" class="creator-auth-overlay"><form class="creator-login"><h2>CREATOR LOGIN</h2><p>応援歌BASE 作成者専用画面</p><input type="password" autocomplete="current-password" placeholder="作成者用パスワード" aria-label="作成者用パスワード" required><button type="submit">作成者画面を開く</button><div id="gateError" class="creator-auth-error" role="alert"></div><a class="creator-back" href="settings.html">◀ 戻る</a></form></div>
+<div id="auditContent" hidden>
+<nav class="audit-tabs" aria-label="確認項目"><button type="button" id="tabZip" aria-pressed="true">ZIP添付確認</button><button type="button" id="tabNumbers" aria-pressed="false">制作番号チェック</button></nav>
+<div class="audit-toolbar"><label for="auditQuery" class="audit-search">選手名・球団で検索<input type="search" id="auditQuery" placeholder="選手名または球団名" autocomplete="off"></label><button type="button" class="secondary" id="reloadAudit">再読込</button></div>
+<p id="dataStatus" role="status"></p>
+<section id="zipPanel" aria-labelledby="zipTitle">
+<h2 id="zipTitle">GarageBand元データZIP</h2>
+<p class="audit-note">未公開曲は端末内の添付ファイル、公開済み曲は公開先のZIPファイルの有無を確認します。PC保存用ZIPの作成状況とは異なります。</p>
+<div id="zipCounts" class="audit-counts"></div>
+<div class="audit-controls"><label>表示対象<select id="zipScope"><option value="all">すべて</option><option value="draft">未公開</option><option value="published">公開済み</option></select></label><label>添付状況<select id="zipFilter"><option value="all">すべて</option><option value="missing">未添付・なし</option><option value="attached">添付あり</option><option value="unchecked">未確認</option><option value="unknown">通信等で確認不能</option></select></label></div>
+<div class="audit-actions"><button type="button" id="scanZip">公開済みZIPを一括確認</button><button type="button" id="cancelScan" class="secondary" hidden>中断</button></div>
+<p id="scanStatus" role="status" aria-live="polite"></p><progress id="scanProgress" hidden></progress>
+<div id="zipList" class="audit-list"></div><button type="button" id="zipMore" class="secondary audit-more" hidden>もっと表示</button>
+</section>
+<section id="numberPanel" aria-labelledby="numberTitle" hidden>
+<h2 id="numberTitle">複数曲がある選手</h2>
+<p class="audit-note">同じ選手名で登録された公開済み曲・未公開曲をまとめます。制作番号と選手・球団・曲の対応を2回確認できます。チェックはこの端末に保存され、番号や球団が変わるとリセットされます。</p>
+<div id="numberCounts" class="audit-counts"></div>
+<label class="audit-filter">表示対象<select id="numberFilter"><option value="all">すべて</option><option value="issues">重複・欠番等あり</option><option value="pending">二重チェック未完了</option><option value="complete">二重チェック済み</option></select></label>
+<div id="numberList" class="audit-list"></div><button type="button" id="numberMore" class="secondary audit-more" hidden>もっと表示</button>
+</section>
+</div></main></body></html>

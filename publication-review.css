@@ -142,3 +142,9 @@ body.review-player-open main { padding-bottom:calc(var(--review-player-height,19
   .review-player-header { grid-template-columns:minmax(0,1fr) 100px 44px; gap:4px; }
   .review-player-actions { gap:4px; }
 }
+
+/* Source archive is distinct from the downloadable publication package. */
+.review-zip-attachment{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:10px 12px;margin:8px 0;border:1px solid #ccd9e5;border-radius:10px;background:#f7fafc;color:#18334b}
+.review-zip-info{display:grid;gap:2px;min-width:0;flex:1}.review-zip-info small{font-size:12px;overflow-wrap:anywhere}
+.review-zip-badge{font-size:14px;color:#8b4b0d}.review-zip-badge[data-attached=true]{color:#087654}
+.review-zip-attachment button{min-height:44px;padding:8px 12px;white-space:nowrap}.review-number-warning{flex-basis:100%;font-size:13px;margin:0;color:#a32d23}
