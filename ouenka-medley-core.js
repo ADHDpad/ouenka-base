@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const MEDLEY_BAR_SEC=(60/170)*4;
-// Final bar minus two: replace three bars, including the final one.
-const NAKAJIMA_ENDING_BARS=3;
+// Restore the established ending: a melody-only pickup, then two full bars.
+const NAKAJIMA_MELODY_BARS=2.25,NAKAJIMA_ACCOMPANIMENT_BARS=2;
 // All continuous playback uses the same song-local timing as the approved 1-9.
 function tempo(song){return Number(song?.tempo)===140?140:170}
 function barSecondsForSong(song){return 240/tempo(song)}
@@ -88,14 +88,15 @@ function endingBoundary(song) {
  const bounds=transitionSongBounds(song);
  if(!bounds)return null;
  const bars=Math.round(bounds.end/MEDLEY_BAR_SEC);
- return bars>=NAKAJIMA_ENDING_BARS?bars*MEDLEY_BAR_SEC:null;
+ return bars>=3?bars*MEDLEY_BAR_SEC:null;
 }
 
 function replaceEndingTrack(ctx,track,source,endSec,sourceEndSec,length,melodyTrack) {
  const rate=track.sampleRate;
  const end=Math.round(endSec*rate);
- // Both stems must begin at exactly the same downbeat; do not offset the melody.
- const start=Math.max(0,Math.round((endSec-NAKAJIMA_ENDING_BARS*MEDLEY_BAR_SEC)*rate));
+ // Keep the original accompaniment underneath the pickup. Anchor both source
+ // and destination slices to the same ending boundary (as in the 12/13 version).
+ const start=Math.max(0,end-Math.round((melodyTrack?NAKAJIMA_MELODY_BARS:NAKAJIMA_ACCOMPANIMENT_BARS)*MEDLEY_BAR_SEC*rate));
  const sourceStart=Math.round(sourceEndSec*rate)-(end-start);
  const tailEnd=Math.min(length,start+source.length-sourceStart);
  const outgoingFade=Math.max(1,Math.round(rate*.024));
@@ -145,7 +146,7 @@ async function applyNakajimaMode(ctx,songs,items,optional) {
  if(!melody||!accompaniment)throw new PlaybackError('中島大輔モードの音源を読み込めませんでした。');
  // The supplied stems have one lead-in bar, eight music bars, and a decay tail.
  const sourceEnd=9*MEDLEY_BAR_SEC;
- if(Math.min(melody.duration,accompaniment.duration)<sourceEnd-.02)throw new PlaybackError('中島大輔の末尾3小節を取得できませんでした。');
+ if(Math.min(melody.duration,accompaniment.duration)<sourceEnd-.02)throw new PlaybackError('中島大輔の末尾2小節と弱起を取得できませんでした。');
  for(let index=0;index<songs.length;index++){
   const end=targets[index];
   if(end===null)continue;

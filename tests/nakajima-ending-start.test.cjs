@@ -15,28 +15,41 @@ function fixture(bars,value,silenceBars=2){const b=new Buffer(1,frames(bars+sile
 function boot(enabled=true){
  const window={};vm.runInNewContext(source,{window,localStorage:{getItem:()=>enabled?'1':null},fetch:async()=>({ok:false}),AbortSignal,DOMException,console});
  const melody=fixture(9,.6),accompaniment=fixture(9,.7);
+ // Different numeric markers before and after the established donor slice.
+ // The wrong three-bar crop must not slip through these checks.
+ melody.data[0].fill(.35,0,frames(6.75));
+ accompaniment.data[0].fill(.45,0,frames(7));
+ melody.data[0].fill(.61,frames(6.75),frames(7));
+ melody.data[0].fill(.08,frames(9),frames(9.1));
+ accompaniment.data[0].fill(.09,frames(9),frames(9.1));
  const donor=async(item,file)=>{assert.equal(item.name,'中島大輔');return file==='melody.m4a'?melody:accompaniment};
  return {core:window.OuenkaMedleyCore,donor};
 }
 function assertStart(result,bars){
  const [melody,accompaniment]=result.map(b=>b.getChannelData(0));
- const start=frames(bars-3),end=frames(bars);
+ const start=frames(bars-2.25),chordStart=frames(bars-2),end=frames(bars);
  // Numeric marker samples, not real song data. No actual audio is played.
  const eps=.00001;
  const near=(actual,expected)=>assert.ok(Math.abs(actual-expected)<eps,actual+' != '+expected);
+ near(melody[frames(bars-3)],.15);near(accompaniment[frames(bars-3)],.2);
  near(melody[start-100],.15);near(accompaniment[start-1],.2);
- near(melody[start],.6);near(accompaniment[start+100],.7);
+ near(melody[start],.61);near(melody[chordStart-1],.61);
+ near(accompaniment[chordStart-1],.2);
+ near(melody[chordStart],.6);near(accompaniment[chordStart],.2);
+ near(accompaniment[chordStart+100],.7);
  near(melody[end-100],.6);near(accompaniment[end-100],.7);
+ near(melody[end+20],.08);near(accompaniment[end+20],.09);
+ near(melody[end+frames(.2)],0);near(accompaniment[end+frames(.2)],0);
 }
 for(const bars of [8,9,12]){
- test('individual playback: '+bars+' bars starts on '+(bars-2),async()=>{
+ test('individual playback: '+bars+' bars uses the original melody pickup and two-bar accompaniment',async()=>{
   const {core,donor}=boot(),original=[fixture(bars,.15),fixture(bars,.2)];
   const out=await core.applyNakajimaSingle(context,{name:'Test',productionNumber:1,tempo:170},original,donor);
   assertStart(out,bars);
   assert.equal(original[0].getChannelData(0)[frames(bars-3)],Math.fround(.15),'source unmodified');
  });
 }
-test('normal and opening medley both use the same three-bar starting rule',async()=>{
+test('normal and opening medley both use the same established pickup and two-bar ending',async()=>{
  const {core,donor}=boot(),items=[{name:'Opening',tempo:170,productionNumber:1,bars:8,intro_bars:1},{name:'Second',tempo:170,productionNumber:1,bars:9}];
  const load=async(item,file)=>{
   if(item.name==='中島大輔')return donor(item,file);
