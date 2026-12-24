@@ -33,13 +33,13 @@ html body :is(#homeMenuDialog,#sharedMenuDialog) .menu-item-label{min-width:0;ov
 html body :is(#homeMenuDialog,#sharedMenuDialog) .menu-item-icon svg{display:block;width:20px;height:20px;flex:0 0 20px}
 
 /* r244: stadium controls use the selected titlebar button surface. */
-html body[data-page=stadium]>header.stadium-header>.top-menu-button{background:var(--site-menu-button,#112e48)!important;color:var(--site-menu-button-ink,#fff)!important;border-color:currentColor!important}
-html[data-titlebar-blend] body[data-page=stadium]>header.stadium-header>.top-menu-button{background:transparent!important;border:0!important;box-shadow:none!important}
-html[data-button-border="off"] body[data-page=stadium]>header.stadium-header>.top-menu-button{border:0!important}
+html body[data-page=stadium]>header.stadium-header .top-menu-button{background:var(--site-menu-button,#112e48)!important;color:var(--site-menu-button-ink,#fff)!important;border-color:currentColor!important}
+html[data-titlebar-blend] body[data-page=stadium]>header.stadium-header .top-menu-button{background:transparent!important;border:0!important;box-shadow:none!important}
+html[data-button-border="off"] body[data-page=stadium]>header.stadium-header .top-menu-button{border:0!important}
 html body[data-page=stadium] #sharedNavigation{background:transparent!important;border:0!important;box-shadow:none!important}
 html:has(body[data-page=stadium]){background:var(--site-main,#071d33)!important;scroll-padding-top:0}
 html:has(body[data-page=stadium])::before{content:'';position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--site-menu-background,#071d33)!important;z-index:10020;pointer-events:none}
-html body[data-page=stadium]>header.stadium-header{background:var(--site-menu-background,#071d33)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:none!important;overflow:visible!important}
+html body[data-page=stadium]>header.stadium-header{background:var(--site-menu-background,#071d33)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:none!important;overflow:hidden!important}
 
 html body[data-page=stadium] .stadium-card-footer{justify-content:center}
 

@@ -49,6 +49,39 @@ let lyricFitFrame=0;
 function fitLyrics(){const card=$('stadiumCard'),lyrics=$('stadiumLyrics'),wrap=lyrics.parentElement;if(card.hidden)return;const style=getComputedStyle(wrap),available=wrap.clientWidth-(parseFloat(style.paddingLeft)||0)-(parseFloat(style.paddingRight)||0);lyrics.style.fontSize='28px';if(available<=1)return;const required=lyrics.scrollWidth;if(required>available){lyrics.style.fontSize=Math.max(1,Math.floor(28*(available-1)/required*100)/100)+'px';for(let i=0;i<2&&lyrics.scrollWidth>available;i++){const size=parseFloat(lyrics.style.fontSize);lyrics.style.fontSize=Math.max(1,Math.floor(size*(available-1)/lyrics.scrollWidth*100)/100)+'px'}}}
 function scheduleLyricsFit(){cancelAnimationFrame(lyricFitFrame);lyricFitFrame=requestAnimationFrame(fitLyrics)}
 document.documentElement.style.setProperty('--lyric-size','28px');if(window.ResizeObserver)new ResizeObserver(scheduleLyricsFit).observe($('stadiumLyrics').parentElement);window.addEventListener('resize',scheduleLyricsFit);document.fonts?.ready.then(scheduleLyricsFit);document.fonts?.addEventListener?.('loadingdone',scheduleLyricsFit);
-document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)});const swipeCard=$('stadiumCard');swipeCard.addEventListener('touchstart',e=>{if(e.touches.length!==1){touch=null;return}slideAnimation?.cancel();swipeCard.classList.remove('stadium-enter-next','stadium-enter-prev');touch={x:e.touches[0].clientX,y:e.touches[0].clientY,drag:false}},{passive:true});swipeCard.addEventListener('touchmove',e=>{if(!touch||e.touches.length!==1)return;const dx=e.touches[0].clientX-touch.x,dy=e.touches[0].clientY-touch.y;if(Math.abs(dy)>Math.abs(dx)&&!touch.drag)return;if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.4){touch.drag=true;if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)swipeCard.style.transform='translateX('+Math.max(-76,Math.min(76,dx*.4))+'px)'}},{passive:true});swipeCard.addEventListener('touchend',e=>{if(!touch)return;const dx=e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y;touch=null;swipeCard.style.transform='';if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.4)move(dx<0?1:-1)},{passive:true});swipeCard.addEventListener('touchcancel',()=>{touch=null;swipeCard.style.transform=''},{passive:true});$('stadiumRetry').onclick=$('stadiumSetupRetry').onclick=()=>load(true).catch(()=>{});window.addEventListener('ouenka-favorites-change',render);window.addEventListener('ouenka-songbook-change',render);window.addEventListener('storage',e=>{if(e.key===KEY&&!$('stadiumSetup').open){slots=readSlots().map(s=>songs.find(row=>key(row)===key(s))||(s?._noSong?s:null));at=0;solo=null;render()}});
+document.addEventListener('keydown',e=>{if(document.querySelector('dialog[open]')||e.target.matches('input,select,textarea'))return;if(e.key==='ArrowRight')move(1);if(e.key==='ArrowLeft')move(-1)});const swipeCard=$('stadiumCard');
+function resetCardSwipe(){touch=null;swipeCard.style.transform=''}
+swipeCard.addEventListener('touchstart',e=>{
+ resetCardSwipe();
+ if(e.touches.length!==1)return;
+ slideAnimation?.cancel();clearTimeout(slideTimer);
+ swipeCard.classList.remove('stadium-enter-next','stadium-enter-prev');
+ touch={x:e.touches[0].clientX,y:e.touches[0].clientY,axis:null};
+},{passive:true});
+swipeCard.addEventListener('touchmove',e=>{
+ if(!touch)return;
+ if(e.touches.length!==1){resetCardSwipe();return}
+ const dx=e.touches[0].clientX-touch.x,dy=e.touches[0].clientY-touch.y;
+ // Lock the gesture direction once it is clear. Vertical page scrolling and
+ // pinch zoom remain native. Horizontal card gestures must not pan the page.
+ if(!touch.axis){
+  if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx))touch.axis='y';
+  else if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.4)touch.axis='x';
+ }
+ if(touch.axis!=='x')return;
+ if(e.cancelable)e.preventDefault();
+ if(!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  swipeCard.style.transform='translateX('+Math.max(-76,Math.min(76,dx*.4))+'px)';
+},{passive:false});
+swipeCard.addEventListener('touchend',e=>{
+ if(!touch)return;
+ const point=e.changedTouches[0],gesture=touch;
+ resetCardSwipe();
+ if(!point||gesture.axis==='y'||e.touches.length)return;
+ const dx=point.clientX-gesture.x,dy=point.clientY-gesture.y;
+ if(Math.abs(dx)>65&&Math.abs(dx)>Math.abs(dy)*1.4)move(dx<0?1:-1);
+},{passive:true});
+swipeCard.addEventListener('touchcancel',resetCardSwipe,{passive:true});
+$('stadiumRetry').onclick=$('stadiumSetupRetry').onclick=()=>load(true).catch(()=>{});window.addEventListener('ouenka-favorites-change',render);window.addEventListener('ouenka-songbook-change',render);window.addEventListener('storage',e=>{if(e.key===KEY&&!$('stadiumSetup').open){slots=readSlots().map(s=>songs.find(row=>key(row)===key(s))||(s?._noSong?s:null));at=0;solo=null;render()}});
 installDraftDrag();openSetup();render();load().catch(()=>{});
 })();
