@@ -3,6 +3,10 @@
  if(!section)return;
  const list=$('homeRecommendationList'),status=$('homeRecommendationStatus'),more=$('homeRecommendationMore'),medley=$('homeRecommendationMedley'),refresh=$('homeRecommendationRefresh'),core=window.OuenkaRecommendations;
  let catalog=null,items=[],expanded=false,nonce=0,loading=false,timer=null;
+ // iPadOS can identify itself as a Mac; touch points distinguish it from macOS.
+ const isIPad=/iPad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ const tabletViewport=window.matchMedia('(min-width: 720px) and (min-height: 600px) and (pointer: coarse)');
+ const previewCount=()=>isIPad||tabletViewport.matches?4:3;
  const shortTeams={'読売ジャイアンツ':'巨人','阪神タイガース':'阪神','横浜DeNAベイスターズ':'DeNA','広島東洋カープ':'広島','中日ドラゴンズ':'中日','東京ヤクルトスワローズ':'ヤクルト','北海道日本ハムファイターズ':'日本ハム','東北楽天ゴールデンイーグルス':'楽天','埼玉西武ライオンズ':'西武','千葉ロッテマリーンズ':'ロッテ','オリックス・バファローズ':'オリックス','福岡ソフトバンクホークス':'ソフトバンク'};
  const el=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
  function events(){try{const data=JSON.parse(localStorage.getItem('ouenkaReviewEventsV1')||'[]');return Array.isArray(data)?data:[]}catch{return []}}
@@ -16,7 +20,9 @@
  }
  function render(){
   list.replaceChildren();
-  const visible=expanded?items:items.slice(0,3);
+  const limit=previewCount();
+  section.classList.toggle('recommendation-tablet',limit===4);
+  const visible=expanded?items:items.slice(0,limit);
   for(const {song,category} of visible){
    const row=el('article',undefined,'recommendation-row'),color=window.OuenkaTeamColors?.get(song.team)?.[0];
    if(/^#[0-9a-f]{6}$/i.test(color||''))row.style.setProperty('--recommendation-team-color',color);
@@ -29,7 +35,7 @@
    play.onclick=()=>{window.ouenkaHomeQueue=items.map(item=>item.song);try{const result=window.playSongData(song);Promise.resolve(result).catch(()=>{status.textContent='音源を再生できませんでした。'})}catch{status.textContent='音源を再生できませんでした。'}};
    row.dataset.category=category;row.append(content,play);list.append(row);
   }
-  more.hidden=items.length<=3;more.setAttribute('aria-expanded',String(expanded));more.textContent=expanded?'閉じる':'残り'+Math.max(0,items.length-3)+'曲を見る';
+  more.hidden=items.length<=limit;more.setAttribute('aria-expanded',String(expanded));more.textContent=expanded?'閉じる':'残り'+Math.max(0,items.length-limit)+'曲を見る';
   medley.hidden=!items.length;medley.textContent='♫ '+items.length+'曲をメドレーへ';
  }
  async function load(){
@@ -50,6 +56,8 @@
    window.OuenkaNavigation.href='medley.html?from=playlist';
   }catch{status.textContent='メドレーに曲を送れませんでした。'}
  };
+ const updatePreview=()=>{if(catalog)render()};
+ if(tabletViewport.addEventListener)tabletViewport.addEventListener('change',updatePreview);else tabletViewport.addListener?.(updatePreview);
  window.addEventListener('ouenka-favorites-change',schedule);
  window.addEventListener('ouenka-songbook-change',schedule);
  window.addEventListener('ouenka-play-history-change',schedule);
