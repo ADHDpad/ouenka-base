@@ -2,6 +2,8 @@
 const MEDLEY_BAR_SEC=(60/170)*4;
 // Restore the established ending: a melody-only pickup, then two full bars.
 const NAKAJIMA_MELODY_BARS=2.25,NAKAJIMA_ACCOMPANIMENT_BARS=2;
+// Advance the destination by one whole bar; NEVER advance the donor crop.
+const NAKAJIMA_ADVANCE_BARS=1;
 // All continuous playback uses the same song-local timing as the approved 1-9.
 function tempo(song){return Number(song?.tempo)===140?140:170}
 function barSecondsForSong(song){return 240/tempo(song)}
@@ -88,14 +90,14 @@ function endingBoundary(song) {
  const bounds=transitionSongBounds(song);
  if(!bounds)return null;
  const bars=Math.round(bounds.end/MEDLEY_BAR_SEC);
- return bars>=3?bars*MEDLEY_BAR_SEC:null;
+ return bars>=Math.ceil(NAKAJIMA_MELODY_BARS+NAKAJIMA_ADVANCE_BARS)?(bars-NAKAJIMA_ADVANCE_BARS)*MEDLEY_BAR_SEC:null;
 }
 
 function replaceEndingTrack(ctx,track,source,endSec,sourceEndSec,length,melodyTrack) {
  const rate=track.sampleRate;
  const end=Math.round(endSec*rate);
- // Keep the original accompaniment underneath the pickup. Anchor both source
- // and destination slices to the same ending boundary (as in the 12/13 version).
+ // Keep the original accompaniment underneath the pickup. The donor crop stays
+ // fixed; endSec is the target ending boundary shifted one bar earlier.
  const start=Math.max(0,end-Math.round((melodyTrack?NAKAJIMA_MELODY_BARS:NAKAJIMA_ACCOMPANIMENT_BARS)*MEDLEY_BAR_SEC*rate));
  const sourceStart=Math.round(sourceEndSec*rate)-(end-start);
  const tailEnd=Math.min(length,start+source.length-sourceStart);
@@ -153,7 +155,10 @@ async function applyNakajimaMode(ctx,songs,items,optional) {
   const song=songs[index];
   const rate=song.melody.sampleRate;
   const releaseFrames=Math.max(0,Math.max(melody.length,accompaniment.length)-Math.round(sourceEnd*rate));
-  const length=Math.max(song.melody.length,song.accompaniment.length,Math.round(end*rate)+releaseFrames);
+  // Move the track end along with the insertion: no extra silent bar after
+  // the replacement, and medley/loop joins use the advanced ending boundary.
+  const advanceFrames=Math.round(NAKAJIMA_ADVANCE_BARS*MEDLEY_BAR_SEC*rate);
+  const length=Math.max(Math.max(song.melody.length,song.accompaniment.length)-advanceFrames,Math.round(end*rate)+releaseFrames);
   song.melody=replaceEndingTrack(ctx,song.melody,melody,end,sourceEnd,length,true);
   song.accompaniment=replaceEndingTrack(ctx,song.accompaniment,accompaniment,end,sourceEnd,length,false);
   song.timingAccompaniment=undefined;
