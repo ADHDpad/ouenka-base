@@ -55,5 +55,30 @@ test('client ignores stale hints and obsolete acknowledgements',()=>{
  assert.equal(scope(r).hintLevel,1);
  assert.equal(scope(input(1,2),{id:'TESTROOM:123:host:1',level:2}).hintLevel,2);
  assert.equal(scope(input(2,1,{hintAt:2})).hintLevel,1);
- assert.equal(scope(input(2,2,{hintAt:2})).hintLevel,2);
+ // Even a supposedly current server response cannot introduce an unsolicited hint.
+ assert.equal(scope(input(2,2,{hintAt:2})).hintLevel,1);
+ assert.equal(scope(input(2,2,{hintAt:2}),{id:'TESTROOM:123:host:2',level:2}).hintLevel,2);
+ assert.equal(scope(input(3,2,{hintAt:3})).hintLevel,1);
+ assert.equal(scope(input(3,2,{hintAt:3})).hintLevel,1);
+});
+
+test('actual listen uses one bar on the new round after two bars in the previous round',async()=>{
+ const src=read('quiz-room.js'),store=new Map(),sessionStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
+ const snippet=src.slice(src.indexOf(' const hintStorageKey'),src.indexOf(' const status=text'));
+ const listening=src.slice(src.indexOf(' async function listen('),src.indexOf(' async function reviewExcerpt('));
+ const calls=[];
+ const context=vm.createContext({sessionStorage,calls});
+ vm.runInContext(snippet+listening+String.raw`
+ let current=null,hearing=false,busy=false,played=null,audioEpoch=0,buzzStartedAt=null,buzzLocalElapsed=null;
+ const meOf=d=>d.members[0],$=()=>({textContent:''}),render=()=>{};
+ const audio={play:async(song,options)=>{calls.push(options.bars);return {bars:options.bars,maxBars:8}}};
+ const input=(at,hintLevel)=>({code:'TESTROOM',expires:123,me:'host',at,hintAt:at,stage:'question',members:[{id:'host',answered:false}],settings:{version:2,kind:'audio',excerpt:'random'},question:{song:{name:'Test'},basePrompt:'BASE',prompt:'BASE'},hintLevel});
+ async function act(action,body){current=scopeHint(input(current.at,body.level),{id:hintId(current),level:body.level})}
+ async function run(){current=scopeHint(input(0,1));await listen();await listen(true);
+ // The old round's delayed level must not change the next round.
+ current=scopeHint(input(1,2));played=null;await listen();
+ current=scopeHint(input(1,1));await listen(true);
+ }`,context);
+ await vm.runInContext('run()',context);
+ assert.deepEqual(calls,[1,2,1,2]);
 });

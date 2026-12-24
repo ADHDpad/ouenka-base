@@ -1,6 +1,49 @@
 (()=>{'use strict';
 const key=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ja-JP').replace(/[\s・･。、，,.!！?？「」『』()（）]/g,'');
 function shuffled(items){const copy=[...items];for(let i=copy.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[copy[i],copy[j]]=[copy[j],copy[i]]}return copy}
+// Balance the players shown as choices within a quiz and across recent quizzes.
+const choiceHistoryKey='ouenka_quiz_choice_history_v1',choiceHistoryLimit=20;
+let choiceMemory=[];const choiceNames=new WeakMap();
+function choicePlayer(value){
+ if(value&&typeof value==='object'&&choiceNames.has(value))return choiceNames.get(value);
+ const name=String(typeof value==='string'?value:value?.name??'').normalize('NFKC').replace(/(?:\s*\([^()]*\)\s*)+$/g,'').trim();
+ const id=key(name);if(value&&typeof value==='object')choiceNames.set(value,id);return id;
+}
+function choiceHistory(){
+ try{const saved=JSON.parse(localStorage.getItem(choiceHistoryKey)||'null');if(Array.isArray(saved))choiceMemory=saved.filter(r=>r&&typeof r.id==='string'&&Array.isArray(r.names)).slice(-choiceHistoryLimit)}catch{}
+ return choiceMemory;
+}
+function recordChoiceExposure(id,choices){
+ const names=[...new Set(choices.map(choicePlayer).filter(Boolean))];
+ if(!names.length)return;
+ const rounds=choiceHistory();if(rounds.some(r=>r.id===id))return;
+ choiceMemory=[...rounds,{id:String(id),names}].slice(-choiceHistoryLimit);
+ try{localStorage.setItem(choiceHistoryKey,JSON.stringify(choiceMemory))}catch{}
+}
+function createChoiceRotation(history=choiceHistory()){
+ const past=history.map(r=>new Set(r.names)),rounds=[],counts=new Map(),pastCounts=new Map();
+ for(const names of past)for(const id of names)pastCounts.set(id,(pastCounts.get(id)||0)+1);
+ function record(choices){
+  const ids=new Set(choices.map(choicePlayer).filter(Boolean));rounds.push(ids);
+  for(const id of ids)counts.set(id,(counts.get(id)||0)+1);
+ }
+ function pick(candidates,needed,correct){
+  if(needed<=0)return [];
+  const last=[...past,...rounds].slice(-2);
+  const recent=id=>last.some(r=>r.has(id))?1:0;
+  const usage=id=>counts.get(id)||0;
+  const prior=id=>pastCounts.get(id)||0;
+  const sorted=shuffled(candidates).map(song=>({song,id:choicePlayer(song)})).sort((a,b)=>recent(a.id)-recent(b.id)||usage(a.id)-usage(b.id)||prior(a.id)-prior(b.id));
+  const seen=new Set([choicePlayer(correct)]),result=[],fallback=[];
+  for(const {song,id} of sorted){
+   if(seen.has(id)){fallback.push(song);continue}
+   seen.add(id);result.push(song);if(result.length===needed)return result;
+  }
+  // Narrow filters may force reuse; never broaden the eligible pool or lower the choice count.
+  return [...result,...fallback].slice(0,needed);
+ }
+ return {record,pick};
+}
 // A per-song shuffled order is used across new questions, not across replays.
 const rotationKey='ouenka_quiz_excerpt_rotation_v1';
 let memoryRotations={};
@@ -128,16 +171,16 @@ function lyricsQuestion(song,allSongs,lineCount='2',options={}){
   const count=Math.min(requested,lines.length-offset);
   const raw=lines.slice(offset,offset+count).join('\n'),prompt=maskName(raw,song);
   if(key(prompt).replace(/〇/g,'').length<2)continue;
-  const fragment=key(prompt),wrong=new Map();
-  for(const group of shuffled(lyricGroups(allSongs))){
-   if(group.id===key(song.name)||group.lyrics.some(lyrics=>lyrics.includes(fragment)))continue;
-   wrong.set(group.id,group.song);if(wrong.size>=needed)break;
-  }
-  if(wrong.size>=needed)return {prompt,fragment,lines,offset,count,acceptedNames:lyricGroups(allSongs).filter(group=>group.lyrics.some(lyrics=>lyrics.includes(fragment))).map(group=>group.song.name),alternatives:[...wrong.values()].slice(0,needed)};
+  const fragment=key(prompt),groups=lyricGroups(allSongs);
+  const candidates=needed?groups.filter(group=>group.id!==key(song.name)&&!group.lyrics.some(lyrics=>lyrics.includes(fragment))).map(group=>group.song):[];
+  const alternatives=options.choiceRotation?options.choiceRotation.pick(candidates,needed,song):shuffled(candidates).slice(0,needed);
+  if(alternatives.length>=needed)return {prompt,fragment,lines,offset,count,acceptedNames:groups.filter(group=>group.lyrics.some(lyrics=>lyrics.includes(fragment))).map(group=>group.song.name),alternatives};
  }
  return null;
 }
+const soundKeyCache=new WeakMap(),audioGroupCache=new WeakMap();
 function soundKeys(song){
+ if(soundKeyCache.has(song))return soundKeyCache.get(song);
  const result=new Set(),source=song.audioSource||{},reuseName=song.reuseName||song.reuse_name||source.reuseName,reuseNumber=song.reuseProductionNumber||song.reuse_production_number||source.reuseProductionNumber;
  const name=reuseName||source.name||song.name,number=reuseNumber||source.productionNumber||song.productionNumber||song.production_number||1;
  result.add('song:'+key(name)+'#'+String(number));
@@ -147,26 +190,27 @@ function soundKeys(song){
    const parts=decodeURIComponent(url.pathname).split('/'),at=parts.indexOf('データ');if(at>=0&&parts[at+1]&&/^\d+$/.test(parts[at+2]||''))result.add('song:'+key(parts[at+1])+'#'+parts[at+2]);
   }catch{}
  }
- return result;
+ soundKeyCache.set(song,result);return result;
 }
 function chordPool(song,allSongs,lengths,keyOf){
  const bars=lengths.get(keyOf(song));
  if(!bars)return [];
  return bars>=8?allSongs.filter(candidate=>lengths.get(keyOf(candidate))>=8):allSongs;
 }
-function audioAlternatives(song,allSongs,needed,{matchTempo=false}={}){
+function audioAlternatives(song,allSongs,needed,{matchTempo=false,choiceRotation=null}={}){
+ if(needed<=0)return [];
  const bpm=item=>Number(item.tempo??item.bpm);
  const questionTempo=bpm(song);
  const restrictTempo=matchTempo&&[140,170].includes(questionTempo);
- const own=soundKeys(song),groups=new Map();for(const other of allSongs){const id=key(other.name);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(other)}
+ const own=soundKeys(song);let groups=audioGroupCache.get(allSongs);if(!groups){groups=new Map();for(const other of allSongs){const id=key(other.name);if(!groups.has(id))groups.set(id,[]);groups.get(id).push(other)}audioGroupCache.set(allSongs,groups)}
  const result=[];
  for(const versions of shuffled([...groups.values()])){
   if(key(versions[0].name)===key(song.name)||versions.some(other=>[...soundKeys(other)].some(id=>own.has(id))))continue;
   const candidate=restrictTempo?versions.find(item=>bpm(item)===questionTempo):versions[0];
   if(!candidate)continue;
-  result.push(candidate);if(result.length>=needed)break;
+  result.push(candidate);if(!choiceRotation&&result.length>=needed)break;
  }
- return result;
+ return choiceRotation?choiceRotation.pick(result,needed,song):result;
 }
 function mainLyrics(song){
  const unknown=line=>/^(?:[（(【\[]\s*)?(?:歌詞\s*)?(?:不明|なし|無し|未登録|未設定|準備中|調査中)(?:\s*[）)】\]])?[。.!！]*$/.test(line)||/^[—－ー\-\s]+$/.test(line);
@@ -180,5 +224,5 @@ function sameBody(a,b){const group=s=>s.mainMelodyGroup||s.main_melody_group||s.
 
 function lyricsMatch(song,prompt){const body=key(maskName(mainLyrics(song).join('\n'),song)),asked=key(prompt);return !!asked&&body.includes(asked)}
 const isPitcherSong=song=>window.OuenkaSongRegistrationFlags?.pitcher(song)??[true,1,"1","true"].includes(song.is_pitcher_song??song.isPitcherSong);
-window.OuenkaQuizRules={nextExcerptRotation,chordPool,review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
+window.OuenkaQuizRules={createChoiceRotation,recordChoiceExposure,nextExcerptRotation,chordPool,review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
 })();
