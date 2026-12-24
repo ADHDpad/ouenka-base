@@ -28,7 +28,7 @@ admin.append(intro);
 const nakajima=document.createElement('section');
 nakajima.id='nakajimaModeSettings';
 nakajima.className='card';
-nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9・メドレー・個人再生で、テンポ170の曲に適用します。最後の2小節とその直前の弱起（メロディーのみ）を、中島大輔のジャッキに差し替えます。伴奏は小節頭で切り替えます。</p><div class="share-body"><label><input type="checkbox"> 中島大輔モードを使う</label></div>';
+nakajima.innerHTML='<h2>中島大輔モード</h2><p>1-9・メドレー・個人再生で、テンポ170の曲に適用します。最後から3小節目の頭でジャッキの伴奏に切り替えます。メロディーはその直前の弱起から始まり、差し替え後の曲間も1小節前倒しします。</p><div class="share-body"><label><input type="checkbox"> 中島大輔モードを使う</label></div>';
 const nakajimaToggle=nakajima.querySelector('input');
 nakajimaToggle.checked=localStorage.getItem('ouenkaNakajimaMode')==='1';
 nakajimaToggle.onchange=()=>localStorage.setItem('ouenkaNakajimaMode',nakajimaToggle.checked?'1':'0');
