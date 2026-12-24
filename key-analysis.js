@@ -94,5 +94,5 @@ async function analyze(song, ctx) {
   return analyzeBuffer(playback, song.musical_key);
 }
 
-window.OuenkaKeys = {keys, rank, chroma, analyze, analyzeFile, analyzeBuffer, endingNote, estimate};
+window.OuenkaKeys = {keys, rank, chroma, analyze, analyzeFile, analyzeBuffer, endingNote, estimate, registrationMethod:"playback-ending-note"};
 })();

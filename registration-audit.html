@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>応援歌登録チェック | 応援歌BASE</title>
 <script src="site-theme.js"></script><script src="creator-password.js?v=20261203-shared-admin"></script>
-<script src="review-store.js?v=20261223-zip"></script><script src="registration-audit-core.js?v=20261223"></script>
+<script src="review-store.js?v=20261223-zip"></script><script src="registration-audit-core.js?v=20261224-all-folders"></script>
 <link rel="stylesheet" href="site-theme.css"><link rel="stylesheet" href="creator-login.css"><link rel="stylesheet" href="registration-audit.css?v=20261223">
-<script defer src="registration-audit.js?v=20261223"></script></head>
+<script defer src="registration-audit.js?v=20261224-all-folders"></script></head>
 <body><header><h1 id="pageTitle">応援歌登録チェック</h1><a href="settings.html">◀ 戻る</a></header>
 <main>
 <div id="gate" class="creator-auth-overlay"><form class="creator-login"><h2>CREATOR LOGIN</h2><p>応援歌BASE 作成者専用画面</p><input type="password" autocomplete="current-password" placeholder="作成者用パスワード" aria-label="作成者用パスワード" required><button type="submit">作成者画面を開く</button><div id="gateError" class="creator-auth-error" role="alert"></div><a class="creator-back" href="settings.html">◀ 戻る</a></form></div>
@@ -16,10 +16,10 @@
 <p id="dataStatus" role="status"></p>
 <section id="zipPanel" aria-labelledby="zipTitle">
 <h2 id="zipTitle">GarageBand元データZIP</h2>
-<p class="audit-note">未公開曲は端末内の添付ファイル、公開済み曲は公開先のZIPファイルの有無を確認します。PC保存用ZIPの作成状況とは異なります。</p>
+<p class="audit-note">未公開曲は端末内の添付ファイル、GitHubのデータフォルダを全件走査し、登録情報がないフォルダも確認します。PCにだけある未Pushのフォルダは対象外です。PC保存用ZIPの作成状況とは異なります。</p>
 <div id="zipCounts" class="audit-counts"></div>
-<div class="audit-controls"><label>表示対象<select id="zipScope"><option value="all">すべて</option><option value="draft">未公開</option><option value="published">公開済み</option></select></label><label>添付状況<select id="zipFilter"><option value="all">すべて</option><option value="missing">未添付・なし</option><option value="attached">添付あり</option><option value="unchecked">未確認</option><option value="unknown">通信等で確認不能</option></select></label></div>
-<div class="audit-actions"><button type="button" id="scanZip">公開済みZIPを一括確認</button><button type="button" id="cancelScan" class="secondary" hidden>中断</button></div>
+<div class="audit-controls"><label>表示対象<select id="zipScope"><option value="all">すべて</option><option value="draft">未公開</option><option value="published">公開済み</option><option value="folder">データフォルダのみ</option></select></label><label>添付状況<select id="zipFilter"><option value="all">すべて</option><option value="missing">未添付・なし</option><option value="attached">添付あり</option><option value="unchecked">未確認</option><option value="unknown">通信等で確認不能</option></select></label></div>
+<div class="audit-actions"><button type="button" id="scanZip">全データフォルダのZIPを確認</button><button type="button" id="cancelScan" class="secondary" hidden>中断</button></div>
 <p id="scanStatus" role="status" aria-live="polite"></p><progress id="scanProgress" hidden></progress>
 <div id="zipList" class="audit-list"></div><button type="button" id="zipMore" class="secondary audit-more" hidden>もっと表示</button>
 </section>
