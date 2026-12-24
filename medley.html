@@ -88,7 +88,7 @@ body.row-dragging *{cursor:grabbing!important}
 <script src="./ouenka-transport.js?v=20261218-original-tempo"></script>
 <script src="./ouenka-medley-core.js?v=20261213-nakajima-smooth-entry"></script>
 <script src="./medley-stream.js?v=20261223-silent-prefetch"></script>
-<script src="audio-loading-dialog.js?v=20261223-silent-prefetch"></script>
+<script src="audio-loading-dialog.js?v=20261224-first-only"></script>
 <script src="./lineup-tempo.js?v=20261103-r331"></script>
 <script src="./lineup-settings.js?v=20261112-r362"></script>
 <script src="audio-recovery.js?v=20261205-ui-mic"></script>
@@ -739,12 +739,11 @@ function scheduleBuffer(ctx,buffer,when,gainNode=null,timeline=null){
 
 const preparedOneNineAudio=null;
 function oneNineAudioKey(){return (localStorage.getItem('ouenkaNakajimaMode')==='1'?'nakajima:':'')+(window.OuenkaCalls?.signature()||'')+JSON.stringify(currentRows().map(r=>({name:r.name,productionNumber:r.productionNumber,songId:r.songId,tempo:r.tempo,reuseTempo:r.reuseTempo,reuseName:r.reuseName,reuseProductionNumber:r.reuseProductionNumber,audioUrl:r.audioUrl,melodyUrl:r.melodyUrl,accompanimentUrl:r.accompanimentUrl,introAccompanimentUrl:r.introAccompanimentUrl})))}
-async function makeOneNineAudio(ctx,selected,medleyOnly=false,render=true){
- setStatus('音源を読み込み中… 0 / '+selected.length,'ok');
+async function makeOneNineAudio(ctx,selected,medleyOnly=false,render=true,loading=null){
  return window.OuenkaMedleyCore.build(ctx,selected,{
   nakajimaMode:true,opening:!medleyOnly,render,concurrency:4,load:(item,file,optional)=>fetchFirstExistingAudio(ctx,item,file,optional),
   callsRows:currentRows().filter(row=>row.name),rowIndices:currentRows().map((row,i)=>row.name?i:-1).filter(i=>i>=0),
-  onProgress:(loaded,total)=>setStatus('音源を読み込み中… '+loaded+' / '+total,'ok')
+  showLoadingDialog:false,cancelled:()=>loading?.check()
  });
 }
 window.OuenkaMedleyLoop={repeat(){return false},configure(source,timeline,scale){
@@ -831,22 +830,20 @@ async function buildAndPlayOneNineMedley(){
   // Short medleys retain the original single-buffer render. Long queues
   // use bounded song-sized ranges rather than allocating the whole playlist.
   if(selected.length>=16){
-   setStatus('音源を順次読み込み中…','ok');
-   const started=await playLongMedley(ctx,selected,loop,key);
+   const started=await window.OuenkaMedleyCore.withLoadingDialog(()=>playLongMedley(ctx,selected,loop,key),{onDismiss:()=>stopOneNineMedley()});
    if(btn&&started){btn.disabled=false;btn.textContent="■ メドレーを停止";}
    return;
   }
-  let timeline=await makeOneNineAudio(ctx,selected,false,!loop);
-  let playbackTimeline;
-  if(loop){
-   const repeatTimeline=await makeOneNineAudio(ctx,selected,true,false);
-   playbackTimeline=window.OuenkaMedleyCore.seamless(ctx,timeline,repeatTimeline,(buffer,plan)=>window.OuenkaCalls.decorate(ctx,buffer,plan));
-  }else{
+  const playbackTimeline=await window.OuenkaMedleyCore.withLoadingDialog(async loading=>{
+   const timeline=await makeOneNineAudio(ctx,selected,false,!loop,loading);
+   if(loop){
+    const repeatTimeline=await makeOneNineAudio(ctx,selected,true,false,loading);
+    return window.OuenkaMedleyCore.seamless(ctx,timeline,repeatTimeline,(buffer,plan)=>window.OuenkaCalls.decorate(ctx,buffer,plan));
+   }
    const {separated,callPlan,...playable}=timeline;
-   playbackTimeline=playable;
-  }
+   return playable;
+  });
   if(key!==oneNineAudioKey())throw new window.OuenkaMedleyCore.PlaybackError('作成中に選手が変わりました。もう一度再生してください。');
-  timeline=null;
   oneNineDecodedCache.delete(ctx);
   liveMedleyContext=ctx;
   const mixed=playbackTimeline.buffer;

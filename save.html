@@ -659,7 +659,7 @@ main{max-width:760px}
 input,textarea,select{scroll-margin-top:90px}
 @media(max-width:700px){input,textarea,select{font-size:16px!important}}
 </style>
-<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261216-song-colors"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261215-merged"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261215-merged"></script><script defer src="shared-navigation.js?v=20261216-quick-team"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=20261223-zip"></script><link rel="stylesheet" href="creator-login.css?v=1"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><style>
+<link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261216-song-colors"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261215-merged"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261215-merged"></script><script defer src="shared-navigation.js?v=20261216-quick-team"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="npb-register-search.css?v=20261103-r331"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="npb-register-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="creator-password.js?v=20261203-shared-admin"></script><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script src="review-store.js?v=20261223-zip"></script><script src="registration-audit-core.js?v=20261224-all-folders"></script><link rel="stylesheet" href="creator-login.css?v=1"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="stylesheet" href="ipad-opaque-header.css?v=20261205-key"><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><style>
 main{max-width:860px}main .card{padding:20px;border-radius:14px;margin-bottom:14px}main .form-group{min-width:0}
 main button:not([hidden]):not(.saved-search-clear):not(.search-clear-button){min-height:44px;height:auto;aspect-ratio:auto;white-space:normal;line-height:1.35;border-radius:9px;padding:10px 14px;font-size:14px;font-weight:700;max-width:100%}
 main .player-search-row,main .lyric-search-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(105px,auto);align-items:center;gap:8px}
@@ -824,7 +824,7 @@ GarageBand ZIPと応援歌音源を選択して、選手情報を共通データ
 <section class="card card-garage">
 
 <div class="card-title">
-GarageBandデータ <span class="optional-badge">元データ</span>
+GarageBandデータ <span class="optional-badge" id="zipRequirement">必須（元データZIP）</span>
 </div>
 
 <input
@@ -833,7 +833,7 @@ GarageBandデータ <span class="optional-badge">元データ</span>
   class="file-input"
   accept=".zip,application/zip"
 >
-<div class="edit-file-note" id="zipEditNote">編集時：差し替える場合だけ選択してください。</div>
+<div class="edit-file-note" id="zipEditNote">編集時：既存のZIPを変更・追加する場合だけ選択してください。</div>
 
 <div class="selected-box">
 
@@ -1335,6 +1335,8 @@ function clearNewRegisterForm(){
  editingSong=null;
 
  if($("selectedFileName"))$("selectedFileName").textContent="ZIPが選択されていません";
+ if($("zipRequirement"))$("zipRequirement").textContent="必須（元データZIP）";
+ if($("fileResult"))$("fileResult").style.display="none";
  if($("selectedAudioName"))$("selectedAudioName").textContent="m4aが選択されていません";
  if($("selectedMelodyAudioName"))$("selectedMelodyAudioName").textContent="メロディーm4aが選択されていません";
  if($("selectedAccompanimentAudioName"))$("selectedAccompanimentAudioName").textContent="コード＋ベース＋ドラムm4aが選択されていません";
@@ -1755,144 +1757,27 @@ $("playerName")
    GarageBand ZIP選択
 ========================================= */
 
-$("zipFile")
-  .addEventListener(
-    "change",
-    async () => {
-
-      const f =
-        $("zipFile")
-          .files?.[0];
-
-      if(!f){
-
-        selectedZipFile = null;
-
-        $("selectedFileName")
-          .textContent =
-          "ZIPが選択されていません";
-
-        $("fileResult")
-          .style
-          .display =
-          "none";
-
-        if(!editingSong)$("registerArea").style.display="none";
-
-        return;
-      }
-
-      if(
-        !f.name
-          .toLowerCase()
-          .endsWith(".zip")
-      ){
-
-        selectedZipFile = null;
-
-        $("selectedFileName")
-          .textContent =
-          f.name;
-
-        $("fileResult")
-          .style
-          .display =
-          "block";
-
-        $("fileResult")
-          .style
-          .background =
-          "#fdecec";
-
-        $("fileResult")
-          .style
-          .color =
-          "#a51f1f";
-
-        $("fileResult")
-          .textContent =
-          "× ZIPファイルではありません";
-
-        if(!editingSong)$("registerArea").style.display="none";
-
-        return;
-      }
-
-      selectedZipFile = f;
-
-      $("selectedFileName")
-        .textContent =
-        f.name;
-
-      $("fileResult")
-        .style
-        .display =
-        "block";
-
-      $("fileResult")
-        .style
-        .background =
-        "#e6f5eb";
-
-      $("fileResult")
-        .style
-        .color =
-        "#126b32";
-
-      $("fileResult")
-        .textContent =
-        "✓ GarageBand ZIPを選択できました：" +
-        f.name;
-
-      $("registerArea")
-        .style
-        .display =
-        "block";
-
-      // An existing song's ZIP is a replacement, not a new registration.
-      // Keep player identity, production number and all other fields intact.
-      if(editingSong){clearMessage();return;}
-
-      const auto =
-        f.name
-          .replace(
-            /\.zip$/i,
-            ""
-          )
-          .replace(
-            /\s*\(\d+\)\s*$/i,
-            ""
-          )
-          .trim();
-
-      $("playerName")
-        .value =
-        auto;
-
-      $("reading").value =
-        "";
-
-      $("team").value =
-        "";
-
-      $("number").value =
-        "";
-
-      $("playerSearchResult")
-        .className =
-        "player-search-result";
-
-      $("playerSearchResult")
-        .textContent =
-        "";
-
-      clearMessage();
-      window.RegistrationPlans?.match(auto);
-
-      await updateProductionNumber();
-    }
-  );
-
+$("zipFile").addEventListener("change", async () => {
+ const input=$("zipFile"), f=input.files?.[0], result=$("fileResult");
+ selectedZipFile=null;
+ $("selectedFileName").textContent=f?.name||"ZIPが選択されていません";
+ result.style.display=f?"block":"none";
+ if(!f)return;
+ result.style.background="#eef6ff";result.style.color="#174f7e";result.textContent="ZIPを確認中…";
+ try{
+   await OuenkaRegistrationAudit.validateZip(f,window.JSZip);
+   if(input.files?.[0]!==f)return;
+   selectedZipFile=f;
+   result.style.background="#e6f5eb";result.style.color="#126b32";
+   result.textContent="✓ GarageBand ZIP："+f.name;
+ }catch(error){
+   if(input.files?.[0]!==f)return;
+   result.style.background="#fdecec";result.style.color="#a51f1f";
+   result.textContent="× "+error.message;
+ }
+ // A ZIP is only an attachment. Never change player/reading/team/number,
+ // or trigger a registration-plan lookup from its filename.
+});
 
 /* =========================================
    m4a
@@ -2149,7 +2034,10 @@ async function registerPlayer(){
     return;
   }
 
-  // GarageBand ZIPは任意です。
+  if(!selectedZipFile || !selectedZipFile.size || $("zipFile").files?.[0]!==selectedZipFile){
+    showError("有効なGarageBand元データZIPを選択してください（必須）。");
+    return;
+  }
 
 if(!name){
 
@@ -2353,12 +2241,12 @@ function startEditSong(song){
     $("audioFile").disabled = false;
 
     $("zipEditNote").style.display = "block";
+    $("zipRequirement").textContent="追加・差し替え";
     $("audioEditNote").style.display = "block";
 
     $("selectedFileName")
       .textContent =
-      song.garageband_filename ||
-      "登録済みZIP";
+      "保存済み情報："+(song.garageband_filename||"元ZIP未確認")+"（添付確認は設定から）";
 
     $("selectedAudioName")
       .textContent =
@@ -2507,6 +2395,7 @@ async function updateExistingSong(){
   }
 
 
+  if($("zipFile").files?.[0] && $("zipFile").files[0]!==selectedZipFile){showError("ZIPの確認が完了していません。有効なZIPを選び直してください。");return;}
   if(selectedZipFile && !selectedAccompanimentAudioFile){
     const proceed = confirm(
       "GarageBand ZIPを変更していますが、新しい伴奏音源（accompaniment.m4a）が選択されていません。\n" +
@@ -2814,6 +2703,7 @@ function cancelEditMode(
   $("repairProductionNumberRecords").hidden = true;
 
   $("zipEditNote").style.display = "none";
+  $("zipRequirement").textContent="必須（元データZIP）";
   $("audioEditNote").style.display = "none";
 
   if(clearForm){

@@ -63,3 +63,50 @@ test('attaching source ZIP updates only attachment and generated-package state i
  assert.equal(await result.files['garageband.zip'].text(),'archive');assert.equal(result.garagebandSourceName,'選手.zip');
  assert.equal(result.zipReady,false);assert.equal(result.zipNumberAssigned,true);assert.equal('zipBatch' in result,false);
 });
+test('all physical data folders are scanned, including orphan folders, legacy archive names and missing ZIP',async()=>{
+ const dir=path=>({path,type:'tree'}),file=(path,size=5)=>({path,type:'blob',size});
+ const tree={truncated:false,tree:[dir('選手'),dir('選手/1'),file('選手/1/audio.m4a'),file('選手/1/garageband.zip'),dir('選手/2'),file('選手/2/audio.m4a'),dir('未登録選手'),dir('未登録選手/1'),file('未登録選手/1/source.ZIP'),dir('空ZIP'),dir('空ZIP/1'),file('空ZIP/1/garageband.zip',0),dir('1'),file('1/melody.m4a')]};
+ const calls=[];
+ const result=await core.scanFolders({fetcher:async url=>{calls.push(url);return {ok:true,json:async()=>url.endsWith('/main')?{truncated:false,tree:[{path:'データ',type:'tree',sha:'test-sha'}]}:tree};}});
+ assert.equal(calls.length,2);assert.match(calls[1],/test-sha\?recursive=1$/);
+ assert.equal(result.folders.length,5);
+ const byPath=new Map(result.folders.map(folder=>[folder.path,folder]));
+ assert.equal(byPath.get('選手/1').state,'attached');
+ assert.equal(byPath.get('選手/2').state,'missing');
+ assert.equal(byPath.get('未登録選手/1').zipPath,'未登録選手/1/source.ZIP');
+ assert.equal(byPath.get('空ZIP/1').state,'missing');assert.equal(byPath.get('1').state,'missing');
+ assert.match(core.fileUrl(byPath.get('未登録選手/1').zipPath),/source.ZIP$/);
+ assert.equal(core.folderPath(meta('選手',2,5)),'選手/2');
+});
+test('truncated or failed folder listing never reports missing archives',async()=>{
+ assert.throws(()=>core.inventoryFromTree({truncated:true,tree:[]}),/不完全/);
+ await assert.rejects(core.scanFolders({fetcher:async()=>({ok:false,status:403})}),/403/);
+ await assert.rejects(core.scanFolders({fetcher:async()=>({ok:true,json:async()=>({truncated:false,tree:[]})})}),/フォルダ/);
+});
+test('ZIP selection never edits player fields; new registration refuses missing ZIP',async()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const html=fs.readFileSync(require('node:path').join(__dirname,'../save.html'),'utf8');
+ const handler=html.slice(html.indexOf('$("zipFile").addEventListener("change"'),html.indexOf('/* =========================================\n   m4a',html.indexOf('$("zipFile").addEventListener("change"')));
+ const controls=Object.fromEntries(['zipFile','selectedFileName','fileResult','playerName','reading','team','playerType','number','lyrics','productionNumberEdit'].map(id=>[id,{value:'',style:{},files:[]}]));
+ Object.assign(controls.playerName,{value:'手入力の選手名'});controls.reading.value='てにゅうりょく';controls.team.value='球団';controls.productionNumberEdit.value='1';controls.playerType.value='現在使用';
+ let onChange,error;
+ controls.zipFile.addEventListener=(event,fn)=>onChange=fn;
+ const fakeZip={name:'別選手.zip',size:12};const other={name:'invalid.zip',size:2};
+ const c=vm.createContext({$:id=>controls[id],selectedZipFile:null,editingSong:null,window:{JSZip:{}},OuenkaRegistrationAudit:{validateZip:async f=>{if(f===other)throw Error('invalid ZIP');}},showError:msg=>error=msg});
+ vm.runInContext(handler,c);controls.zipFile.files=[fakeZip];await onChange();
+ assert.equal(c.selectedZipFile,fakeZip);assert.equal(controls.playerName.value,'手入力の選手名');assert.equal(controls.reading.value,'てにゅうりょく');assert.equal(controls.team.value,'球団');
+ controls.zipFile.files=[other];await onChange();assert.equal(c.selectedZipFile,null);
+ const start=html.indexOf('async function registerPlayer(){'),end=html.indexOf('  $("registerButton")\n    .disabled',start);
+ vm.runInContext(html.slice(start,end)+'}',c);await c.registerPlayer();assert.match(error,/ZIP.*必須/);
+});
+test('legacy drafts without a ZIP cannot be included in batch publication',()=>{
+ const fs=require('node:fs'),vm=require('node:vm');
+ const script=fs.readFileSync(require('node:path').join(__dirname,'../publication-review.js'),'utf8');
+ const start=script.indexOf('function batchPublishCandidates(){'),end=script.indexOf("$('batchPublish').onclick",start);
+ const good={key:'good',meta:meta('A',1),zipReady:true,checks:[true],files:{'garageband.zip':new Blob(['zip'])}};
+ const bad={...good,key:'bad',files:{}};
+ const c=vm.createContext({drafts:[good,bad],audit:core,numberConflict:()=>false});
+ vm.runInContext(script.slice(start,end),c);
+ assert.deepEqual(Array.from(c.batchPublishCandidates(),d=>d.key),['good']);
+ assert(script.includes("if(await audit.probeZip(d.meta)!=='attached')"));
+});

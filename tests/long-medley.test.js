@@ -105,3 +105,23 @@ test('loop wraps, seek and key changes replace scheduled nodes, stop releases th
  assert.equal(ctx.nodes.length,0);assert.equal(error,undefined);assert.ok(ctx.maxNodes<=3);
  key=0;
 });
+test('startup shows one dialog while initial streaming and all later ranges and loop steps are silent',async()=>{
+ const ctx=new Context(),songs=items.slice(0,16),load=loader(ctx);
+ const before=opens;
+ const player=OuenkaLongMedley.create({context:ctx,items:songs,rows:songs.map(x=>x.i),loop:true,load:(_,item,file,optional)=>load(item,file,optional)});
+ await OuenkaMedleyCore.withLoadingDialog(async()=>{assert.equal(dialog.open,true);return player.start();});
+ assert.equal(dialog.open,false);assert.equal(opens,before+1);
+ await flush();for(let i=0;i<18;i++){endOne(ctx);await flush();}
+ await player.move(1);await flush();
+ assert.equal(opens,before+1);
+ player.stop();
+});
+test('short loop preparation performs both builds behind one startup dialog',async()=>{
+ const ctx=new Context(),songs=items.slice(0,2),load=loader(ctx),before=opens;
+ await OuenkaMedleyCore.withLoadingDialog(async loading=>{
+  await OuenkaMedleyCore.build(ctx,songs,{load,showLoadingDialog:false,cancelled:()=>loading.check()});
+  assert.equal(dialog.open,true);
+  await OuenkaMedleyCore.build(ctx,songs,{load,showLoadingDialog:false,cancelled:()=>loading.check()});
+ });
+ assert.equal(opens,before+1);assert.equal(dialog.open,false);
+});

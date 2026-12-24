@@ -75,6 +75,52 @@
    return 'attached';
   }catch{return 'unknown'}finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
  }
+ // Read the repository directory tree, not just API-registered songs.
+ // A folder is a song when it has source/audio files, or is a numbered leaf.
+ const repoTree='https://api.github.com/repos/ADHDpad/ouenka-base/git/trees/';
+ const publicData='https://adhdpad.github.io/ouenka-base/%E3%83%87%E3%83%BC%E3%82%BF/';
+ const folderPath=song=>name(song)&&number(song)!==null?name(song)+'/'+number(song):null;
+ const fileUrl=path=>publicData+path.split('/').map(encodeURIComponent).join('/');
+ function inventoryFromTree(tree){
+  if(tree?.truncated!==false||!Array.isArray(tree.tree))throw Error('データフォルダの一覧が不完全です。');
+  const dirs=new Set(),files=new Map(),parents=new Set();
+  for(const entry of tree.tree){
+   if(typeof entry.path!=='string'||!entry.path)continue;
+   const parts=entry.path.split('/'),file=parts.pop(),parent=parts.join('/');
+   if(entry.type==='tree'){dirs.add(entry.path);if(parent)parents.add(parent);}
+   else if(entry.type==='blob' && parent){if(!files.has(parent))files.set(parent,[]);files.get(parent).push({...entry,file});}
+  }
+  const folders=[];
+  for(const path of dirs){
+   const children=files.get(path)||[],parts=path.split('/'),last=parts.at(-1);
+   if(!children.some(f=>/\.(?:m4a|zip)$/i.test(f.file))&&(!/^\d+$/.test(last)||parents.has(path)))continue;
+   const zips=children.filter(f=>/\.zip$/i.test(f.file)&&Number(f.size)>0);
+   const zip=zips.find(f=>f.file==='garageband.zip')||zips[0];
+   const n=/^[1-9]\d*$/.test(last)?Number(last):null;
+   folders.push({path,player_name:parts.length>1&&n!==null?parts.slice(0,-1).join('/'):path,
+    production_number:n,zipPath:zip?.path||null,state:zip?'attached':'missing'});
+  }
+  return folders.sort((a,b)=>a.path.localeCompare(b.path,'ja',{numeric:true}));
+ }
+ async function scanFolders({fetcher=fetch,signal,timeout=20000}={}){
+  const controller=new AbortController(),abort=()=>controller.abort();
+  if(signal?.aborted)throw Error('中断しました。');
+  signal?.addEventListener('abort',abort,{once:true});
+  const timer=setTimeout(abort,timeout);
+  async function read(ref){
+   const r=await fetcher(repoTree+ref,{cache:'no-store',signal:controller.signal,headers:{Accept:'application/vnd.github+json'}});
+   if(!r.ok)throw Error('GitHubのフォルダ一覧を取得できません（HTTP '+r.status+'）。');
+   return r.json();
+  }
+  try{
+   const root=await read('main');
+   if(root?.truncated!==false||!Array.isArray(root.tree))throw Error('GitHubのルート一覧が不完全です。');
+   const data=root.tree.find(entry=>entry.path==='データ'&&entry.type==='tree');
+   if(!data||!data.sha)throw Error('データフォルダが確認できません。');
+   const folders=inventoryFromTree(await read(encodeURIComponent(data.sha)+'?recursive=1'));
+   return {folders,sha:data.sha};
+  }finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+ }
  async function validateZip(file,Zip){
   if(!file||!file.size||!String(file.name||'').toLowerCase().endsWith('.zip'))throw Error('ZIPファイルを選択してください。');
   if(!Zip?.loadAsync)throw Error('ZIP確認機能を読み込めませんでした。サイトを更新してください。');
@@ -82,5 +128,5 @@
   if(!Object.values(archive.files).some(f=>!f.dir))throw Error('空のZIPは添付できません。');
   return file;
  }
- return {name,number,hasZip,assigned,groupSongs,allocateNumbers,zipUrl,probeZip,validateZip};
+ return {name,number,hasZip,assigned,groupSongs,allocateNumbers,zipUrl,probeZip,validateZip,folderPath,fileUrl,inventoryFromTree,scanFolders};
 });

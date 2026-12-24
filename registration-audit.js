@@ -7,12 +7,20 @@
  const draftLink=d=>'publication-review.html?draft='+encodeURIComponent(d.key);
  const editLink=(s,t)=>'save.html?editSong='+encodeURIComponent(s.id)+'&returnTo=audit-'+t;
  const key='ouenkaProductionNumberDoubleCheckV1',pageSize=40;
- let songs=[],drafts=[],groups=[],checks={},zipResults=new Map(),loading=false,completeData=false,scan=null,zipLimit=pageSize,numberLimit=pageSize;
+ let songs=[],drafts=[],groups=[],checks={},inventory=null,zipResults=new Map(),loading=false,completeData=false,scan=null,zipLimit=pageSize,numberLimit=pageSize;
  let mode=new URLSearchParams(location.search).get('tab')==='numbers'?'numbers':'zip';
  try{const stored=JSON.parse(localStorage.getItem(key)||'{}');if(stored&&typeof stored==='object'&&!Array.isArray(stored))checks=stored;}catch{}
  const identity=(song,i)=>String(song.id??'row'+i)+'\u0000'+core.name(song)+'\u0000'+core.number(song);
  const match=row=>{const q=$('auditQuery').value.normalize('NFKC').toLowerCase().trim();return !q||[core.name(row),row.team,row.reading,row.production_number].some(v=>String(v??'').normalize('NFKC').toLowerCase().includes(q));};
- const zipRows=()=>[...drafts.map(d=>({kind:'draft',meta:d.meta,d,state:core.hasZip(d)?'attached':'missing'})),...songs.map((s,i)=>({kind:'published',meta:s,id:identity(s,i),state:zipResults.get(identity(s,i))||'unchecked'}))];
+ function zipRows(){
+  const byPath=new Map((inventory?.folders||[]).map(folder=>[folder.path,folder]));
+  const used=new Set(),published=songs.map((s,i)=>{
+   const path=core.folderPath(s),folder=byPath.get(path);if(folder)used.add(path);
+   return {kind:'published',meta:s,id:identity(s,i),folder,state:inventory?(folder?.state||'missing'):(zipResults.get(identity(s,i))||'unchecked'),path};
+  });
+  const unregistered=(inventory?.folders||[]).filter(f=>!used.has(f.path)).map(folder=>({kind:'folder',meta:{...folder},folder,state:folder.state,path:folder.path}));
+  return [...drafts.map(d=>({kind:'draft',meta:d.meta,d,state:core.hasZip(d)?'attached':'missing'})),...published,...unregistered];
+ }
  const labels={attached:'添付あり',missing:'未添付・なし',unchecked:'未確認',unknown:'確認不能'};
  function metrics(host,values){host.replaceChildren(...values.map(([label,n])=>{const d=el('div',undefined,'audit-metric');d.append(el('small',label),el('strong',String(n)));return d;}));}
  function badge(text,state){const b=el('span',text,'audit-badge');b.dataset.state=state;return b;}
@@ -26,23 +34,20 @@
   const host=$('zipList');host.replaceChildren();
   for(const r of selected.slice(0,zipLimit)){
    const card=el('article',undefined,'audit-card'),line=el('div',undefined,'audit-row'),n=el('div',undefined,'audit-name');
-   n.append(el('h3',core.name(r.meta)),el('small',[r.meta.team,'制作番号 '+(core.number(r.meta)??'未設定')+(r.kind==='draft'&&!core.assigned(r.d)?'（仮）':''),r.kind==='draft'?'未公開':'公開済み'].filter(Boolean).join(' ／ '),'audit-meta'));
+   n.append(el('h3',core.name(r.meta)),el('small',[r.meta.team,'制作番号 '+(core.number(r.meta)??'未設定')+(r.kind==='draft'&&!core.assigned(r.d)?'（仮）':''),r.kind==='draft'?'未公開':r.kind==='folder'?(completeData?'データフォルダのみ':'登録照合未完了'):'公開済み'].filter(Boolean).join(' ／ '),'audit-meta'));
    line.append(n,badge(labels[r.state],r.state));card.append(line);
+   if(r.path)card.append(el("small","データ/"+r.path+(inventory&&!r.folder?"（フォルダなし）":""),"audit-meta"));
    const actions=el('div',undefined,'audit-actions');
    if(r.kind==='draft')actions.append(link(r.state==='missing'?'チェックリストでZIP追加':'チェックリストを開く',draftLink(r.d)));
    else{
-    const check=button('個別確認',async()=>{
-     if(scan||loading)return;check.disabled=true;check.textContent='確認中…';
-     zipResults.set(r.id,await core.probeZip(r.meta));renderZip();
-    });check.disabled=!!scan||loading;actions.append(check);
-    if(r.meta.id!=null)actions.append(link('登録編集',editLink(r.meta,'zip')));
-    const url=core.zipUrl(r.meta);if(url&&r.state==='attached')actions.append(link('ZIPを開く',url));
+    if(r.kind==='published'&&r.meta.id!=null)actions.append(link('登録編集',editLink(r.meta,'zip')));
+    if(r.folder?.zipPath)actions.append(link('ZIPを開く',core.fileUrl(r.folder.zipPath)));
    }
    card.append(actions);host.append(card);
   }
   if(!selected.length)host.append(el('p','該当する応援歌はありません。'));
   $('zipMore').hidden=selected.length<=zipLimit;$('zipMore').textContent='残り'+Math.max(0,selected.length-zipLimit)+'件を表示';
-  $('scanZip').disabled=loading||!!scan||!songs.length;$('cancelScan').hidden=!scan;
+  $('scanZip').disabled=loading||!!scan;$('cancelScan').hidden=!scan;
  }
  function readCheck(group){const c=Object.hasOwn(checks,group.player)?checks[group.player]:null;return c?.fingerprint===group.fingerprint?{first:!!c.first,second:!!c.second&&!!c.first}:{first:false,second:false};}
  function saveCheck(group,data){
@@ -90,26 +95,26 @@
    const result=await Promise.allSettled([fetch(api+'/songs',{cache:'no-store',signal:AbortSignal.timeout(20000)}).then(async r=>{const d=await r.json();if(!r.ok||!Array.isArray(d.songs))throw Error('公開済み曲取得失敗');return d.songs;}),OuenkaReview.all()]);
    completeData=result.every(r=>r.status==='fulfilled');
    songs=result[0].status==='fulfilled'?result[0].value:[];drafts=result[1].status==='fulfilled'?result[1].value:[];
-   zipResults=new Map();groups=core.groupSongs(songs,drafts);
+   inventory=null;zipResults=new Map();groups=core.groupSongs(songs,drafts);
    $('dataStatus').textContent=completeData?'公開済み '+songs.length+'曲 ／ 未公開 '+drafts.length+'曲':(result[0].status==='rejected'?'公開済み曲を読み込めませんでした。':'')+(result[1].status==='rejected'?' 未公開曲を読み込めませんでした。':'')+' 再読込してください。制作番号のチェックは全件取得後に有効になります。';
   }finally{loading=false;$('reloadAudit').disabled=false;render();}
  }
  $('scanZip').onclick=async()=>{
-  if(scan||loading||!songs.length)return;
-  const controller=new AbortController();scan=controller;let done=0,next=0;const total=songs.length;
-  $('reloadAudit').disabled=true;$('scanProgress').hidden=false;$('scanProgress').max=total;$('scanProgress').value=0;
-  $('scanStatus').textContent='確認中 0 / '+total;renderZip();
-  async function worker(){
-   while(!controller.signal.aborted&&next<total){
-    const i=next++,s=songs[i],result=await core.probeZip(s,{signal:controller.signal});
-    if(controller.signal.aborted)break;
-    zipResults.set(identity(s,i),result);done++;
-    $('scanProgress').value=done;$('scanStatus').textContent='確認中 '+done+' / '+total;
-    if(done%12===0)renderZip();
-   }
-  }
-  try{await Promise.all(Array.from({length:Math.min(total,5)},worker));}
-  finally{scan=null;$('reloadAudit').disabled=false;$('scanStatus').textContent=(controller.signal.aborted?'中断：':'確認完了：')+done+' / '+total+'曲。確認不能は通信等の理由で、ZIPなしとは断定できません。';renderZip();}
+  if(scan||loading)return;
+  const controller=new AbortController();scan=controller;inventory=null;zipResults=new Map();
+  $('reloadAudit').disabled=true;$('scanProgress').hidden=false;$('scanProgress').removeAttribute('value');
+  $('scanStatus').textContent='GitHubの全データフォルダを確認中…';renderZip();
+  try{
+   const result=await core.scanFolders({signal:controller.signal});
+   if(controller.signal.aborted)return;
+   inventory=result;
+   const missing=result.folders.filter(folder=>folder.state==='missing').length;
+   $('scanStatus').textContent='全 '+result.folders.length+' フォルダ確認 ／ ZIPなし '+missing+' フォルダ（GitHubのデータフォルダ）';
+   $('scanProgress').max=1;$('scanProgress').value=1;
+  }catch(error){
+   if(!controller.signal.aborted){for(let i=0;i<songs.length;i++)zipResults.set(identity(songs[i],i),'unknown');}
+   $('scanStatus').textContent=controller.signal.aborted?'確認を中断しました。':'全フォルダを確認できませんでした。ZIPなしとは判定しません。 '+error.message;
+  }finally{scan=null;$('reloadAudit').disabled=false;$('scanProgress').hidden=true;renderZip();}
  };
  $('cancelScan').onclick=()=>scan?.abort();
  $('reloadAudit').onclick=load;

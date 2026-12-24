@@ -17,7 +17,8 @@
   }
 
   function hasRegisteredKey(song) {
-    return Boolean(song.musical_key && song.musical_key !== 'unknown');
+    const value=window.OuenkaKeyFilter.keyOf?.(song)??song.musical_key;
+    return Boolean(value&&!['unknown','未登録','未確定'].includes(value));
   }
 
   function render() {
@@ -33,13 +34,13 @@
       if (query && ![song.player_name, song.reading, song.team].join(' ').toLowerCase().includes(query)) continue;
 
       shown++;
-      const row = document.createElement('label');
+      const row = document.createElement('div');
       row.className = 'key-row';
       const name = document.createElement('span');
       name.textContent = song.player_name;
       const detail = document.createElement('small');
       const candidate = candidates.get(song.id);
-      detail.textContent = [song.team, '#' + song.production_number, candidate && '終音を検出できず・要確認', candidate?.endingNote && '終音 ' + candidate.endingNote,
+      detail.textContent = [song.team, '#' + song.production_number, candidate?.key==='unknown' && '終音を検出できず・要確認', candidate?.endingNote && '終音 ' + candidate.endingNote,
         candidate?.candidate && '候補 ' + keyLabel(candidate.candidate)]
         .filter(Boolean).join(' ／ ');
       name.append(detail);
@@ -50,13 +51,18 @@
       for (const key of OuenkaKeys.keys) select.add(new Option(keyLabel(key), key));
       select.value = dirty.get(song.id) ?? song.musical_key ?? '';
       select.disabled = busy;
+      select.setAttribute?.('aria-label',song.player_name+' のキー');
       select.onchange = () => {
         if (select.value === (song.musical_key ?? '')) dirty.delete(song.id);
         else dirty.set(song.id, select.value);
         $('save').disabled = !dirty.size;
         status(dirty.size + '曲の手動変更が未保存です。');
       };
-      row.append(name, select);
+      const analyze=document.createElement('button');
+      analyze.type='button';analyze.textContent='終音で設定';analyze.disabled=busy;analyze.className='key-single-scan';
+      analyze.onclick=()=>scan(false,song);
+      const controls=document.createElement('div');controls.className='key-row-controls';controls.append(select,analyze);
+      row.append(name, controls);
       fragment.append(row);
     }
     $('rows').replaceChildren(fragment);
@@ -100,7 +106,7 @@
       : '全曲のキーを終音で一括設定（1回限り）';
     $('save').disabled = locked || !dirty.size;
     $('stop').disabled = !canStop;
-    for (const select of $('rows').querySelectorAll('select')) select.disabled = locked;
+    for (const select of $('rows').querySelectorAll('select, button')) select.disabled = locked;
   }
 
   $('login').onsubmit = async event => {
@@ -126,7 +132,7 @@
     status('処理中の曲が終わったところで中止します。');
   };
 
-  async function scan(allSongs = false) {
+  async function scan(allSongs = false, target = null) {
     if (busy || (allSongs && endingRunCompleted)) return;
     if (!OuenkaCreatorPassword.unlocked()) {
       status('作成者の認証期限が切れました。ページを開き直してください。');
@@ -136,7 +142,9 @@
       status('全曲の一括設定を実行する前に、手動変更を保存してください。');
       return;
     }
-    const pending = allSongs ? songs : songs.filter(song => !hasRegisteredKey(song) && !dirty.has(song.id));
+    if(target&&dirty.has(target.id)){status('先に手動変更を保存してください。');return;}
+    if(target&&hasRegisteredKey(target)&&!confirm(target.player_name+' のキーを再生用音源の終音から再設定しますか？'))return;
+    const pending = target?[target]:allSongs ? songs : songs.filter(song => !hasRegisteredKey(song) && !dirty.has(song.id));
     if (!pending.length) {
       status('一括登録の対象曲はありません。');
       return;
@@ -174,12 +182,11 @@
         status(`${++checked}/${pending.length} ${song.player_name} を解析中（保存済み ${saved}曲）`);
         try {
           const result = await OuenkaKeys.analyze(song, context);
+          candidates.set(song.id,result);
           if (result.key === 'unknown') {
-            candidates.set(song.id, result);
             uncertain++;
           } else {
-            candidates.delete(song.id);
-            if (allSongs && result.key === song.musical_key) unchanged++;
+            if (result.key === song.musical_key) unchanged++;
             else batch.push({song, key: result.key});
           }
         } catch {
