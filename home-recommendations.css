@@ -17,3 +17,5 @@ html body #homeRecommendations :is(#homeRecommendationMore,#homeRecommendationMe
 html body #homeRecommendations #homeRecommendationMore{background:#fff!important;color:#385673!important;border:1px solid #ccd9e7!important}
 #homeRecommendations [hidden]{display:none!important}
 @media(min-width:760px){#homeRecommendations .recommendation-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#homeRecommendations .recommendation-row{padding:12px 14px}}
+/* Compact iPads (including iPad mini portrait) still have room for a 2×2 preview. */
+@media(min-width:720px) and (max-width:759px){#homeRecommendations.recommendation-tablet .recommendation-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}#homeRecommendations.recommendation-tablet .recommendation-row{padding:12px 14px}}
