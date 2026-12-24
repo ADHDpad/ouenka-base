@@ -84,7 +84,7 @@ $('quizStart').onclick=async()=>{
  if(kind!=='blank'&&!direct&&groups.length<choiceCount){$('quizBest').textContent=choiceCount+'択には異なる選手が'+choiceCount+'人分必要です。球団・対象を広げるか、選択肢を減らしてください。';return}
  const blankPool=kind==='blank'?window.OuenkaBlankQuiz.pool(eligible):null;
  let questions=[];
- const order=shuffled(groups);
+ const order=shuffled(groups),choiceRotation=window.OuenkaQuizRules.createChoiceRotation();
  let chordLengths;
  if(kind==='chord'){
   quizPreparing=true;$('quizStart').disabled=true;$('quizBest').textContent='伴奏音源から小節数を確認中…';
@@ -108,9 +108,9 @@ $('quizStart').onclick=async()=>{
     questions.push({...song,quizAlternatives:[],quizSearchPool:pool});
     break;
    }
-   const alternatives=window.OuenkaQuizRules.audioAlternatives(song,pool,choiceCount-1,{matchTempo:true});if(alternatives.length===choiceCount-1){questions.push({...song,quizAlternatives:alternatives});break}continue}
-   const problem=window.OuenkaQuizRules.lyricsQuestion(song,eligible,$('quizLyricLines').value,{minAlternatives:direct?0:choiceCount-1});
-   if(problem){questions.push({...song,quizPrompt:problem.prompt,quizFragment:problem.fragment,quizAcceptedNames:problem.acceptedNames,quizLines:problem.lines,quizLyricStart:problem.offset,quizVisibleLines:problem.count,quizAlternatives:problem.alternatives});break}
+   const alternatives=window.OuenkaQuizRules.audioAlternatives(song,pool,choiceCount-1,{matchTempo:true,choiceRotation});if(alternatives.length===choiceCount-1){choiceRotation.record([song,...alternatives]);questions.push({...song,quizAlternatives:alternatives});break}continue}
+   const problem=window.OuenkaQuizRules.lyricsQuestion(song,eligible,$('quizLyricLines').value,{minAlternatives:direct?0:choiceCount-1,choiceRotation});
+   if(problem){if(!direct)choiceRotation.record([song,...problem.alternatives]);questions.push({...song,quizPrompt:problem.prompt,quizFragment:problem.fragment,quizAcceptedNames:problem.acceptedNames,quizLines:problem.lines,quizLyricStart:problem.offset,quizVisibleLines:problem.count,quizAlternatives:problem.alternatives});break}
   }
   if(questions.length>=Number($('quizQuestionCount').value)+(kind==='audio'?20:0))break;
  }
@@ -118,7 +118,7 @@ $('quizStart').onclick=async()=>{
  if(!questions.length&&kind==='chord'){$('quizBest').textContent='小節数を確認できる出題曲と回答候補が不足しています。球団・対象を広げるか、選択肢を減らしてください。';return;}
  if(!questions.length){$('quizBest').textContent=(direct?'出題できる問題がありません。':choiceCount+'択を作れる問題がありません。')+ '同じ流用元・同じ歌詞の候補を除いて出題するため、選択肢を減らすか対象を広げてください。';return}
  const reserve=questions.splice(Number($('quizQuestionCount').value));
- quiz={questions,reserve,kind,choiceCount,direct,history:[],pool:groups.map(v=>v[0]),at:0,score:0,correctCount:0,answered:false,unit:'bars',bars:1,seconds:Number($('quizSeconds').value),excerpt:$('quizExcerpt').value,startBar:Number($('quizStartBar').value),random:$('quizExcerpt').value==='random',bestKey:bestKey(),start:null};
+ quiz={id:Date.now()+':'+Math.random(),questions,reserve,kind,choiceCount,direct,history:[],pool:groups.map(v=>v[0]),at:0,score:0,correctCount:0,answered:false,unit:'bars',bars:1,seconds:Number($('quizSeconds').value),excerpt:$('quizExcerpt').value,startBar:Number($('quizStartBar').value),random:$('quizExcerpt').value==='random',bestKey:bestKey(),start:null};
  $('quizHub').hidden=true;$('quizSetup').hidden=true;document.body.dataset.quizStage='playing';$('quizGame').hidden=false;$('quizResult').hidden=true;nextQuestion();$('quizGame').scrollIntoView?.({behavior:'smooth',block:'start'});
 };
 function syncMoreAudio(){if(!quiz)return;const b=$('quizMoreAudio'),max=quiz.playedExcerpt?.maxBars; b.hidden=quiz.kind!=='audio'||quiz.answered; b.disabled=!!quiz.hearing||!quiz.playedExcerpt||Number.isFinite(max)&&quiz.revealedBars>=max;b.textContent='＋ 1小節追加して再生（正解で'+Math.max(0,4-quiz.revealedBars)+'点）'}
@@ -153,6 +153,7 @@ function nextQuestion(){
  quiz.answered=false;quiz.hearing=false;quiz.revealedBars=1;quiz.start=null;quiz.playedExcerpt=null;$('quizChoices').hidden=!!quiz.direct;$('quizSearchAnswer').hidden=!quiz.direct;$('quizAnswerQuery').value='';$('quizAnswerQuery').disabled=false;$('quizAnswerCandidates').replaceChildren();$('quizFeedback').hidden=true;$('quizListeningScene').hidden=['lyrics','blank'].includes(quiz.kind);updateQuizProgress();$('quizAnswer').textContent='';$('quizNext').hidden=true;$('quizAnswerPlay').hidden=true;$('quizQuestionReview').hidden=true;$('quizQuestionReview').disabled=false;$('quizReviewStop').hidden=true;$('quizReviewStatus').hidden=true;$('quizReviewStatus').textContent='';$('quizReplay').disabled=false;$('quizSkip').disabled=false;$('quizListenStatus').textContent='';$('audioStatus').textContent='';
  $('quizProgress').textContent='第 '+(quiz.at+1)+' 問 / '+quiz.questions.length;$('quizScore').textContent=quizScoreLabel();
  const correct=quiz.questions[quiz.at];quiz.rotation=quiz.kind==='audio'&&quiz.random?window.OuenkaQuizRules.nextExcerptRotation(correct):{};$('quizBlankSong').hidden=quiz.kind!=='blank';$('quizBlankSong').textContent=quiz.kind==='blank'?correct.name+' ／ '+correct.team:'';const wrong=correct.quizAlternatives,options=shuffled([quiz.kind==='blank'?{name:correct.quizBlankAnswer}:correct,...wrong]);
+ if(!quiz.direct&&quiz.kind!=='blank')window.OuenkaQuizRules.recordChoiceExposure('solo:'+quiz.id+':'+quiz.at+':'+nameKey(correct.name),options);
  const lyricQuestion=quiz.kind==='lyrics';
  $('quizLyricActions').hidden=!lyricQuestion;
  $('quizAudioActions').hidden=lyricQuestion;
