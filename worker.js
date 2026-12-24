@@ -1,4 +1,4 @@
-const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys-buzz-option-20261218";
+const WORKER_BUILD = "lineup-popular-filtered-20261014-r6-favorites-share-r136-quiz-room-r164-short-share-r240-favorites-r296-quiz-settings-r366-access-20261126-swap-records-20261204-usage-completion-bulk-share-number-history-team-year-musical-keys-buzz-option-20261218-round-hint-20261224";
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
@@ -1159,14 +1159,15 @@ async function handleQuizRoom(request,env){
   const now=Date.now(),name=String(body.name||'').trim().slice(0,20);
   const cleanSong=s=>({name:String(s?.name||'').slice(0,120),team:String(s?.team||'').slice(0,120),productionNumber:String(s?.productionNumber||'1').slice(0,10)});
   const answerKey=value=>String(value||'').normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96)).replace(/[\s・･]/g,'');
-  const hintLevel=(room,id)=>room.hints?.[id]||1;
+  // A hint is valid only for the question that recorded it.
+  const hintLevel=(room,id)=>room.hintAt===room.at?room.hints?.[id]||1:1;
   const correctAnswer=(room,answer)=>!!answer&&(answer.correct??(answer.choice===room.questions[room.at].correct));
   const view=(room,token)=>{
    const me=room.members.find(m=>m.token===token);if(!me)fail('参加情報が無効です。もう一度参加してください。',403);
    const q=room.questions[room.at],revealed=room.stage==='reveal'||room.stage==='finished',buzz=room.settings.buzz===true;
    return {ok:true,code:room.code,stage:room.stage,at:room.at,total:room.questions.length,expires:room.expires,host:me.id===room.host,me:me.id,settings:room.settings,endedEarly:!!room.endedEarly,
     members:room.members.map(m=>({id:m.id,name:m.name,score:m.score,answered:!!room.answers[m.id],choice:revealed?room.answers[m.id]?.choice:undefined,correct:revealed?!!correctAnswer(room,room.answers[m.id]):undefined,...(buzz?{buzzed:Number.isInteger(room.buzzes?.[m.id]),buzzMs:revealed||m.id===me.id?room.buzzes?.[m.id]??null:undefined,awarded:revealed?room.answers[m.id]?.awarded??0:undefined}:{})})),
-    hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:!buzz&&hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,randomCycle:q.randomCycle,correct:revealed?q.correct:undefined}:null};
+    hintAt:room.at,hintLevel:hintLevel(room,me.id),question:room.stage!=='lobby'&&q?{song:q.song,basePrompt:q.hints?.[0]?.prompt??q.prompt,prompt:q.hints?.[hintLevel(room,me.id)-1]?.prompt??q.prompt,lyricLines:q.lyricLines??room.settings.lyricLines,canExtendLyrics:!buzz&&hintLevel(room,me.id)<(q.hints?.length||0),choices:room.settings.answerMode==='search'?[]:q.choices,answerName:revealed?q.choices[q.correct]:undefined,randomValue:q.randomValue,randomCycle:q.randomCycle,correct:revealed?q.correct:undefined}:null};
   };
   if(url.pathname===base){
    if(!name)fail('参加名を入力してください。');
@@ -1199,7 +1200,7 @@ async function handleQuizRoom(request,env){
    await env.DB.prepare('DELETE FROM quiz_rooms WHERE expires <= ?').bind(now).run();
    for(let i=0;i<5;i++){
     const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',bytes=crypto.getRandomValues(new Uint8Array(8)),code=Array.from(bytes,b=>alphabet[b&31]).join(''),token=crypto.randomUUID(),id=crypto.randomUUID(),expires=now+7200000;
-    const room={code,host:id,expires,stage:'lobby',at:0,settings,questions,members:[{id,token,name,score:0}],answers:{},hints:{},buzzes:{}};
+    const room={code,host:id,expires,stage:'lobby',at:0,settings,questions,members:[{id,token,name,score:0}],answers:{},hints:{},hintAt:0,buzzes:{}};
     const result=await env.DB.prepare('INSERT OR IGNORE INTO quiz_rooms (code,data,revision,expires) VALUES (?,?,0,?)').bind(code,JSON.stringify(room),expires).run();
     if(result.meta?.changes)return reply({...view(room,token),token},201);
    }fail('ルームを作成できませんでした。もう一度お試しください。',503);
@@ -1217,9 +1218,10 @@ async function handleQuizRoom(request,env){
    // 操作した問題番号を照合し、再送・連打で次の問題を飛ばさない。
    if(['buzz','answer','hint','reveal','next'].includes(action)&&body.at!==room.at)fail('問題が進みました。画面を更新します。',409);
    const reveal=()=>{if(room.stage!=='question')return;if(room.settings.buzz){const fastest=Math.min(Infinity,...room.members.filter(m=>correctAnswer(room,room.answers[m.id])&&Number.isInteger(room.buzzes?.[m.id])).map(m=>room.buzzes[m.id]));for(const m of room.members){const answer=room.answers[m.id];if(!answer)continue;answer.awarded=correctAnswer(room,answer)&&Number.isInteger(fastest)&&room.buzzes?.[m.id]===fastest?1:0;m.score+=answer.awarded;}}else{for(const m of room.members){const answer=room.answers[m.id];if(correctAnswer(room,answer))m.score+=answer.points??1;}}room.stage='reveal'};
-   if(action==='start'){if(room.stage!=='lobby')return reply(view(room,token));if(room.members.length<(room.settings.buzz?1:2))fail('2人以上集まってから開始してください。');room.stage='question'}
+   if(action==='start'){if(room.stage!=='lobby')return reply(view(room,token));if(room.members.length<(room.settings.buzz?1:2))fail('2人以上集まってから開始してください。');room.hints={};room.hintAt=room.at;room.stage='question'}
    if(action==='buzz'){if(!room.settings.buzz)fail('早押しクイズのルームではありません。');if(room.stage!=='question'||room.answers[me.id])return reply(view(room,token));const ms=body.elapsedMs;if(!Number.isInteger(ms)||ms<0||ms>7200000)fail('タイムを確認してください。');room.buzzes??={};if(!Number.isInteger(room.buzzes[me.id]))room.buzzes[me.id]=ms;}
    if((action==='hint'||action==='answer')&&room.stage==='question'&&!room.answers[me.id]){
+    if(room.hintAt!==room.at){room.hints={};room.hintAt=room.at;}
     const q=room.questions[room.at],level=hintLevel(room,me.id),modern=room.settings.version===2;
     if(action==='hint'){
      const limit=room.settings.kind==='lyrics'?q.hints?.length||0:room.settings.kind==='audio'?128:0;
@@ -1237,7 +1239,7 @@ async function handleQuizRoom(request,env){
     }
    }
    if(action==='reveal')reveal();
-   if(action==='next'&&room.stage==='reveal'){if(room.at+1===room.questions.length)room.stage='finished';else{room.at++;room.answers={};room.hints={};room.buzzes={};room.stage='question'}}
+   if(action==='next'&&room.stage==='reveal'){if(room.at+1===room.questions.length)room.stage='finished';else{room.at++;room.answers={};room.hints={};room.hintAt=room.at;room.buzzes={};room.stage='question'}}
    if(action==='leave'){
     if(me.id===room.host){room.endedEarly=room.stage!=='finished';room.stage='finished'}else{room.members=room.members.filter(m=>m.id!==me.id);delete room.answers[me.id];if(room.buzzes)delete room.buzzes[me.id];if(room.stage==='question'&&room.members.every(m=>room.answers[m.id]))reveal()}
    }

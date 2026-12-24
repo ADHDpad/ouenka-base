@@ -9,6 +9,32 @@
  function clockId(data){return data.code+':'+data.expires+':'+data.at;}
  function saveBuzzClock(){if(!current?.settings?.buzz||practice)return;try{sessionStorage.setItem(buzzClockKey,JSON.stringify({id:clockId(current),start:buzzStartedAt===null?null:performance.timeOrigin+buzzStartedAt,elapsed:buzzLocalElapsed}));}catch{}}
  function restoreBuzzClock(data){buzzStartedAt=null;buzzLocalElapsed=null;if(practice||!data.settings?.buzz||data.stage!=='question')return;try{const saved=JSON.parse(sessionStorage.getItem(buzzClockKey)||'null');if(saved?.id===clockId(data)){if(Number.isFinite(saved.start))buzzStartedAt=saved.start-performance.timeOrigin;if(Number.isInteger(saved.elapsed))buzzLocalElapsed=saved.elapsed;}}catch{}}
+ // Keep the player's hint level scoped to a single question, even if an
+ // older deployed Worker returns the previous round's level.
+ const hintStorageKey='ouenka_quiz_round_hint_v2';
+ let roundHint={id:null,level:1};
+ const hintId=data=>data?.question&&data.code+':'+data.expires+':'+data.me+':'+data.at;
+ function scopeHint(data,ack=null){
+  const id=hintId(data);
+  if(!id||data.settings.version!==2||data.settings.buzz||!['audio','lyrics'].includes(data.settings.kind)){
+   roundHint={id:null,level:1};return data;
+  }
+  const incoming=Math.max(1,Math.min(128,Math.floor(Number(data.serverHintLevel??data.hintLevel)||1)));
+  if(roundHint.id!==id){
+   roundHint={id,level:1};
+   try{const saved=JSON.parse(sessionStorage.getItem(hintStorageKey)||'null');if(saved?.id===id&&Number.isInteger(saved.level))roundHint.level=Math.max(1,Math.min(128,saved.level));}catch{}
+  }
+  // New server versions explicitly identify the question that owns its hints.
+  // With old servers only an acknowledgement of our own add action advances
+  // the local level; polling cannot carry a previous question's hints forward.
+  if(data.hintAt===data.at)roundHint.level=incoming;
+  else if(ack?.id===id&&Number.isInteger(ack.level)&&incoming>=ack.level)
+   roundHint.level=Math.max(roundHint.level,ack.level);
+  try{sessionStorage.setItem(hintStorageKey,JSON.stringify(roundHint));}catch{}
+  const incompatible=data.hintAt!==data.at&&incoming!==roundHint.level;
+  const question=roundHint.level===1&&typeof data.question.basePrompt==='string'?{...data.question,prompt:data.question.basePrompt}:data.question;
+  return {...data,question,hintLevel:roundHint.level,hintMismatch:incompatible,serverHintLevel:incoming};
+ }
  const status=text=>{$('roomStatus').textContent=text};
  try{session=JSON.parse(sessionStorage.getItem('ouenka_quiz_room_v1')||'null');if(!/^[A-Z2-9]{8}$/.test(session?.code)||!session?.token)session=null}catch{}
  function persist(){try{if(session)sessionStorage.setItem('ouenka_quiz_room_v1',JSON.stringify(session));else sessionStorage.removeItem('ouenka_quiz_room_v1')}catch{}}
@@ -136,12 +162,13 @@
   const matches=query?(catalog||[]).filter(song=>{const id=key(song.name);if(seen.has(id)||!key(song.name+' '+(song.reading||'')).includes(query))return false;seen.add(id);return true}).slice(0,20):[];
   $('roomAnswerCandidates').replaceChildren(...matches.map(song=>{const b=document.createElement('button');b.type='button';b.className='secondary quiz-search-candidate';b.textContent=song.name;b.onclick=()=>submitAnswer({answer:song.name});return b}));
  }
- function render(data){current=data;$('roomSetup').hidden=true;$('roomBattle').hidden=false;$('roomDisplayCode').textContent=data.code;$('roomCodeBar').hidden=!!data.practice;$('roomHostActions').hidden=!data.host;renderBuzzHistory();
+ function render(data,ack=null){data=scopeHint(data,ack);current=data;$('roomSetup').hidden=true;$('roomBattle').hidden=false;$('roomDisplayCode').textContent=data.code;$('roomCodeBar').hidden=!!data.practice;$('roomHostActions').hidden=!data.host;renderBuzzHistory();
   $('roomLeave').textContent=data.practice?'練習を終了':data.host?'ルームを終了して退出':'ルームから退出';$('roomStart').hidden=data.stage!=='lobby';$('roomStart').disabled=data.members.length<(data.settings.buzz?1:2);$('roomReveal').hidden=data.stage!=='question';$('roomNext').hidden=data.stage!=='reveal';$('roomNext').textContent=data.at+1===data.total?'最終結果を見る':'次の問題へ';
   $('roomPhase').textContent=data.stage==='lobby'?(data.host?'参加者が集まったら「対戦を開始」を押してください。':'ホストの開始を待っています。'):data.stage==='question'?'回答済み '+data.members.filter(m=>m.answered).length+' / '+data.members.length+'人':data.stage==='reveal'?'正解発表！ ホストの操作で次へ進みます。':(data.endedEarly?'ホストが退出したため、対戦を終了しました。':(data.practice?'練習終了！':'対戦終了！'));
   $('roomQuestion').hidden=data.stage==='lobby'||data.stage==='finished';$('roomRankingTitle').textContent=data.stage==='lobby'?'参加メンバー':data.stage==='finished'?(data.practice?'練習結果':'最終ランキング'):(data.practice?'現在の得点':'現在の順位');
   const sorted=[...data.members].sort((a,b)=>b.score-a.score);let rank=0,previous=-1;$('roomMembers').replaceChildren(...sorted.map((m,i)=>{if(m.score!==previous){rank=i+1;previous=m.score}const li=document.createElement('li'),name=document.createElement('span'),score=document.createElement('strong');name.textContent=(data.stage==='lobby'?'':rank+'位 ')+m.name+(m.id===data.me?'（あなた）':'');score.textContent=data.stage==='lobby'?'参加中':m.score+'点'+(data.stage==='question'?(m.answered?' ✓':data.settings.buzz&&m.buzzed?' 早押し済':' 回答中'):data.stage==='reveal'&&data.settings.buzz?' ／ '+formatBuzz(m.buzzMs)+(m.awarded?' ＋1点':''):'');li.append(name,score);if(m.id===data.me)li.classList.add('mine');return li}));
-  const questionKey=data.code+':'+data.at+':',qkey=questionKey+data.stage;if(lastQuestion!==qkey){const keepExcerpt=data.stage==='reveal'&&lastQuestion===questionKey+'question';stop();if(!keepExcerpt)played=null;lastQuestion=qkey;restoreBuzzClock(data);$('roomFeedback').textContent='';$('roomAnswerQuery').value='';$('roomAnswerCandidates').replaceChildren()}
+  const questionKey=data.code+':'+data.expires+':'+data.at+':',qkey=questionKey+data.stage;if(lastQuestion!==qkey){const keepExcerpt=data.stage==='reveal'&&lastQuestion===questionKey+'question';stop();if(!keepExcerpt)played=null;lastQuestion=qkey;restoreBuzzClock(data);$('roomFeedback').textContent='';$('roomAnswerQuery').value='';$('roomAnswerCandidates').replaceChildren()}
+  $('roomHintWarning').hidden=!data.hintMismatch||data.stage==='lobby'||data.stage==='finished';
   if(data.stage==='lobby'||data.stage==='finished')return;
   const q=data.question,me=data.members.find(m=>m.id===data.me),revealed=data.stage==='reveal';
   const blocked=busy||me.answered||revealed,kind=data.settings.kind,search=data.settings.answerMode==='search',modern=data.settings.version===2,early=data.settings.buzz===true,answerUnlocked=!early||Number.isInteger(me.buzzMs);
@@ -171,7 +198,7 @@
   if(revealed&&correct&&!data.practice){try{if(!window.OuenkaSongbook?.get(q.song).quizCorrect)window.OuenkaSongbook?.set(q.song,'quizCorrect',true)}catch(e){console.warn('クイズの記録を保存できませんでした',e)}}
   if(revealed)$('roomFeedback').textContent=(correct?'正解！':!me.answered||me.choice===-1?'未回答でした。':'今回は不正解。')+'\n正解：'+(q.answerName||q.choices[q.correct])+(early?'\n早押し：'+formatBuzz(me.buzzMs)+' ／ '+(me.awarded?'＋1点':'+0点'):'');else if(me.answered)$('roomFeedback').textContent='回答を送信しました。ほかの参加者を待っています。';
  }
- async function act(action,extra={}){if(busy||!session)return;busy=true;if(action==='answer')stop();const id=++seq;try{const data=await request('/'+session.code+'/'+action,{token:session.token,at:current?.at,...extra});if(id>=applied){applied=id;render(data)}status('')}catch(error){status(error.message);if(error.status===409)refresh()}finally{busy=false;if(current)render(current)}}
+ async function act(action,extra={}){if(busy||!session)return;busy=true;if(action==='answer')stop();const id=++seq,ack=action==='hint'?{id:hintId(current),level:extra.level}:null;try{const data=await request('/'+session.code+'/'+action,{token:session.token,at:current?.at,...extra});if(id>=applied){applied=id;render(data,ack)}status('')}catch(error){status(error.message);if(error.status===409)refresh()}finally{busy=false;if(current)render(current)}}
  async function refresh(){if(practice||!session||polling||busy||leaving||document.hidden)return;polling=true;const id=++seq;try{const data=await request('/'+session.code+'/state',{token:session.token});if(id>=applied&&!leaving){applied=id;render(data);status('')}}catch(error){status(error.message+' 再接続を試みています。');if(error.status===403||error.status===404){session=null;persist();current=null;stop();$('roomSetup').hidden=false;$('roomBattle').hidden=true}}finally{polling=false}}
  async function enter(create,practiceMode=false){if(busy)return;const name=$('roomName').value.trim()||(practiceMode?'あなた':'');if(!name){status('参加名を入力してください。');$('roomName').focus();return}busy=true;$('roomJoin').disabled=$('roomCreate').disabled=$('roomPractice').disabled=true;status(create?'問題を準備しています…':'ルームに参加しています…');const id=++seq;
   try{let data;if(create){await loadCatalog();const config=settings();const directory=await window.OuenkaNpbDirectory?.load().catch(()=>[])||[];window.OuenkaQuizRules.setPlayerNames([...catalog,...directory]);const questions=await buildQuestions(config);if(practiceMode){if(!config.buzz)throw Error('早押しで対戦するにチェックを入れてください。');data=startPractice(name,config,questions);}else{data=await request('',{name,questions,settings:config});if(data.settings.version!==2||data.settings.kind!==config.kind||config.buzz&&!data.settings.buzz)throw Error('対戦サービスの更新が必要です。新しいworker.jsを公開してください。')}}else{const code=$('roomCode').value.normalize('NFKC').toUpperCase().replace(/[\s-]/g,'');if(!/^[A-Z2-9]{8}$/.test(code))throw Error('参加コードは8文字で入力してください。');data=await request('/'+code+'/join',{name,...(session?.code===code?{token:session.token}:{})})}session={code:data.code,token:data.token};if(!practice)persist();applied=id;render(data);status('')}
@@ -207,6 +234,7 @@
  $('roomCopy').onclick=async()=>{try{await navigator.clipboard.writeText(session.code);status('参加コードをコピーしました。')}catch{status('参加コード：'+session.code+' を伝えてください。')}};
  async function listen(extend=false){
   if(!current||current.stage!=='question'||hearing||busy||current.members.find(m=>m.id===current.me)?.answered)return;
+  if(extend&&!played)return;
   const token=++audioEpoch,question=current.question,settings=current.settings;
   const level=(current.hintLevel||1)+(extend?1:0);
   if(settings.buzz&&(buzzStartedAt!==null||buzzLocalElapsed!==null||Number.isInteger(meOf(current)?.buzzMs)))return;
@@ -242,7 +270,7 @@
  $('roomListen').onclick=()=>current?.stage==='reveal'?reviewExcerpt():listen();
  $('roomMoreAudio').onclick=()=>listen(true);
  $('roomStop').onclick=()=>{stop();if(current)render(current)};
- $('roomLeave').onclick=async()=>{if(busy||!session)return;busy=true;leaving=true;try{await request('/'+session.code+'/leave',{token:session.token});session=null;practice=null;persist();current=null;lastQuestion='';buzzStartedAt=buzzLocalElapsed=null;stop();$('roomBattle').hidden=true;$('roomSetup').hidden=false;status('退出しました。')}catch(error){status(error.message)}finally{busy=false;leaving=false}};
+ $('roomLeave').onclick=async()=>{if(busy||!session)return;busy=true;leaving=true;try{await request('/'+session.code+'/leave',{token:session.token});session=null;practice=null;persist();current=null;lastQuestion='';roundHint={id:null,level:1};try{sessionStorage.removeItem(hintStorageKey)}catch{}buzzStartedAt=buzzLocalElapsed=null;stop();$('roomBattle').hidden=true;$('roomSetup').hidden=false;status('退出しました。')}catch(error){status(error.message)}finally{busy=false;leaving=false}};
  window.addEventListener('pagehide',stop);document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});setInterval(refresh,2500);setInterval(updateBuzz,31);
  if(session){$('roomSetup').hidden=true;status('ルームに再接続しています…');refresh()}loadCatalog().catch(error=>status(error.message));
 })();
