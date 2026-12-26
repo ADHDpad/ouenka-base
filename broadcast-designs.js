@@ -119,6 +119,10 @@
   ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
   lines.forEach((line,i)=>text(ctx,line,align==='center'?x+w/2:align==='right'?x+w:x,top+size+i*leading,size,color,w,{...style,align}));ctx.restore();
  }
+ function moveGroup(ctx,p,group){
+  const offset=p.illustrationLayout?.[group]||{},value=axis=>{const n=Number(offset[axis]);return Number.isFinite(n)?Math.max(-600,Math.min(600,n)):0};
+  ctx.save();ctx.translate(value('x'),value('y'));
+ }
  function drawCard(ctx,p,design,options={}){
   const t=theme(options),light=design.endsWith('6'),noPhoto=design.startsWith('none-')||p.photoEnabled===false;
   const ink=light?'#000000':'#ffffff',accentInk=light?'#000000':mix(t.accent,'#ffffff',.35);
@@ -136,31 +140,31 @@
   }
   let left=light?52:560,right=light?744:1220;
   if(noPhoto){left=88;right=1192;if(light){poly(ctx,[[1090,0],[1170,0],[930,H],[850,H]],mix(t.color,'#ffffff',.84))}}
-  else photo(ctx,p,playerPhotoRect(light?'right':'left'),t,options.image,options.credit);
+  else {moveGroup(ctx,p,'photo');photo(ctx,p,playerPhotoRect(light?'right':'left'),t,options.image,options.credit);ctx.restore()}
   const width=right-left,yearLabel=careerHighYearLabel(p);
   if(!light&&!noPhoto){
    const jersey=identity(p);const nameLeft=jersey!==''?left+208:left;
-   if(jersey!=='')text(ctx,jersey,left,267,144,accentInk,185,{weight:900,italic:true});
-   text(ctx,position(p,options.showBattingOrder),nameLeft,138,Math.min(36,Number(options.fontSizes?.order)||36),ink,right-nameLeft,{...fontStyle(options,'order'),shadow:false});
-   text(ctx,p.name,nameLeft,256,Number(options.fontSizes?.name)||100,ink,right-nameLeft,{...fontStyle(options,'name'),band:[158,280]});
+   moveGroup(ctx,p,'name');if(jersey!=='')text(ctx,jersey,left,267,144,accentInk,185,{weight:900,italic:true});ctx.restore();
+   moveGroup(ctx,p,'order');text(ctx,position(p,options.showBattingOrder),nameLeft,138,Math.min(36,Number(options.fontSizes?.order)||36),ink,right-nameLeft,{...fontStyle(options,'order'),shadow:false});ctx.restore();
+   moveGroup(ctx,p,'name');text(ctx,p.name,nameLeft,256,Number(options.fontSizes?.name)||100,ink,right-nameLeft,{...fontStyle(options,'name'),band:[158,280]});ctx.restore();
    
-   rule(ctx,left,312,width,t.line,2);rule(ctx,left,347,3,t.line,286);rule(ctx,left+181,347,2,t.line,286);
+   rule(ctx,left,312,width,t.line,2);moveGroup(ctx,p,'stats');rule(ctx,left,347,3,t.line,286);rule(ctx,left+181,347,2,t.line,286);
    const fields=options.fields||[['avg','打率'],['hr','本塁打'],['rbi','打点'],['sb','盗塁'],['ops','OPS']];
    fields.forEach(([key,label],i)=>{const y=380+i*57;text(ctx,label,left+15,y,20,'#d6e7f7',147,fontStyle(options,'stats'));text(ctx,String(p[key]??'').trim()||'—',left+160,y+1,Math.min(31,Number(options.fontSizes?.stats)||31),'#ffffff',95,{...fontStyle(options,'stats'),align:'right'})});
-   if(yearLabel)text(ctx,yearLabel,left+168,649,18,ink,160,{...fontStyle(options,'stats'),align:'right'});
-   lyrics(ctx,p,[left+208,352,width-214,280],ink,options);
+   if(yearLabel)text(ctx,yearLabel,left+168,649,18,ink,160,{...fontStyle(options,'stats'),align:'right'});ctx.restore();
+   moveGroup(ctx,p,'lyrics');lyrics(ctx,p,[left+208,352,width-214,280],ink,options);ctx.restore();
    ctx.restore();return;
   }
-  text(ctx,position(p,options.showBattingOrder),right,124,Math.min(40,Number(options.fontSizes?.order)||40),ink,width*.65,{...fontStyle(options,'order'),align:'right',shadow:false});
-  const jersey=identity(p);if(jersey!=='')text(ctx,jersey,left,148,64,light?'#000000':accentInk,width*.3,{weight:900});
-  text(ctx,p.name,left,252,Number(options.fontSizes?.name)||100,ink,width,{...fontStyle(options,'name'),shadow:options.shadows?.name,band:[158,280]});
+  moveGroup(ctx,p,'order');text(ctx,position(p,options.showBattingOrder),right,124,Math.min(40,Number(options.fontSizes?.order)||40),ink,width*.65,{...fontStyle(options,'order'),align:'right',shadow:false});ctx.restore();
+  moveGroup(ctx,p,'name');const jersey=identity(p);if(jersey!=='')text(ctx,jersey,left,148,64,light?'#000000':accentInk,width*.3,{weight:900});
+  text(ctx,p.name,left,252,Number(options.fontSizes?.name)||100,ink,width,{...fontStyle(options,'name'),shadow:options.shadows?.name,band:[158,280]});ctx.restore();
   
   rule(ctx,left,302,width,t.line,3);
-  statsRows(ctx,p,left,345,width,ink,t,options);
-  if(yearLabel)text(ctx,yearLabel,right-4,415,18,ink,160,{...fontStyle(options,'stats'),align:'right'});
+  moveGroup(ctx,p,'stats');statsRows(ctx,p,left,345,width,ink,t,options);
+  if(yearLabel)text(ctx,yearLabel,right-4,415,18,ink,160,{...fontStyle(options,'stats'),align:'right'});ctx.restore();
   rule(ctx,left,yearLabel?428:412,width,light?mix(t.color,'#ffffff',.65):t.line,1);
   if(!light)rule(ctx,left,448,4,t.line,198);
-  lyrics(ctx,p,[left+(light?0:22),440,width-(light?4:26),210],ink,options);
+  moveGroup(ctx,p,'lyrics');lyrics(ctx,p,[left+(light?0:22),440,width-(light?4:26),210],ink,options);ctx.restore();
   ctx.restore();
  }
  function drawLineup(ctx,rows,options={}){
