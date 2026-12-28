@@ -30,7 +30,7 @@
  function poly(ctx,points,color){ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fill()}
  function rule(ctx,x,y,w,color,height=2){ctx.fillStyle=color;ctx.fillRect(x,y,w,height)}
  function text(ctx,value,x,y,size,color,width,opts={}){
-  value=String(value??'');ctx.save();ctx.shadowColor='transparent';ctx.textAlign=opts.align||'left';ctx.textBaseline='alphabetic';
+  value=String(value??'');color=validColor(opts.ink,color);ctx.save();ctx.shadowColor='transparent';ctx.textAlign=opts.align||'left';ctx.textBaseline='alphabetic';
   const family=opts.family||FAMILY,weight=opts.weight||800,italic=opts.italic?'italic ':'';
   ctx.font=`${italic}${weight} ${size}px ${family}`;const measured=ctx.measureText(value).width;
   let actual=measured>width?Math.max(.1,size*width/measured):size;
@@ -43,7 +43,7 @@
   ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.lineJoin='round';const strokeWidth=opts.adjustable?Math.max(0,(weight-100)/800)*actual*.025:0;
   if(strokeWidth>0)ctx.lineWidth=strokeWidth;
   function paint(tx,ty,ink){ctx.fillStyle=ink;ctx.strokeStyle=ink;if(strokeWidth>0)ctx.strokeText(value,tx,ty);ctx.fillText(value,tx,ty)}
-  if(opts.shadow)paint(x+2,y+3,'#000000');paint(x,y,color);ctx.restore();return actual;
+  if(opts.shadow&&color.toLowerCase()!=='#000000')paint(x+2,y+3,'#000000');if(opts.lightOutline&&color.toLowerCase()==='#000000'){ctx.strokeStyle='#ffffff';ctx.lineWidth=Math.max(1,actual*.055);ctx.strokeText(value,x,y);ctx.lineWidth=strokeWidth}paint(x,y,color);ctx.restore();return actual;
  }
  function identity(p){return p.jerseyNumber??p.number??p.uniformNumber??p.backNumber??''}
  function compactPosition(value){return ({SS:"遊撃手",C:"捕手","1B":"一塁手","2B":"二塁手","3B":"三塁手",LF:"左翼手",CF:"中堅手",RF:"右翼手",DH:"指名打者",P:"投手",SP:"先発",RP:"中継ぎ",CP:"抑え"})[value]||String(value||"")}
@@ -95,7 +95,7 @@
   else{text(ctx,'写真を選択',x+w/2,y+h/2,25,'#dbe8f5',w-30,{align:'center',weight:500})}
   if(credit)credit(ctx,p.photoCredit,rect);ctx.restore();drawPhotoBorder(ctx,rect,t.photoFrameWidth,t.frame,false,t.photoFrameShape);
  }
- function fontStyle(options,group){const font=options.fonts?.[group]||{};return {family:font.family||FAMILY,weight:group==='name'?(options.nameWeight||900):(font.weight||800),adjustable:true,italic:!!font.italic,shadow:!!options.shadows?.[group]}}
+ function fontStyle(options,group){const font=options.fonts?.[group]||{};return {ink:options.illustrationInks?.[group],family:font.family||FAMILY,weight:group==='name'?(options.nameWeight||900):(font.weight||800),adjustable:true,italic:!!font.italic,shadow:!!options.shadows?.[group]}}
  function careerHighYearLabel(p){
   const year=String(p.statsYear??'').trim();
   return p.statsCareerHigh===true&&/^[1-9][0-9]{3}$/.test(year)?'（'+year+'年）':'';
@@ -144,7 +144,7 @@
   const width=right-left,yearLabel=careerHighYearLabel(p);
   if(!light&&!noPhoto){
    const jersey=identity(p);const nameLeft=jersey!==''?left+208:left;
-   moveGroup(ctx,p,'name');if(jersey!=='')text(ctx,jersey,left,267,144,accentInk,185,{weight:900,italic:true});ctx.restore();
+   moveGroup(ctx,p,'name');if(jersey!=='')text(ctx,jersey,left,267,144,accentInk,185,{weight:900,italic:true,ink:options.illustrationInks?.name});ctx.restore();
    moveGroup(ctx,p,'order');text(ctx,position(p,options.showBattingOrder),nameLeft,138,Math.min(36,Number(options.fontSizes?.order)||36),ink,right-nameLeft,{...fontStyle(options,'order'),shadow:false});ctx.restore();
    moveGroup(ctx,p,'name');text(ctx,p.name,nameLeft,256,Number(options.fontSizes?.name)||100,ink,right-nameLeft,{...fontStyle(options,'name'),band:[158,280]});ctx.restore();
    
@@ -156,7 +156,7 @@
    ctx.restore();return;
   }
   moveGroup(ctx,p,'order');text(ctx,position(p,options.showBattingOrder),right,124,Math.min(40,Number(options.fontSizes?.order)||40),ink,width*.65,{...fontStyle(options,'order'),align:'right',shadow:false});ctx.restore();
-  moveGroup(ctx,p,'name');const jersey=identity(p);if(jersey!=='')text(ctx,jersey,left,148,64,light?'#000000':accentInk,width*.3,{weight:900});
+  moveGroup(ctx,p,'name');const jersey=identity(p);if(jersey!=='')text(ctx,jersey,left,148,64,light?'#000000':accentInk,width*.3,{weight:900,ink:options.illustrationInks?.name});
   text(ctx,p.name,left,252,Number(options.fontSizes?.name)||100,ink,width,{...fontStyle(options,'name'),shadow:options.shadows?.name,band:[158,280]});ctx.restore();
   
   rule(ctx,left,302,width,t.line,3);
@@ -178,13 +178,13 @@
   const slots=options.includeTenthSlot&&rows[9]?.name?10:9;
   const start=174,rowH=slots===10?49:51;
   for(let i=0;i<slots;i++){
-   const p=rows[i]||{},yy=start+i*rowH,active=Number(options.activeIndex)===i;
+   const p=rows[i]||{},yy=start+i*rowH,active=Number(options.activeIndex)===i,inks=options.illustrationRowInks?.(p)||{};
    if(active){ctx.fillStyle=light?mix(t.color,'#ffffff',.84):mix(t.dark,t.color,.55);ctx.fillRect(54,yy-4,1172,rowH-2);rule(ctx,54,yy-4,5,t.line,rowH-2)}
    const order=i===9&&/^(P|投|投手)$/i.test(p.position||'')?'投':String(i+1).padStart(2,'0');
-   if(options.showBattingOrder!==false)text(ctx,order,76,yy+33,30,light?t.color:t.line,68,{weight:900,italic:true});
+   if(options.showBattingOrder!==false)text(ctx,order,76,yy+33,30,light?t.color:t.line,68,{weight:900,italic:true,ink:inks.order});
    rule(ctx,163,yy+5,2,t.line,28);
-   text(ctx,compactPosition(p.position)||'',184,yy+31,22,light?t.color:mix(t.accent,'#ffffff',.5),180,{weight:700});
-   text(ctx,p.name||'—',390,yy+33,33,ink,options.showStats?350:760,{weight:900});if(options.showStats){const pitching=/投|P|SP|RP/i.test(p.position||'')||p.statsType==='pitching';const fields=pitching?[['wins','勝'],['losses','敗'],['era','防御率'],['whip','WHIP'],['strikeouts','奪三振']]:[['avg','打率'],['hr','本'],['rbi','打点'],['ops','OPS']];const yearLabel=careerHighYearLabel(p);text(ctx,fields.map(([k,l])=>l+' '+(p[k]===undefined||p[k]===''?'—':p[k])).join('  '),760,yy+(yearLabel?23:31),18,ink,435,{weight:600});if(yearLabel)text(ctx,yearLabel,1195,yy+40,14,ink,160,{weight:600,align:'right'})}
+   text(ctx,compactPosition(p.position)||'',184,yy+31,22,light?t.color:mix(t.accent,'#ffffff',.5),180,{weight:700,ink:inks.order});
+   text(ctx,p.name||'—',390,yy+33,33,ink,options.showStats?350:760,{weight:900,ink:inks.name});if(options.showStats){const pitching=/投|P|SP|RP/i.test(p.position||'')||p.statsType==='pitching';const fields=pitching?[['wins','勝'],['losses','敗'],['era','防御率'],['whip','WHIP'],['strikeouts','奪三振']]:[['avg','打率'],['hr','本'],['rbi','打点'],['ops','OPS']];const yearLabel=careerHighYearLabel(p);text(ctx,fields.map(([k,l])=>l+' '+(p[k]===undefined||p[k]===''?'—':p[k])).join('  '),760,yy+(yearLabel?23:31),18,ink,435,{weight:600,ink:inks.stats});if(yearLabel)text(ctx,yearLabel,1195,yy+40,14,ink,160,{weight:600,align:'right',ink:inks.stats})}
    rule(ctx,76,yy+44,1120,light?mix(t.color,'#ffffff',.83):mix(t.dark,t.accent,.3),1);
   }
   const extras=rows.slice(slots).filter(p=>p.name);
@@ -209,22 +209,22 @@
   const slots=entries.length,x0=24,y0=112,cw=1232/slots,bottom=680;
   const positions={'投手':'P','捕手':'C','一塁手':'1B','二塁手':'2B','三塁手':'3B','遊撃手':'SS','左翼手':'LF','中堅手':'CF','右翼手':'RF','指名打者':'DH','代打':'PH'};
   for(let i=0;i<slots;i++){
-   const entry=entries[i],index=entry?.index??-1,p=entry?.p||{},x=x0+i*cw,visible=shown.has(index)&&!!p.name,isActive=active===index;
+   const entry=entries[i],index=entry?.index??-1,p=entry?.p||{},x=x0+i*cw,visible=shown.has(index)&&!!p.name,isActive=active===index,inks=options.illustrationRowInks?.(p)||{};
    ctx.fillStyle='#090d12';ctx.fillRect(x,y0,cw,bottom-y0);
    // 空欄は打順と仕切りのみ。写真・背番号・名前は各曲の開始後に追加。
-   if(options.showBattingOrder!==false)text(ctx,i===9?'P':i+1,x+12,y0+47,43,'#ffffff',49,{weight:900});
+   if(options.showBattingOrder!==false)text(ctx,i===9?'P':i+1,x+12,y0+47,43,'#ffffff',49,{weight:900,ink:inks.order,lightOutline:true});
    if(visible){
     ctx.save();ctx.beginPath();ctx.rect(x+1,y0+1,cw-2,bottom-y0-2);ctx.clip();
     const progress=isActive&&options.elapsed!==undefined?Math.min(1,Math.max(0,options.elapsed)/.42):1;
     ctx.translate(0,Math.pow(1-progress,3)*24);
-    text(ctx,compactPosition(p.position)||'',x+cw-12,y0+42,19,'#ffffff',cw-72,{align:'right'});
+    text(ctx,compactPosition(p.position)||'',x+cw-12,y0+42,19,'#ffffff',cw-72,{align:'right',ink:inks.order,lightOutline:true});
     const im=options.images?.[index];
     if(p.photoEnabled!==false&&im?.complete&&im.naturalWidth)photo(ctx,p,[x+5,y0+65,cw-10,300],t,im,options.credit);
-    else{ctx.fillStyle=mix(t.color,'#080d13',.78);ctx.fillRect(x+5,y0+65,cw-10,300);text(ctx,identity(p)||(options.showBattingOrder===false?'':String(i+1)),x+cw/2,y0+250,80,mix(t.color,'#ffffff',.4),cw-20,{align:'center',weight:900})}
-    text(ctx,identity(p),x+12,y0+429,60,'#f3d993',cw-24,{weight:900});
+    else{ctx.fillStyle=mix(t.color,'#080d13',.78);ctx.fillRect(x+5,y0+65,cw-10,300);text(ctx,identity(p)||(options.showBattingOrder===false?'':String(i+1)),x+cw/2,y0+250,80,mix(t.color,'#ffffff',.4),cw-20,{align:'center',weight:900,ink:inks.name,lightOutline:true})}
+    text(ctx,identity(p),x+12,y0+429,60,'#f3d993',cw-24,{weight:900,ink:inks.name,lightOutline:true});
     const parts=String(p.name).trim().split(/[\s　]+/);
-    if(parts.length>1){text(ctx,parts[0],x+12,y0+468,24,'#ffffff',cw-24);text(ctx,parts.slice(1).join(' '),x+12,y0+501,24,'#ffffff',cw-24)}
-    else text(ctx,p.name,x+12,y0+482,27,'#ffffff',cw-24);
+    if(parts.length>1){text(ctx,parts[0],x+12,y0+468,24,'#ffffff',cw-24,{ink:inks.name,lightOutline:true});text(ctx,parts.slice(1).join(' '),x+12,y0+501,24,'#ffffff',cw-24,{ink:inks.name,lightOutline:true})}
+    else text(ctx,p.name,x+12,y0+482,27,'#ffffff',cw-24,{ink:inks.name,lightOutline:true});
     
     ctx.restore();
    }
