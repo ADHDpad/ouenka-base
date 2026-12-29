@@ -9,7 +9,8 @@
   <link rel="stylesheet" href="site-theme.css?v=20261216-song-colors">
   <link rel="stylesheet" href="shared-navigation.css?v=20261103-r331">
   <link rel="stylesheet" href="titlebar-type.css?v=20261109-r334">
-  <link rel="stylesheet" href="manual.css?v=20261113-r370">
+  <link rel="stylesheet" href="manual.css?v=20261229-picture-guide">
+  <script defer src="manual-picture-guide.js?v=20261229-r1"></script>
   <script src="site-theme.js?v=20261215-palette"></script>
   <script defer src="home-menu-icon-unify.js?v=20261215-merged"></script>
   <script defer src="shared-navigation.js?v=20261216-quick-team"></script>
@@ -18,8 +19,67 @@
 <body class="manual-page">
   <header class="manual-header"><a class="button" href="index.html">◀ ホームへ戻る</a></header>
   <main class="manual" id="manual-top">
-    <section class="manual-intro" aria-labelledby="manual-title">
+    <section class="manual-picture-guide" id="picture-guide" aria-labelledby="manual-title">
       <h1 id="manual-title">使い方マニュアル</h1>
+      <p class="manual-picture-hint" id="manual-picture-hint">目次の項目をタップして、使い方を確認できます。</p>
+      <div class="manual-picture-picker" data-manual-controls hidden>
+        <label for="manual-chapter">ページ</label>
+        <select id="manual-chapter">
+          <option value="0">00 目次</option>
+          <option value="1">01 ホーム・基本操作</option>
+          <option value="2">02 球団別応援歌</option>
+          <option value="3">03 1-9（スタメン）</option>
+          <option value="4">04 メドレー</option>
+          <option value="5">05 あなたへのおすすめ</option>
+          <option value="6">06 お気に入り</option>
+          <option value="7">07 プレイリスト</option>
+          <option value="8">08 歌詞カード</option>
+          <option value="9">09 応援歌図鑑</option>
+          <option value="10">10 応援歌クイズ</option>
+          <option value="11">11 人気ランキング</option>
+          <option value="12">12 データ分析</option>
+          <option value="13">13 打順評価</option>
+          <option value="14">14 再生操作・キー変更</option>
+          <option value="15">15 個人設定</option>
+        </select>
+      </div>
+      <nav class="manual-picture-controls" aria-label="画像マニュアルのページ移動" data-manual-controls hidden>
+        <button type="button" data-manual-step="-1" disabled>‹ 前へ</button>
+        <button type="button" data-manual-page="0">目次</button>
+        <button type="button" data-manual-step="1">次へ ›</button>
+      </nav>
+      <p class="manual-picture-status" id="manual-picture-status" role="status" aria-live="polite">目次</p>
+      <div class="manual-picture-frame" id="manual-picture-frame">
+        <img id="manual-picture" src="manual-images/00.png" width="1620" height="2520" alt="応援歌BASEの使い方マニュアル 目次" fetchpriority="high">
+        <nav class="manual-picture-hotspots" id="manual-picture-hotspots" aria-label="画像目次から章を選ぶ">
+          <a class="manual-hotspot" href="manual-images/01.png" data-manual-page="1" aria-label="01 ホーム・基本操作" style="left:2.59259%;top:14.12698%"></a>
+          <a class="manual-hotspot" href="manual-images/02.png" data-manual-page="2" aria-label="02 球団別応援歌" style="left:34.69136%;top:14.12698%"></a>
+          <a class="manual-hotspot" href="manual-images/03.png" data-manual-page="3" aria-label="03 1-9（スタメン）" style="left:66.79012%;top:14.12698%"></a>
+          <a class="manual-hotspot" href="manual-images/04.png" data-manual-page="4" aria-label="04 メドレー" style="left:2.59259%;top:28.41270%"></a>
+          <a class="manual-hotspot" href="manual-images/05.png" data-manual-page="5" aria-label="05 あなたへのおすすめ" style="left:34.69136%;top:28.41270%"></a>
+          <a class="manual-hotspot" href="manual-images/06.png" data-manual-page="6" aria-label="06 お気に入り" style="left:66.79012%;top:28.41270%"></a>
+          <a class="manual-hotspot" href="manual-images/07.png" data-manual-page="7" aria-label="07 プレイリスト" style="left:2.59259%;top:42.69841%"></a>
+          <a class="manual-hotspot" href="manual-images/08.png" data-manual-page="8" aria-label="08 歌詞カード" style="left:34.69136%;top:42.69841%"></a>
+          <a class="manual-hotspot" href="manual-images/09.png" data-manual-page="9" aria-label="09 応援歌図鑑" style="left:66.79012%;top:42.69841%"></a>
+          <a class="manual-hotspot" href="manual-images/10.png" data-manual-page="10" aria-label="10 応援歌クイズ" style="left:2.59259%;top:56.98413%"></a>
+          <a class="manual-hotspot" href="manual-images/11.png" data-manual-page="11" aria-label="11 人気ランキング" style="left:34.69136%;top:56.98413%"></a>
+          <a class="manual-hotspot" href="manual-images/12.png" data-manual-page="12" aria-label="12 データ分析" style="left:66.79012%;top:56.98413%"></a>
+          <a class="manual-hotspot" href="manual-images/13.png" data-manual-page="13" aria-label="13 打順評価" style="left:2.59259%;top:71.26984%"></a>
+          <a class="manual-hotspot" href="manual-images/14.png" data-manual-page="14" aria-label="14 再生操作・キー変更" style="left:34.69136%;top:71.26984%"></a>
+          <a class="manual-hotspot" href="manual-images/15.png" data-manual-page="15" aria-label="15 個人設定" style="left:66.79012%;top:71.26984%"></a>
+        </nav>
+      </div>
+      <p class="manual-picture-error" id="manual-picture-error" role="alert" hidden>画像を読み込めませんでした。<button type="button" id="manual-picture-retry">再読み込み</button></p>
+      <nav class="manual-picture-controls" aria-label="画像マニュアルのページ移動" data-manual-controls hidden>
+        <button type="button" data-manual-step="-1" disabled>‹ 前へ</button>
+        <button type="button" data-manual-page="0">目次</button>
+        <button type="button" data-manual-step="1">次へ ›</button>
+      </nav>
+      <div class="manual-picture-links"><a id="manual-picture-enlarge" href="manual-images/00.png" target="_blank" rel="noopener">画像を拡大</a><a href="#manual-details">詳しい操作ガイド ↓</a></div>
+    </section>
+
+    <section class="manual-intro" id="manual-details" aria-labelledby="manual-detail-title">
+      <h2 id="manual-detail-title">詳しい操作ガイド</h2>
       <p>応援歌を探す、曲をつなぐ、クイズで遊ぶ。やりたいことや、お使いの端末から操作を確認できます。</p>
       <div class="manual-actions">
         <a class="manual-primary" href="#lineup-guide">1-9を手順どおりに作る ↓</a>
