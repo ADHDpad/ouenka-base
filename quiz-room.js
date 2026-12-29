@@ -167,7 +167,26 @@
   const matches=query?(catalog||[]).filter(song=>{const id=key(song.name);if(seen.has(id)||!key(song.name+' '+(song.reading||'')).includes(query))return false;seen.add(id);return true}).slice(0,20):[];
   $('roomAnswerCandidates').replaceChildren(...matches.map(song=>{const b=document.createElement('button');b.type='button';b.className='secondary quiz-search-candidate';b.textContent=song.name;b.onclick=()=>submitAnswer({answer:song.name});return b}));
  }
- function render(data,ack=null){data=scopeHint(data,ack);current=data;$('roomSetup').hidden=true;$('roomBattle').hidden=false;$('roomDisplayCode').textContent=data.code;$('roomCodeBar').hidden=!!data.practice;$('roomHostActions').hidden=!data.host;renderBuzzHistory();
+ function recordPersonalResults(data){
+  if(data.practice||!data.me||!data.code||!data.settings)return;
+  const kind=data.settings.kind,me=meOf(data);
+  if(!me)return;
+  const results=Array.isArray(data.myResults)?data.myResults.slice():[];
+  // Compatible with an older Worker when the reveal itself is received.
+  if((data.stage==='reveal'||data.stage==='finished'&&!data.endedEarly)&&me.answered&&data.question?.song&&!results.some(r=>r.at===data.at)){
+   const correct=typeof me.correct==='boolean'?me.correct:Number.isInteger(me.choice)&&Number.isInteger(data.question.correct)?me.choice===data.question.correct:null;
+   if(correct!==null)results.push({at:data.at,song:data.question.song,correct});
+  }
+  for(const result of results.sort((a,b)=>a.at-b.at)){
+   if(!Number.isInteger(result.at)||result.at<0||result.at>=data.total||!result.song||typeof result.correct!=='boolean')continue;
+   const event='room:'+data.code+':'+data.expires+':'+result.at+':'+data.me;
+   try{
+    if(window.OuenkaStats?.quiz)window.OuenkaStats.quiz(result.song,kind,result.correct,event,result.revealedAt);
+    else window.OuenkaSongbook?.recordQuiz(result.song,kind,result.correct,event,result.revealedAt);
+   }catch(e){console.warn('本人のクイズ結果を保存できませんでした',e)}
+  }
+ }
+ function render(data,ack=null){data=scopeHint(data,ack);current=data;recordPersonalResults(data);$('roomSetup').hidden=true;$('roomBattle').hidden=false;$('roomDisplayCode').textContent=data.code;$('roomCodeBar').hidden=!!data.practice;$('roomHostActions').hidden=!data.host;renderBuzzHistory();
   $('roomLeave').textContent=data.practice?'練習を終了':data.host?'ルームを終了して退出':'ルームから退出';$('roomStart').hidden=data.stage!=='lobby';$('roomStart').disabled=data.members.length<(data.settings.buzz?1:2);$('roomReveal').hidden=data.stage!=='question';$('roomNext').hidden=data.stage!=='reveal';$('roomNext').textContent=data.at+1===data.total?'最終結果を見る':'次の問題へ';
   $('roomPhase').textContent=data.stage==='lobby'?(data.host?'参加者が集まったら「対戦を開始」を押してください。':'ホストの開始を待っています。'):data.stage==='question'?'回答済み '+data.members.filter(m=>m.answered).length+' / '+data.members.length+'人':data.stage==='reveal'?'正解発表！ ホストの操作で次へ進みます。':(data.endedEarly?'ホストが退出したため、対戦を終了しました。':(data.practice?'練習終了！':'対戦終了！'));
   $('roomQuestion').hidden=data.stage==='lobby'||data.stage==='finished';$('roomRankingTitle').textContent=data.stage==='lobby'?'参加メンバー':data.stage==='finished'?(data.practice?'練習結果':'最終ランキング'):(data.practice?'現在の得点':'現在の順位');
@@ -202,8 +221,6 @@
   if(kind==='audio'&&modern&&!early&&!blocked&&!played&&!hearing)$('roomAudioStatus').textContent=data.hintLevel+'小節：正解で'+Math.max(0,5-data.hintLevel)+'点';
   if(kind==='lyrics'&&modern&&!early&&!blocked)$('roomAudioStatus').textContent=(q.lyricLines+data.hintLevel-1)+'フレーズ表示：正解で'+Math.max(1,6-q.lyricLines-data.hintLevel)+'点';
   const correct=me.correct??(me.answered&&me.choice===q.correct);
-  if(revealed&&me.answered&&!data.practice)window.OuenkaStats?.quiz(q.song,kind,correct,'room:'+data.code+':'+data.expires+':'+data.at+':'+data.me);
-  if(revealed&&correct&&!data.practice){try{if(!window.OuenkaSongbook?.get(q.song).quizCorrect)window.OuenkaSongbook?.set(q.song,'quizCorrect',true)}catch(e){console.warn('クイズの記録を保存できませんでした',e)}}
   if(revealed)$('roomFeedback').textContent=(correct?'正解！':!me.answered||me.choice===-1?'未回答でした。':'今回は不正解。')+'\n正解：'+(q.answerName||q.choices[q.correct])+(early?'\n早押し：'+formatBuzz(me.buzzMs)+' ／ '+(me.awarded?'＋1点':'+0点'):'');else if(me.answered)$('roomFeedback').textContent='回答を送信しました。ほかの参加者を待っています。';
  }
  async function act(action,extra={}){if(busy||!session)return;busy=true;if(action==='answer')stop();const id=++seq,ack=action==='hint'?{id:hintId(current),level:extra.level}:null;if(ack?.id===roundHint.id&&Number.isInteger(ack.level)){roundHint.requested=Math.max(roundHint.requested,ack.level);storeRoundHint()}try{const data=await request('/'+session.code+'/'+action,{token:session.token,at:current?.at,...extra});if(id>=applied){applied=id;render(data,ack)}status('')}catch(error){status(error.message);if(error.status===409)refresh()}finally{busy=false;if(current)render(current)}}

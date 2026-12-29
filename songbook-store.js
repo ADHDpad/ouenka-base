@@ -4,7 +4,20 @@ const KEY='ouenkaSongbookV1';
 const key=s=>String(s.player_name??s.name??'').normalize('NFKC').trim()+'#'+String(s.production_number??s.productionNumber??'');
 function all(){try{const data=JSON.parse(localStorage.getItem(KEY)||'{}');if(!data||typeof data!=='object'||Array.isArray(data))return {};for(const r of Object.values(data))if(r&&typeof r==='object')delete r.sung;return data}catch{return {}}}
 const currentKey=s=>key(window.OuenkaStats?.currentSong(s)||s);
-function recordQuiz(s,kind,correct){if(!['lyrics','audio','chord','blank'].includes(kind))return;log({kind:'quiz',name:s.name||s.player_name,correct:!!correct});const id=currentKey(s),data=all(),old=data[id]||{};data[id]={...old,quizCorrect:!!old.quizCorrect||!!correct,quizResults:{...old.quizResults,[kind]:!!correct}};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
+function recordQuiz(s,kind,correct,event,revealedAt){
+ if(!['lyrics','audio','chord','blank'].includes(kind)||typeof correct!=='boolean')return;
+ const id=currentKey(s);if(!id.split('#')[0]||!id.split('#')[1])return;
+ const data=all(),old=data[id]||{},events=Array.isArray(old.quizRoomEvents)?old.quizRoomEvents:[];
+ if(event&&events.includes(event))return;
+ const at=Number.isFinite(revealedAt)?revealedAt:Date.now();
+ const latest=Number(old.quizResultAt?.[kind])||0;
+ const next={...old,quizCorrect:!!old.quizCorrect||correct};
+ // A reconnect may deliver an older revealed round after a newer answer.
+ if(at>=latest){next.quizResults={...old.quizResults,[kind]:correct};next.quizResultAt={...old.quizResultAt,[kind]:at}}
+ if(event)next.quizRoomEvents=[...events,event].slice(-100);
+ data[id]=next;localStorage.setItem(KEY,JSON.stringify(data));
+ log({kind:'quiz',name:s.name||s.player_name,correct});window.dispatchEvent(new Event('ouenka-songbook-change'))
+}
 function get(s){return all()[currentKey(s)]||{}}
 function set(s,field,value){if(!['heard','quizCorrect'].includes(field))throw Error('記録の種類が不正です');const id=currentKey(s);if(!id.split('#')[0]||!id.split('#')[1])return;const data=all();data[id]={...data[id],[field]:!!value};localStorage.setItem(KEY,JSON.stringify(data));window.dispatchEvent(new Event('ouenka-songbook-change'))}
 // Use the audio clock so pauses, seeking and background playback stay accurate.

@@ -155,7 +155,16 @@ window.OuenkaStats={
   localStorage.setItem('ouenkaStatsSeqV1',seq);
   send(s,'favorite',{active,seq,generation:'favorites-r296'});
  },
- quiz(s,kind,correct,event){
+ quiz(s,kind,correct,event,revealedAt){
+  // Always allow the authoritative personal result to repair the local mark,
+  // even if the aggregate event was already sent. The book deduplicates independently.
+  try{window.OuenkaSongbook?.recordQuiz(s,kind,!!correct,event,revealedAt)}catch(e){console.warn(e)}
+  if(event){
+   const seen=read('ouenkaStatsRoomSeenV1',[]);
+   if(seen.includes(event))return;
+   seen.push(event);
+   put('ouenkaStatsRoomSeenV1',seen.slice(-2000));
+  }
   if(kind==='chord'){
    try{
     const all=read(CHORDS,{}),k=key(currentSong(s)),old=all[k]||{total:0,correct:0};
@@ -163,13 +172,6 @@ window.OuenkaStats={
     put(CHORDS,all);
    }catch{}
   }
-  if(event){
-   const seen=read('ouenkaStatsRoomSeenV1',[]);
-   if(seen.includes(event))return;
-   seen.push(event);
-   put('ouenkaStatsRoomSeenV1',seen.slice(-2000));
-  }
-  try{window.OuenkaSongbook?.recordQuiz(s,kind,correct)}catch(e){console.warn(e)}
   send(s,'quiz',{kind,correct:!!correct,...(event?{event}:{})});
  },
  async load(){
