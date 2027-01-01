@@ -61,13 +61,14 @@
   if(old)old.replaceWith(info);else wrap.append(info);
  }
  function refresh(row,source={}){
-  const oldLyrics=row.dataset.lyrics||'',oldTeam=row.dataset.team||'',oldUsage=row.dataset.usageStatus||'';
+  const oldLyrics=row.dataset.lyrics||'',oldTeam=row.dataset.team||'',oldUsage=row.dataset.usageStatus||'',oldReading=row.dataset.reading||'';
   const lyric=String(source.lyrics||source.lyric||'').replace(/<br\s*\/?\s*>/gi,'\n').replace(/\\n/g,'\n');
   if(lyric)row.dataset.lyrics=lyric;
   if(source.team)row.dataset.team=source.team;
+  const reading=source.reading||source.furigana||source.kana||source.name_kana||source.player_reading;if(reading)row.dataset.reading=String(reading);
   const usage=status(source);if(usage)row.dataset.usageStatus=usage;
   card(row,{name:row.querySelector('.player-search').value,productionNumber:row.dataset.productionNumber,team:row.dataset.team,lyrics:row.dataset.lyrics,usageStatus:row.dataset.usageStatus});
-  return oldLyrics!==row.dataset.lyrics||oldTeam!==row.dataset.team||oldUsage!==(row.dataset.usageStatus||'');
+  return oldLyrics!==row.dataset.lyrics||oldTeam!==row.dataset.team||oldUsage!==(row.dataset.usageStatus||'')||oldReading!==(row.dataset.reading||'');
  }
  window.OuenkaMyRankingView={candidate,card,refresh,status,lyricOf};
 })();

@@ -17,12 +17,24 @@ test('same player can have different production numbers but exact song cannot re
  assert.throws(()=>R.insert(rows,{name:'unregistered'},2),/登録済み/);
  assert.throws(()=>R.insert(rows,row('B'),3),/順位/);
 });
-test('TOP100 only removes the former 100th when explicitly allowed',()=>{
- const rows=Array.from({length:100},(_,i)=>row('Song '+(i+1)));
- assert.throws(()=>R.insert(rows,row('new'),50),/100曲/);
- const result=R.insert(rows,row('new'),50,true);
- assert.equal(result.rows.length,100);assert.equal(result.rows[49].name,'new');assert.equal(result.rows[50].name,'Song 50');assert.equal(result.dropped.name,'Song 100');
- assert.equal(rows[99].name,'Song 100');
+test('unlimited ranking retains all songs when inserting past 100 and 300',()=>{
+ const rows=Array.from({length:350},(_,i)=>row('Song '+(i+1)));
+ const result=R.insert(rows,row('new'),50);
+ assert.equal(result.rows.length,351);assert.equal(result.rows[49].name,'new');assert.equal(result.rows[50].name,'Song 50');
+ assert.equal(result.rows[350].name,'Song 350');assert.equal(result.dropped,null);
+ assert.equal(R.insert(result.rows,row('last'),352).rows.length,352);
+ assert.equal(R.normalize(rows).length,350);
+ assert.equal(R.move(rows,350,1)[0].name,'Song 350');
+ assert.equal(rows[349].name,'Song 350');
+});
+test('team and name/kana filters combine without changing rank order',()=>{
+ const rows=[{name:'金子侑司',reading:'かねこゆうじ',team:'埼玉西武ライオンズ'},{name:'別選手',reading:'かねこ',team:'阪神タイガース'},{name:'グラシアル',team:'福岡ソフトバンクホークス'}];
+ assert.deepEqual(rows.filter(s=>R.matches(s,'西武','カネコ ユウジ')),[rows[0]]);
+ assert.deepEqual(rows.filter(s=>R.matches(s,'阪神','かねこ')),[rows[1]]);
+ assert.equal(R.matches(rows[2],'ソフトバンク','ｸﾞﾗｼｱﾙ'),true);
+ assert.equal(R.teamKey('大阪近鉄バファローズ'),'近鉄');
+ assert.ok(R.teamOptions([{team:'独立リーグ'}]).includes('独立リーグ'));
+ assert.equal(R.matches(rows[0],'阪神','金子'),false);
 });
 test('direct movement and normalization keep only valid distinct songs',()=>{
  const data=[row('A'),row('B'),row('C')];
