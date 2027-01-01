@@ -121,15 +121,15 @@ body.row-dragging *{cursor:grabbing!important}
 .top-actions>button:hover{background:#ffffff18}.top-actions>button:focus-visible{outline:2px solid #68baff;outline-offset:-3px}
 @media(max-width:600px){.top-actions>.chat,.top-actions>.back{min-height:50px;padding:7px 14px;font-size:13px}.top-actions>button::before{font-size:22px}input,textarea,select{scroll-margin-top:90px}}
 </style>
-<style>.title-row input,.player-row .position,.player-row .player-search{box-sizing:border-box;height:44px;min-height:44px}.player-row .order{height:44px}.broadcast-color-grid input[type=color],.broadcast-color-grid select{box-sizing:border-box;height:44px;min-height:44px}</style><style>.player-row{grid-template-columns:48px minmax(0,1fr) 42px!important}.player-row .position{display:none!important}@media(max-width:600px){.player-row{grid-template-columns:32px minmax(0,1fr) 32px!important}}</style><link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261216-song-colors"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261223-my-ranking"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261223-my-ranking"></script><script defer src="shared-navigation.js?v=20261223-my-ranking"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="lineup-player-search.css?v=20261205-search-groups"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="lineup-player-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><link rel="stylesheet" href="medley-random.css?v=20261222-count-tap"><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script defer src="settings-sync.js?v=20261216"></script><style>#lineupTopActions>button[data-toolbar-icon]:not(#lineupEvaluationButton)::before{content:attr(data-toolbar-icon);display:block;background:none;color:inherit;font-size:19px;line-height:1}.medley-playlist-dialog button{display:block;width:100%;min-height:44px;margin:6px 0}.medley-playlist-dialog h2{margin-top:0}</style><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><link rel="stylesheet" href="saved-song-colors.css"><script src="saved-song-colors.js"></script><link rel="stylesheet" href="song-feedback.css?v=20261216"><script defer src="song-feedback.js?v=20261216"></script><link rel="stylesheet" href="lyric-candidates.css?v=20261103-r331"><link rel="stylesheet" href="my-ranking.css?v=20261223-favorite-layout"><script src="my-ranking-policy.js?v=20261223-r1"></script><script src="my-ranking-view.js?v=20261223-r1"></script></head>
+<style>.title-row input,.player-row .position,.player-row .player-search{box-sizing:border-box;height:44px;min-height:44px}.player-row .order{height:44px}.broadcast-color-grid input[type=color],.broadcast-color-grid select{box-sizing:border-box;height:44px;min-height:44px}</style><style>.player-row{grid-template-columns:48px minmax(0,1fr) 42px!important}.player-row .position{display:none!important}@media(max-width:600px){.player-row{grid-template-columns:32px minmax(0,1fr) 32px!important}}</style><link rel="stylesheet" href="ui-r177.css?v=20261103-r331"><link rel="stylesheet" href="site-theme.css?v=20261216-song-colors"><script src="site-theme.js?v=20261215-palette"></script><link rel="stylesheet" href="site-settings.css?v=20261109-r332"><script defer src="site-settings.js?v=20261223-my-ranking"></script><link rel="stylesheet" href="shared-navigation.css?v=20261103-r331"><script defer src="home-menu-icon-unify.js?v=20261223-my-ranking"></script><script defer src="shared-navigation.js?v=20261223-my-ranking"></script><link rel="stylesheet" href="titlebar-type.css?v=20261109-r334"><link rel="stylesheet" href="lineup-player-search.css?v=20261205-search-groups"><script src="npb-player-directory.js?v=20261103-r331"></script><script src="lineup-player-search.js?v=20261215-full"></script><script defer src="field-state.js?v=20261103-r331"></script><link rel="stylesheet" href="medley-random.css?v=20261222-count-tap"><link rel="stylesheet" href="notice-badge.css?v=20261125-unread"><script defer src="ouenka-catalog.js?v=20261103-r331"></script><script defer src="notice-feed.js?v=20261125-unread"></script><script defer src="settings-sync.js?v=20261216"></script><style>#lineupTopActions>button[data-toolbar-icon]:not(#lineupEvaluationButton)::before{content:attr(data-toolbar-icon);display:block;background:none;color:inherit;font-size:19px;line-height:1}.medley-playlist-dialog button{display:block;width:100%;min-height:44px;margin:6px 0}.medley-playlist-dialog h2{margin-top:0}</style><link rel="stylesheet" href="search-clear.css?v=20261216-r2"><script defer src="search-clear.js?v=20261216-r2"></script><link rel="stylesheet" href="saved-song-colors.css"><script src="saved-song-colors.js"></script><link rel="stylesheet" href="song-feedback.css?v=20261216"><script defer src="song-feedback.js?v=20261216"></script><link rel="stylesheet" href="lyric-candidates.css?v=20261103-r331"><link rel="stylesheet" href="my-ranking.css?v=20270101-unlimited-filter"><script src="my-ranking-policy.js?v=20270101-unlimited-filter"></script><script src="my-ranking-view.js?v=20270101-unlimited-filter"></script></head>
 <body>
 <header class="topbar">
  <div class="top-brand"><div class="top-brand-title">OUENKA BASE</div><div class="top-brand-sub">DATA REGISTER SYSTEM</div></div>
  <nav id="lineupTopActions" class="top-actions" aria-label="メドレーの操作">
  <button class="back" type="button" onclick="window.OuenkaNavigation.href='./index.html'">◀戻る</button>
-  <button id="myRankingInsert" type="button" class="chat top-menu-button" data-ranking-action hidden><span class="rank-action-icon" aria-hidden="true">＋</span><span class="rank-action-label">挿入</span></button>
-  <button id="myRankingPlay" type="button" class="chat top-menu-button" data-ranking-action hidden><span class="rank-action-icon" aria-hidden="true">▶</span><span class="rank-action-label">連続再生</span></button>
-  <button id="myRankingFavorites" type="button" class="chat top-menu-button" data-ranking-action hidden><span class="rank-action-icon" aria-hidden="true">☆</span><span class="rank-action-label">お気に入り</span></button>
+  <button id="myRankingInsert" type="button" class="chat top-menu-button" data-ranking-action hidden><span class="top-button-icon rank-action-icon" aria-hidden="true">＋</span><span class="top-button-text rank-action-label">挿入</span></button>
+  <button id="myRankingPlay" type="button" class="chat top-menu-button" data-ranking-action hidden><span class="top-button-icon rank-action-icon" aria-hidden="true">▶</span><span class="top-button-text rank-action-label">連続再生</span></button>
+  <button id="myRankingFavorites" type="button" class="chat top-menu-button" data-ranking-action hidden><span class="top-button-icon rank-action-icon" aria-hidden="true">☆</span><span class="top-button-text rank-action-label">お気に入り</span></button>
   <button id="saveLineupButton" class="chat top-menu-button" type="button">保存</button>
   <button id="playlistShareButton" class="chat top-menu-button" type="button">共有コード</button>
   <button id="loadLineupButton" class="chat top-menu-button" type="button">保存済を読込</button>
@@ -145,22 +145,30 @@ body.row-dragging *{cursor:grabbing!important}
   <dialog id="savedLineupsDialog"><h2>保存済のメドレー</h2><label for="savedTitleSearch">保存タイトルを検索</label><input id="savedTitleSearch" type="search" placeholder="タイトルの一部を入力" autocomplete="off" style="display:block;width:100%;box-sizing:border-box;margin:8px 0 14px;padding:12px;font-size:16px;border:1px solid #a8bdcf;border-radius:8px"><div id="savedLineupsList"></div><button id="closeSavedLineups" type="button">閉じる</button></dialog>
   <div class="title-row"><label for="lineupTitle">メドレータイトル</label><input id="lineupTitle" type="text" placeholder="例：2026 開幕スタメン / ベストナイン など" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></div>
   <section id="myRankingOverview" class="my-ranking-overview" hidden>
-   <div class="rank-overview-line"><div><small>登録曲数</small> <strong id="myRankingCount">0 / 100</strong></div><div id="myRankingLoopSlot"></div></div>
-   <progress id="myRankingProgress" max="100" value="0" aria-label="ランキング登録曲数"></progress>
+   <div class="rank-overview-line"><div><small>登録曲数</small> <strong id="myRankingCount">0曲</strong></div><div id="myRankingLoopSlot"></div></div>
+   <div class="rank-filters" id="myRankingListFilters">
+    <label>球団<select id="myRankingListTeam" aria-label="ランキングの球団"><option value="">全球団</option></select></label>
+    <label>選手名<input id="myRankingListSearch" type="search" placeholder="選手名・よみがな" autocomplete="off" aria-label="ランキングの選手名"></label>
+   </div>
+   <p id="myRankingFilterCount" role="status" aria-live="polite" hidden></p>
+   <p id="myRankingFilterEmpty" hidden>条件に合う応援歌はありません。</p>
    <p id="myRankingEmpty" hidden><strong>まだランキングはありません</strong>挿入ボタンから好きな応援歌を選びましょう。</p>
   </section>
   <div id="lineup" class="lineup"></div>
   <button id="myRankingAppend" type="button" class="add-row" hidden>＋ 1位に追加</button>
   <dialog id="myRankingInsertDialog" class="my-ranking-dialog" aria-labelledby="myRankingInsertTitle">
    <header class="rank-dialog-head"><h2 id="myRankingInsertTitle">応援歌を挿入</h2><button id="myRankingCloseInsert" type="button" class="chat">閉じる</button></header>
-   <div class="rank-insert-control"><label for="myRankingInsertRank">挿入する順位</label><input id="myRankingInsertRank" type="number" inputmode="numeric" min="1" max="100" step="1" value="1" required></div>
+   <div class="rank-insert-control"><label for="myRankingInsertRank">挿入する順位</label><input id="myRankingInsertRank" type="number" inputmode="numeric" min="1" step="1" value="1" required></div>
    <p id="myRankingInsertRange"></p>
    <div class="rank-source-tabs" role="group" aria-label="応援歌の選択方法"><button id="myRankingTabSearch" type="button" aria-pressed="true">登録曲を検索</button><button id="myRankingTabFavorites" type="button" aria-pressed="false">お気に入り</button></div>
-   <input id="myRankingSearch" type="search" placeholder="選手名・よみがなを検索" autocomplete="off" aria-label="応援歌を検索">
+   <div class="rank-filters rank-insert-filters">
+    <label>球団<select id="myRankingInsertTeam" aria-label="挿入する曲の球団"><option value="">全球団</option></select></label>
+    <label>選手名<input id="myRankingSearch" type="search" placeholder="選手名・よみがな" autocomplete="off" aria-label="応援歌を検索"></label>
+   </div>
    <p id="myRankingNotice" role="status" aria-live="polite"></p><div id="myRankingResults"></div>
   </dialog>
   <dialog id="myRankingMoveDialog" class="my-ranking-dialog" aria-labelledby="myRankingMoveTitle">
-   <form id="myRankingMoveForm"><h2 id="myRankingMoveTitle">順位を変更</h2><p id="myRankingMoveName"></p><div class="rank-insert-control"><label for="myRankingMoveRank">移動先の順位</label><input id="myRankingMoveRank" type="number" inputmode="numeric" min="1" max="100" step="1" required></div><p id="myRankingMoveNotice" role="status"></p><div class="rank-move-actions"><button id="myRankingMoveCancel" type="button">戻る</button><button id="myRankingMoveConfirm" type="button">移動</button></div></form>
+   <form id="myRankingMoveForm"><h2 id="myRankingMoveTitle">順位を変更</h2><p id="myRankingMoveName"></p><div class="rank-insert-control"><label for="myRankingMoveRank">移動先の順位</label><input id="myRankingMoveRank" type="number" inputmode="numeric" min="1" step="1" required></div><p id="myRankingMoveNotice" role="status"></p><div class="rank-move-actions"><button id="myRankingMoveCancel" type="button">戻る</button><button id="myRankingMoveConfirm" type="button">移動</button></div></form>
   </dialog>
   <div class="add-row-wrap"><button id="addButton" class="add-row" type="button">＋ 枠を追加</button></div>
   <div class="reuse-action-wrap" hidden><button class="reuse-action" id="reuseRegisterButton" type="button">♫ 流用・汎用登録</button></div>
@@ -305,6 +313,7 @@ function createRow(n,data={}){
   const rank=document.createElement('button');rank.type='button';rank.className='my-rank-number';rank.textContent=String(n);rank.title='タップして順位を変更';rank.setAttribute('aria-label',n+'位の順位を変更');rank.onclick=()=>window.OuenkaMyRanking?.openMove(row);row.prepend(rank);
   input.readOnly=true;input.tabIndex=-1;input.hidden=true;
   row.dataset.usageStatus=window.OuenkaMyRankingView.status(data);
+  row.dataset.reading=data.reading||data.furigana||data.kana||"";
   const remove=row.querySelector('.clear');remove.classList.add('rank-remove');remove.setAttribute('aria-label','ランキングから削除');remove.title='ランキングから削除';row.append(remove);
   window.OuenkaMyRankingView.card(row,data);
   row.querySelector('.move-handle').addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();window.OuenkaMyRanking?.moveBy(row,e.key==='ArrowUp'?-1:1)}});
@@ -371,10 +380,10 @@ function installLineupDrag(){
  }
 
  function placeAt(y){
-  const rows=[...lineup.querySelectorAll(".player-row")].filter(x=>x!==source);
+  const rows=[...lineup.querySelectorAll(".player-row")].filter(x=>x!==source&&(!IS_MY_RANKING||!x.hidden));
   let before=null;
   for(const item of rows){const r=item.getBoundingClientRect();if(y<r.top+r.height/2){before=item;break}}
-  if(before)lineup.insertBefore(placeholder,before);else lineup.appendChild(placeholder);
+  if(before)lineup.insertBefore(placeholder,before);else if(IS_MY_RANKING&&rows.length)lineup.insertBefore(placeholder,rows[rows.length-1].nextSibling);else if(!IS_MY_RANKING)lineup.appendChild(placeholder);
  }
  function autoScroll(){
   if(!source||!IS_MY_RANKING)return;
@@ -900,7 +909,7 @@ async function playOneNineMedley(){return buildAndPlayOneNineMedley()}
 
 function currentRows(){
  return[...document.querySelectorAll("#lineup .player-row")].map(row=>({
-  ...(IS_MY_RANKING?{usageStatus:row.dataset.usageStatus||""}:{}),
+  ...(IS_MY_RANKING?{usageStatus:row.dataset.usageStatus||"",reading:row.dataset.reading||""}:{}),
   position:row.querySelector(".position").value,
   name:row.querySelector(".player-search").value.trim(),
   tempo:Number(row.dataset.tempo||170),reuseTempo:Number(row.dataset.reuseTempo||170),lyrics:row.dataset.lyrics||"",songId:row.dataset.songId||"",productionNumber:row.dataset.productionNumber||"",team:row.dataset.team||"",jerseyNumber:row.dataset.jerseyNumber||"",
@@ -1177,5 +1186,5 @@ fillYears();renderTeamSelect();loadDraft();updateAllInputFieldColors();queueMedl
 <script src="./active-roster.js?v=20261205-team-year"></script>
 <script src="pitch-worker.js?v=20261208-pitch-continuity"></script><script src="playback-speed.js?v=20261218-original-tempo"></script><script src="./lineup-controls.js?v=20261218-original-tempo"></script>
 <script src="playlist-share.js?v=20261103-r331"></script><script src="playlist-share-ui.js?v=20261103-r331"></script>
-<script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261223-my-ranking"></script><script src="ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="song-key-filter.js?v=20261221-key-label"></script><script src="medley-random-policy.js?v=20261221-key-counts"></script><script src="medley-random.js?v=20261223-long-playback"></script><script defer src="access-counts.js?v=20261126"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><script>const playlistSave=document.createElement("button");playlistSave.type="button";playlistSave.id="playlistSaveButton";playlistSave.className="chat top-menu-button";playlistSave.textContent="プレイリストに保存";playlistSave.onclick=()=>{const rows=currentRows().filter(r=>r.name&&r.productionNumber);if(rows.length)OuenkaPlaylists.promptAdd(rows);else alert("曲を追加してください")};document.getElementById("loadLineupButton").after(playlistSave);</script><script src="update-20261215.js?v=20261216-quick-team"></script><script src="my-ranking.js?v=20261223-favorite-layout"></script></body>
+<script src="team-colors.js?v=20261103-r331"></script><script src="popular-sync.js?v=20261103-r331"></script><script src="ui-r177.js?v=20261223-my-ranking"></script><script src="ouenka-favorites.js?v=20261215-favorite-sync"></script><script src="random-song-settings.js?v=20261103-r331"></script><script src="song-registration-flags.js?v=20261113-r367"></script><script src="song-key-filter.js?v=20261221-key-label"></script><script src="medley-random-policy.js?v=20261221-key-counts"></script><script src="medley-random.js?v=20261223-long-playback"></script><script defer src="access-counts.js?v=20261126"></script><script src="playlists.js?v=20261209-playlist-scroll-colors"></script><script>const playlistSave=document.createElement("button");playlistSave.type="button";playlistSave.id="playlistSaveButton";playlistSave.className="chat top-menu-button";playlistSave.textContent="プレイリストに保存";playlistSave.onclick=()=>{const rows=currentRows().filter(r=>r.name&&r.productionNumber);if(rows.length)OuenkaPlaylists.promptAdd(rows);else alert("曲を追加してください")};document.getElementById("loadLineupButton").after(playlistSave);</script><script src="update-20261215.js?v=20261216-quick-team"></script><script src="my-ranking.js?v=20270101-unlimited-filter"></script></body>
 </html>
