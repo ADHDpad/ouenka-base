@@ -66,6 +66,17 @@ function randomIndex(length,options){
  for(let i=length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=Math.floor(seed/0x100000000*(i+1));[order[i],order[j]]=[order[j],order[i]]}
  return order[options.randomCycle%length];
 }
+// Zero-based bar numbers. Only the initial phrase is restricted; hints may include bar 5.
+function initialBars(available,options={}){
+ const room=options.random?available-3:available;
+ const count=options.growFromOne?1:Math.min(Math.max(1,Math.floor(Number(options.bars)||1)),room);
+ const custom=!options.random&&options.excerpt==='custom';
+ const first=options.random?1:custom?Math.max(0,Math.floor(Number(options.startBar)||1)-1):0;
+ const last=options.random?available-(options.growFromOne?1:count)-2:custom?Math.min(first,available-count):options.noteCounts?available-count:0;
+ const excluded=new Set(options.excludedStartBars||[]),candidates=[];
+ for(let bar=first;bar<=last;bar++)if(bar!==4&&!excluded.has(bar)&&(!options.noteCounts||options.noteCounts[bar]>=6))candidates.push(bar);
+ return candidates;
+}
 function excerpt(duration,options={},barSeconds=(60/170)*4){
  if(!(duration>0))throw Error('音源の長さを確認できません。');
  const available=Math.floor((duration+.001)/barSeconds);
@@ -75,24 +86,18 @@ function excerpt(duration,options={},barSeconds=(60/170)*4){
   if(room<1)throw Error('最初の1小節・最後の2小節を除いて出題できる区間がありません。');
   const count=Math.min(Math.max(1,Math.floor(Number(options.bars)||1)),room);
   let startBar=0;
-  if(options.random){
-   const last=Number.isFinite(options.start)?available-3:available-count-2;
-   startBar=Number.isFinite(options.start)?Math.max(1,Math.min(last,Math.round(options.start/barSeconds))):1+randomIndex(last,options);
-  }else if(Number.isFinite(options.start))startBar=Math.max(0,Math.round(options.start/barSeconds));
-  else if(options.excerpt==='custom')startBar=Math.max(0,Math.floor(Number(options.startBar)||1)-1);
-  if(startBar>=available)throw Error('指定した開始小節が音源の長さを超えています。');
-  if(options.noteCounts&&!options.extendExcerpt&&!Number.isFinite(options.start)){
-   const first=options.random?1:startBar;
-   const last=options.random?available-(options.growFromOne?1:count)-2:options.excerpt==='custom'?startBar:available-count;
-   const candidates=[];
-   for(let bar=first;bar<=last;bar++)if(options.noteCounts[bar]>=6)candidates.push(bar);
+  if(Number.isFinite(options.start)){
+   // A recorded start is a replay or hint: it must not be selected again.
+   startBar=options.random?Math.max(1,Math.min(available-3,Math.round(options.start/barSeconds))):Math.max(0,Math.round(options.start/barSeconds));
+  }else{
+   const candidates=initialBars(available,options);
    if(!candidates.length){
-    const error=new Error('6音以上ある開始小節がありません。');
-    error.code='QUIZ_NO_START_BAR';
-    throw error;
+    const error=new Error(options.excludedStartBars?.length?'選択肢とメロディーが重複しない開始小節がありません。':'5小節目を除き、6音以上ある出題可能な開始小節がありません。');
+    error.code='QUIZ_NO_START_BAR';throw error;
    }
    startBar=options.random?candidates[randomIndex(candidates.length,options)]:candidates[0];
   }
+  if(startBar>=available)throw Error('指定した開始小節が音源の長さを超えています。');
   const first=options.random?1:0,end=options.random?available-2:available;
   let bars=Math.min(count,end-startBar);
   if(options.growFromOne){
@@ -224,5 +229,5 @@ function sameBody(a,b){const group=s=>s.mainMelodyGroup||s.main_melody_group||s.
 
 function lyricsMatch(song,prompt){const body=key(maskName(mainLyrics(song).join('\n'),song)),asked=key(prompt);return !!asked&&body.includes(asked)}
 const isPitcherSong=song=>window.OuenkaSongRegistrationFlags?.pitcher(song)??[true,1,"1","true"].includes(song.is_pitcher_song??song.isPitcherSong);
-window.OuenkaQuizRules={createChoiceRotation,recordChoiceExposure,nextExcerptRotation,chordPool,review,autoMaskName,isPitcherSong,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
+window.OuenkaQuizRules={createChoiceRotation,recordChoiceExposure,nextExcerptRotation,chordPool,review,autoMaskName,isPitcherSong,initialBars,excerpt,maskName,setPlayerNames,lyricsQuestion,audioAlternatives,key,mainLyrics,validLyrics,sameBody,lyricsMatch};
 })();
