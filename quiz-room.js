@@ -48,6 +48,7 @@
  function settings(){
   const value=id=>$(id).value,startBar=Number(value('roomStartBar'));
   if(value('roomKind')==='audio'&&value('roomExcerpt')==='custom'&&(!Number.isInteger(startBar)||startBar<1||startBar>128))throw Error('開始小節を1〜128の整数で入力してください。');
+  if(value('roomKind')==='audio'&&value('roomExcerpt')==='custom'&&startBar===5)throw Error('5小節目は最初の出題に使用できません。別の小節を指定してください。');
   return {version:2,kind:value('roomKind'),buzz:$('roomBuzzEnabled').checked===true,answerMode:value('roomKind')==='chord'?'choices':value('roomAnswerMode'),unit:'bars',bars:1,
    excerpt:value('roomExcerpt'),startBar,lyricLines:Number(value('roomLyricLines')),teams:window.OuenkaTeamMulti.get('room'),team:'',active:value('roomActive'),excludePitchers:$('roomExcludePitchers').checked};
  }
@@ -269,6 +270,13 @@
    fixedRandomStart:settings.version===2,growFromOne:settings.version===2&&!settings.buzz,throughEnd:!!settings.buzz,sharedQuestion:true,mask:true,onScheduled,start:settings.version===2?undefined:played?.start};
   hearing=true;render(current);$('roomAudioStatus').textContent='音源を読み込んでいます…';
   try{
+   if(settings.kind==='audio'&&settings.answerMode!=='search'&&question.choices?.length){
+    const songs=await loadCatalog();
+    if(token!==audioEpoch||playbackRound!==hintId(current))return;
+    const names=new Set(question.choices.map(key));names.delete(key(question.song.name));
+    options.avoidMelodySongs=songs.filter(s=>names.has(key(s.name)));
+    if([...names].some(name=>!options.avoidMelodySongs.some(s=>key(s.name)===name)))throw Error('選択肢のメロディーを確認できませんでした。もう一度再生してください。');
+   }
    const result=await audio.play(question.song,options);
    if(token!==audioEpoch||playbackRound!==hintId(current)||!result)return;
    played=result;
@@ -276,7 +284,7 @@
    if(token!==audioEpoch)return;
    $('roomAudioStatus').textContent=settings.buzz?'出題中：わかったら早押し！':settings.kind==='chord'?'コード進行を全編再生。正解で4点。':settings.version===2?
     result.bars+'小節：正解で'+Math.max(0,5-current.hintLevel)+'点':'再生中。同じ区間を何度でも聴けます。';
-  }catch(error){if(token===audioEpoch){if(settings.buzz&&buzzLocalElapsed===null){buzzStartedAt=null;saveBuzzClock();}$('roomAudioStatus').textContent=error.code==='QUIZ_NO_START_BAR'?error.message:settings.buzz?'音源を読み込めませんでした。もう一度試してください。':error.message||'再生できませんでした。'}}
+  }catch(error){if(token===audioEpoch){if(settings.buzz&&buzzLocalElapsed===null){buzzStartedAt=null;saveBuzzClock();}$('roomAudioStatus').textContent=error.code==='QUIZ_NO_START_BAR'?error.message+' この問題はスキップしてください。':settings.buzz?'音源を読み込めませんでした。もう一度試してください。':error.message||'再生できませんでした。'}}
   finally{if(token===audioEpoch){hearing=false;if(current)render(current)}}
  }
  async function reviewExcerpt(){

@@ -70,6 +70,21 @@ async function play(song,options={}){
   if(options.minStartNotes&&!options.replayExcerpt&&!options.full&&!Number.isFinite(options.start)&&!options.extendExcerpt){
    options={...options,noteCounts:noteCountsByBar(buffers[0],bodyOffset,barSeconds)};
   }
+  if(options.avoidMelodySongs?.length&&!options.replayExcerpt&&!options.full&&!Number.isFinite(options.start)&&!options.extendExcerpt){
+   const available=Math.floor((duration+.001)/barSeconds);
+   const candidates=window.OuenkaQuizRules.initialBars(available,options);
+   const timeout=new AbortController(),timer=setTimeout(()=>timeout.abort(),15000);
+   const abort=()=>timeout.abort();
+   signal.addEventListener('abort',abort,{once:true});
+   try{
+    const excludedStartBars=await findAmbiguousBars(context,song,buffers[0],options.avoidMelodySongs,candidates,timeout.signal);
+    if(token!==epoch)return null;
+    options={...options,excludedStartBars};
+   }catch(error){
+    if(token!==epoch||signal.aborted)return null;
+    throw Error('選択肢のメロディーを確認できませんでした。もう一度再生してください。');
+   }finally{clearTimeout(timer);signal.removeEventListener('abort',abort)}
+  }
   if(options.fixedRandomStart&&options.random&&!Number.isFinite(options.start)&&!options.noteCounts){
    options={...options,start:window.OuenkaQuizRules.excerpt(duration,{...options,bars:1},barSeconds).start};
   }
@@ -107,7 +122,102 @@ async function playMedley(input,options={}){
  }catch(error){if(token!==epoch||signal.aborted)return null;stop();throw error}
 }
 
-function melodyNotes(buffer){const data=buffer.getChannelData(0),step=.14,rate=8000,notes=[];for(let t=0;t<buffer.duration;t+=step){let energy=0;const samples=new Float32Array(560);for(let i=0;i<samples.length;i++){samples[i]=data[Math.min(data.length-1,Math.floor((t+i/rate)*buffer.sampleRate))]||0;energy+=samples[i]*samples[i]}if(energy/samples.length<.000025){notes.push(null);continue}let best=0,note=null;for(let midi=43;midi<=90;midi++){const omega=2*Math.PI*440*Math.pow(2,(midi-69)/12)/rate,coeff=2*Math.cos(omega);let a=0,b=0;for(const sample of samples){const c=sample+coeff*a-b;b=a;a=c}const score=a*a+b*b-coeff*a*b;if(score>best){best=score;note=midi}}notes.push(note)}return notes}
+// Compact in-memory fingerprints of the already registered isolated melody stems.
+ // Normalise the sampling grid to each song's own tempo and actual body offset.
+const phraseFrames=32,phraseCache=new Map(),phraseRate=8000,phraseSamples=384;
+const phraseWindow=Float32Array.from({length:phraseSamples},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(phraseSamples-1)));
+const phraseCoefficients=Float64Array.from({length:60},(_,i)=>2*Math.cos(2*Math.PI*440*2**((36+i-69)/12)/phraseRate));
+function melodySignature(buffer,offset,barSeconds){
+ const data=buffer.getChannelData(0),length=Math.max(0,Math.floor((buffer.duration-offset+.001)/barSeconds))*phraseFrames;
+ const notes=new Int16Array(length).fill(-1),samples=new Float32Array(phraseSamples),powers=new Float64Array(phraseCoefficients.length);
+ notes.spectra=new Uint8Array(length*phraseCoefficients.length);
+ for(let frame=0;frame<length;frame++){
+  const center=offset+(frame+.5)*barSeconds/phraseFrames;
+  let energy=0;
+  for(let i=0;i<phraseSamples;i++){
+   const index=Math.round((center+(i-phraseSamples/2)/phraseRate)*buffer.sampleRate);
+   const x=(data[index]||0)*phraseWindow[i];samples[i]=x;energy+=x*x;
+  }
+  if(energy/phraseSamples<.000001)continue;
+  let best=0,note=-1;
+  for(let i=0;i<phraseCoefficients.length;i++){
+   const k=phraseCoefficients[i];let a=0,b=0;
+   for(let j=0;j<phraseSamples;j++){const c=samples[j]+k*a-b;b=a;a=c}
+   const power=Math.max(0,a*a+b*b-k*a*b);powers[i]=power;
+   if(power>best){best=power;note=i+36}
+  }
+  if(best>0){
+   notes[frame]=note;
+   for(let i=0;i<powers.length;i++)notes.spectra[frame*powers.length+i]=Math.round(255*Math.sqrt(powers[i]/best));
+  }
+ }
+ return notes;
+}
+function slicePhrase(signature,start,end){
+ const part=signature.slice(start,end);
+ part.spectra=signature.spectra?.slice(start*phraseCoefficients.length,end*phraseCoefficients.length);
+ return part;
+}
+function spectralSimilarity(a,i,b,j){
+ if(!a.spectra||!b.spectra)return 0;
+ const size=phraseCoefficients.length;let xy=0,xx=0,yy=0;
+ for(let k=0;k<size;k++){const x=a.spectra[i*size+k],y=b.spectra[j*size+k];xy+=x*y;xx+=x*x;yy+=y*y}
+ return xx&&yy?xy/Math.sqrt(xx*yy):0;
+}
+function phraseMatches(part,other){
+ if(part.length<phraseFrames-2||part.filter(n=>n>=0).length<10||other.length<phraseFrames)return null;
+ // Test whole-bar positions including minor attack-time differences. Permit a
+ // consistent transposition, but not independently shifted individual pitches.
+ for(let bar=0;bar*phraseFrames+part.length<=other.length;bar++){
+  for(let shift=-2;shift<=2;shift++){
+   const offsets=new Map();let simultaneous=0,silent=0,spectralMatches=0,spectralTotal=0;
+   for(let i=0;i<part.length;i++){
+    const x=part[i],y=other[bar*phraseFrames+i+shift]??-1;
+    if(x<0&&y<0){silent++;continue}
+    if(x>=0&&y>=0){
+     simultaneous++;const delta=y-x;offsets.set(delta,(offsets.get(delta)||0)+1);
+     const score=spectralSimilarity(part,i,other,bar*phraseFrames+i+shift);
+     spectralTotal+=score;if(score>=.93)spectralMatches++;
+    }
+   }
+   const best=Math.max(0,...offsets.values());
+   if(simultaneous>=10&&(best>=simultaneous*.88&&(best+silent)>=part.length*.84||
+      spectralTotal>=simultaneous*.96&&(spectralMatches+silent)>=part.length*.84))return true;
+  }
+ }
+ return false;
+}
+function phraseKey(song){return JSON.stringify([song.name,String(song.productionNumber||song.production_number||1),Number(song.tempo||song.bpm)||170,Number(song.mainStartBar||song.main_start_bar)||1])}
+function cachedSignature(song,buffer){
+ const id=phraseKey(song);if(phraseCache.has(id)){const cached=phraseCache.get(id);phraseCache.delete(id);phraseCache.set(id,cached);return cached}
+ const bar=240/(Number(song.tempo||song.bpm)||170),offset=Math.max(0,(Number(song.mainStartBar||song.main_start_bar||1)-1)*bar);
+ const signature=melodySignature(buffer,offset,bar);phraseCache.set(id,signature);
+ while(phraseCache.size>128)phraseCache.delete(phraseCache.keys().next().value);
+ return signature;
+}
+async function getSignature(context,song,signal){
+ song=window.OuenkaQuizMetadata?.merge(song)||song;
+ return phraseCache.get(phraseKey(song))||cachedSignature(song,await decode(context,song,'melody.m4a',signal));
+}
+async function findAmbiguousBars(context,song,buffer,alternatives,candidates,signal){
+ if(!alternatives?.length||!candidates.length)return [];
+ const left=cachedSignature(song,buffer),excluded=new Set(),unique=new Map();
+ for(const item of alternatives){const other=window.OuenkaQuizMetadata?.merge(item)||item;unique.set(phraseKey(other),other)}
+ // At most three simultaneous audio requests; keep only small fingerprints.
+ const queue=[...unique.values()];let cursor=0;
+ async function inspect(){
+  while(cursor<queue.length&&excluded.size<candidates.length){
+   if(signal.aborted)throw new DOMException('中止','AbortError');
+   const other=queue[cursor++],right=await getSignature(context,other,signal);
+   for(const bar of candidates)if(!excluded.has(bar)){
+    const part=slicePhrase(left,bar*phraseFrames,(bar+1)*phraseFrames);
+    if(phraseMatches(part,right)!==false)excluded.add(bar);
+   }
+  }
+ }
+ await Promise.all(Array.from({length:Math.min(3,queue.length)},inspect));
+ return [...excluded].sort((a,b)=>a-b);
+}
 // Count attacks and sustained pitch changes in the isolated melody stem.
 const attackCache=new WeakMap();
 function noteCountsByBar(buffer, offset, barSeconds){
@@ -157,7 +267,20 @@ function noteCountsByBar(buffer, offset, barSeconds){
  }
  return counts;
 }
-async function sameMelodyPart(a,b,excerpt){let analysis;try{a=window.OuenkaQuizMetadata?.merge(a)||a;b=window.OuenkaQuizMetadata?.merge(b)||b;analysis=new (window.AudioContext||window.webkitAudioContext)();const control=new AbortController(),timeout=setTimeout(()=>control.abort(),20000);let buffers;try{buffers=await Promise.all([decode(analysis,a,'melody.m4a',control.signal),decode(analysis,b,'melody.m4a',control.signal)])}finally{clearTimeout(timeout)}const left=melodyNotes(buffers[0]),right=melodyNotes(buffers[1]),start=Math.round((excerpt.start+(excerpt.bodyOffset||0))/.14),length=Math.floor(excerpt.duration/.14),part=left.slice(start,start+length);if(part.length<8||part.filter(n=>n!==null).length<6)return null;const from=Math.max(0,Math.round(((Number(b.mainStartBar||b.main_start_bar||1)-1)*window.OuenkaMedleyCore.barSeconds)/.14));for(let at=from;at+part.length<=right.length;at++){const offsets=new Map();let valid=0,voiced=0;for(let i=0;i<part.length;i++){const x=part[i],y=right[at+i];if(x===null&&y===null){valid++;continue}if(x!==null&&y!==null){voiced++;const delta=y-x;offsets.set(delta,(offsets.get(delta)||0)+1)}}const best=Math.max(0,...offsets.values());if(voiced>=6&&best>=voiced*.96&&(best+valid)/part.length>=.94)return true}return false}catch{return null}finally{analysis?.close().catch(()=>{})}}
+async function sameMelodyPart(a,b,excerpt){
+ let analysis;
+ try{
+  a=window.OuenkaQuizMetadata?.merge(a)||a;b=window.OuenkaQuizMetadata?.merge(b)||b;
+  analysis=new (window.AudioContext||window.webkitAudioContext)();
+  const control=new AbortController(),timeout=setTimeout(()=>control.abort(),20000);
+  try{
+   const [left,right]=await Promise.all([getSignature(analysis,a,control.signal),getSignature(analysis,b,control.signal)]);
+   const bar=240/(Number(a.tempo||a.bpm)||170),start=Math.round(excerpt.start/bar)*phraseFrames;
+   const length=Math.round(excerpt.duration/bar*phraseFrames);
+   return phraseMatches(slicePhrase(left,start,start+length),right);
+  }finally{clearTimeout(timeout)}
+ }catch{return null}finally{analysis?.close().catch(()=>{})}
+}
 const chordLengths=new Map();
 function chordSongKey(song){
  return String(song.name??song.player_name).normalize('NFKC')+'#'+String(song.productionNumber??song.production_number??1);
